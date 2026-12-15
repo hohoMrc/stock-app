@@ -69,7 +69,7 @@ export default function IndustryStocks({ industry, excludeTicker, useParent = fa
     : scopedStocks;
 
   return (
-    <div className="page industry-stocks-page">
+    <div className="page ds-page industry-stocks-page">
       <button className="back-btn" onClick={onBack}>← 返回</button>
       <h2>{industry} 相關個股</h2>
       {!loading && expanded && (
