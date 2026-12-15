@@ -2986,3 +2986,4 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .inst-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .inst-legend-bar { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
 .inst-legend-line { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.analysis-error { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--text-secondary); padding: 8px 0; }

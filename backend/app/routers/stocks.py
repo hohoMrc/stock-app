@@ -264,8 +264,11 @@ async def analyze(ticker: str):
         return {"ticker": ticker, "analysis": analysis}
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        # 內部錯誤（API Key、外部 AI 服務失敗等）只進伺服器 log，不要原樣丟給前端
+        import traceback
+        print(f"[AI analyze] {ticker} 失敗:\n{traceback.format_exc()}")
+        raise HTTPException(status_code=503, detail="AI 分析暫時無法使用，請稍後再試")
 
 
 @router.get("/{ticker}")

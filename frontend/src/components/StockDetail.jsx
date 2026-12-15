@@ -98,6 +98,11 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
   const [chartType, setChartType] = useState("candle"); // "candle" | "line"
   const [interval, setIntervalKey] = useState("1d");     // "1d" | "1wk" | "1mo"
   const [analyzing, setAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState(false);
+  // 換股票時清掉上一檔的 AI 分析結果與錯誤，不能殘留在新股票頁面
+  useEffect(() => { setAnalysis(""); setAnalysisError(false); }, [ticker]);
+  const tickerRef = useRef(ticker);   // 分析回來時比對「現在」的股票，避免舊股票結果蓋到新頁面
+  tickerRef.current = ticker;
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(false); // 只有切換K線區間/週期時用，不擋整頁
   const [live, setLive] = useState(false);   // 是否正在即時刷新
@@ -239,13 +244,16 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
   }, [ticker]);
 
   const handleAnalyze = async () => {
+    const forTicker = ticker;
     setAnalyzing(true);
     setAnalysis("");
+    setAnalysisError(false);
     try {
-      const res = await analyzeStock(ticker);
-      setAnalysis(res.data.analysis);
-    } catch (e) {
-      setAnalysis("分析失敗，請確認 API Key 是否設定正確。");
+      const res = await analyzeStock(forTicker);
+      if (forTicker === tickerRef.current) setAnalysis(res.data.analysis);
+    } catch (_) {
+      // 後端錯誤細節只進伺服器 log，畫面只顯示使用者文案
+      if (forTicker === tickerRef.current) setAnalysisError(true);
     } finally {
       setAnalyzing(false);
     }
@@ -669,7 +677,13 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
             ))}
           </div>
         )}
-        {!analysis && !analyzing && (
+        {analysisError && !analyzing && (
+          <div className="analysis-error">
+            <span>AI 分析暫時無法使用，請稍後再試</span>
+            <button className="analyze-btn" onClick={handleAnalyze}>重試</button>
+          </div>
+        )}
+        {!analysis && !analyzing && !analysisError && (
           <p className="analysis-hint">點擊「開始分析」讓 AI 幫你分析這支股票</p>
         )}
       </div>
