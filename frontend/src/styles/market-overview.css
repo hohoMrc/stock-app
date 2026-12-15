@@ -136,7 +136,7 @@
 /* 新聞、行事曆接在主欄／側欄底下，兩欄各自往下排，不會因為側欄比較長而在主欄留一塊空白 */
 @media (max-width: 1023px) {
   /* 單欄時拆掉兩欄容器，新聞、行事曆排回最後面（走勢→法人→產業→亮點→漲跌幅王→新聞→行事曆） */
-  .mo-grid { display: flex; flex-direction: column; }
+  .mo-grid { display: flex; flex-direction: column; align-items: stretch; }
   .mo-main, .mo-side { display: contents; }
   .mo-tail { order: 1; }
 }
