@@ -3052,3 +3052,9 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   /* 手機底部有固定 tab bar，頁尾要讓出空間才不會被蓋住 */
   .site-footer { padding: 12px 12px calc(72px + env(safe-area-inset-bottom)); }
 }
+
+/* M5：行事曆 ETF 收合 */
+.calendar-etf-toggle { background: none; border: none; padding: 4px 0; color: var(--accent); font-size: 12px; cursor: pointer; }
+.calendar-etf-toggle:hover { text-decoration: underline; }
+.calendar-more { display: block; margin-top: 6px; }
+.calendar-item-etf { opacity: 0.8; }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews, getTodayFocus, getTodayFocusSummary } from "../api";
+import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews, getTodayFocusSummary } from "../api";
 import { hasTodayCloseData, isTradingHours } from "../marketHours";
 import InstitutionalHistory from "./InstitutionalHistory";
 import DataStamp from "./DataStamp";
@@ -258,8 +258,45 @@ function MoversList({ title, stocks, onSelect }) {
   );
 }
 
+// ETF 代號都是 00 開頭（例：台新永續高息中小(00936) 除息）
+const isEtfEvent = (item) => /\((00\w+)\)/.test(item.title);
+
+function CalendarDay({ day }) {
+  const [showEtf, setShowEtf] = useState(false);
+  const stocks = day.items.filter((it) => !isEtfEvent(it));
+  const etfs = day.items.filter(isEtfEvent);
+  return (
+    <div className="calendar-day">
+      <div className="calendar-day-header">
+        {day.date.slice(5).replace("-", "/")}（週{day.weekday}{day.is_today ? "．今天" : ""}）
+      </div>
+      {stocks.map((item, i) => (
+        <div key={i} className="calendar-item">
+          <span className="calendar-tag">{item.category}</span>
+          <span>{item.title}</span>
+        </div>
+      ))}
+      {etfs.length > 0 && (
+        <>
+          <button type="button" className="calendar-etf-toggle" onClick={() => setShowEtf((v) => !v)}>
+            ETF 除息 {etfs.length} 檔 {showEtf ? "▾" : "▸"}
+          </button>
+          {showEtf && etfs.map((item, i) => (
+            <div key={`etf-${i}`} className="calendar-item calendar-item-etf">
+              <span className="calendar-tag">ETF</span>
+              <span>{item.title}</span>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+// M5：預設只顯示今天＋明天（下一個有事件的日子），其餘可展開；ETF 事件每天收合，不淹沒個股事件
 function WeeklyCalendar() {
   const [days, setDays] = useState(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     getWeeklyCalendar(8)
@@ -267,6 +304,7 @@ function WeeklyCalendar() {
       .catch(() => setDays([]));
   }, []);
 
+  const visible = days ? (showAll ? days : days.slice(0, 2)) : [];
   return (
     <div className="stock-card market-panel">
       <h3 className="paper-section-title">📅 本週行事曆</h3>
@@ -275,19 +313,14 @@ function WeeklyCalendar() {
       ) : !days.length ? (
         <p className="no-data">近期無除權息事件</p>
       ) : (
-        days.map((day) => (
-          <div key={day.date} className="calendar-day">
-            <div className="calendar-day-header">
-              {day.date.slice(5).replace("-", "/")}（週{day.weekday}{day.is_today ? "．今天" : ""}）
-            </div>
-            {day.items.map((item, i) => (
-              <div key={i} className="calendar-item">
-                <span className="calendar-tag">{item.category}</span>
-                <span>{item.title}</span>
-              </div>
-            ))}
-          </div>
-        ))
+        <>
+          {visible.map((day) => <CalendarDay key={day.date} day={day} />)}
+          {days.length > 2 && (
+            <button type="button" className="calendar-etf-toggle calendar-more" onClick={() => setShowAll((v) => !v)}>
+              {showAll ? "收合，只看今明兩天 ▴" : `顯示之後 ${days.length - 2} 天 ▾`}
+            </button>
+          )}
+        </>
       )}
     </div>
   );
@@ -338,7 +371,11 @@ function NewsList({ title, icon, fetcher, emptyText, summaryFetcher }) {
               <span className="calendar-tag">{it.category}</span>
               {it.title}
             </span>
-            <span className="news-time">{it.published_at.slice(11, 16)}</span>
+            <span className="news-time">
+              {it.published_at.slice(0, 10) === new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" })
+                ? it.published_at.slice(11, 16)
+                : `${it.published_at.slice(5, 10).replace("-", "/")} ${it.published_at.slice(11, 16)}`}
+            </span>
           </a>
         ))
       )}
@@ -446,10 +483,9 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
 
           <WeeklyCalendar />
 
-          <div className="market-overview-cols">
-            <NewsList title="盤前快訊" icon="🌅" fetcher={getPremarketNews} emptyText="暫無最新新聞" />
-            <NewsList title="今日焦點" icon="🎯" fetcher={getTodayFocus} emptyText="今天還沒有相關新聞" summaryFetcher={getTodayFocusSummary} />
-          </div>
+          {/* M5：原本「盤前快訊」「今日焦點」是同一批新聞重複列兩次，合併成一區；
+              用最新新聞清單（盤前還沒有今天新聞時也不會空白），非今天的新聞會標日期 */}
+          <NewsList title="新聞焦點" icon="📰" fetcher={getPremarketNews} emptyText="暫無最新新聞" summaryFetcher={getTodayFocusSummary} />
         </>
       )}
     </div>
