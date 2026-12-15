@@ -3085,3 +3085,26 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   mask-image: none; -webkit-mask-image: none;
   font-size: 11px; color: var(--dim); min-height: 0;
 }
+
+/* ── T6 版面小瑕疵 ── */
+/* 個股 K 線工具列：中等寬度（如 935px）按鈕放不下時換行，「佔滿畫面」不再被裁切 */
+.chart-header { flex-wrap: wrap; row-gap: 8px; column-gap: 12px; }
+.chart-header-left { flex-wrap: wrap; row-gap: 8px; }
+.period-btns { flex-wrap: wrap; }
+/* 漢堡選單：視窗矮（如 935×419）時選單本身可捲動，下方項目點得到 */
+@media (max-width: 1100px) {
+  .mobile-menu {
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* 策略成績單寬表：表格內橫捲時固定首欄（策略名稱） */
+.signal-overview-page .result-table th:first-child,
+.signal-overview-page .result-table td:first-child {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--border);
+}
+.signal-overview-page .result-table thead th:first-child { z-index: 2; }
