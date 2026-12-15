@@ -4,7 +4,7 @@ import CandlestickChart from "./CandlestickChart";
 import AlertModal from "./AlertModal";
 import FullscreenIcon from "./FullscreenIcon";
 import DataStamp from "./DataStamp";
-import { getStock, getStockLiveQuote, getHistory, analyzeStock, getInstitutionalTrades, getIntradayChart, getIntradayCandles, getTickerRevenue, getOrderbook, getTrades } from "../api";
+import { getStock, getStockLiveQuote, getHistory, getInstitutionalTrades, getIntradayChart, getIntradayCandles, getTickerRevenue, getOrderbook, getTrades } from "../api";
 import { OrderBook, TradeList } from "./TradingTerminal";
 import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
@@ -99,24 +99,17 @@ const INTERVAL_LABEL = { "1d": "日K", "1wk": "週K", "1mo": "月K", "15m": "15�
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
   const [showAlertModal, setShowAlertModal] = useState(false);
-  const [mobileTab, setMobileTab] = useState("quote"); // 手機版分頁："quote"|"kline"|"inst"|"ai"，桌面版不生效
+  const [mobileTab, setMobileTab] = useState("quote"); // 手機版分頁："quote"|"kline"|"inst"|"rev"，桌面版不生效
   const [chartOptionsExpanded, setChartOptionsExpanded] = useState(false); // 手機版K線週期「更多」收合，桌面版不生效
   const [history, setHistory] = useState([]);
-  const [analysis, setAnalysis] = useState("");
   const [period, setPeriod] = useState("3mo");
   const [chartType, setChartType] = useState("candle"); // "candle" | "line"
   const [interval, setIntervalKey] = useState("1d");     // "1d" | "1wk" | "1mo"
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analysisError, setAnalysisError] = useState(false);
-  // 換股票時清掉上一檔的 AI 分析結果與錯誤，不能殘留在新股票頁面
   // L1：主頁面的個股頁把分頁標題換成「股名 代號｜台股分析」（快速查看面板不改）
   useEffect(() => {
     if (setDocTitle && info?.name && info?.ticker === ticker) document.title = `${info.name} ${ticker}｜台股分析`;
   }, [setDocTitle, info, ticker]);
 
-  useEffect(() => { setAnalysis(""); setAnalysisError(false); }, [ticker]);
-  const tickerRef = useRef(ticker);   // 分析回來時比對「現在」的股票，避免舊股票結果蓋到新頁面
-  tickerRef.current = ticker;
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(false); // 只有切換K線區間/週期時用，不擋整頁
   const [live, setLive] = useState(false);   // 是否正在即時刷新
@@ -257,22 +250,6 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
     return () => { alive = false; clearInterval(intradayPollRef.current); };
   }, [ticker]);
 
-  const handleAnalyze = async () => {
-    const forTicker = ticker;
-    setAnalyzing(true);
-    setAnalysis("");
-    setAnalysisError(false);
-    try {
-      const res = await analyzeStock(forTicker);
-      if (forTicker === tickerRef.current) setAnalysis(res.data.analysis);
-    } catch (_) {
-      // 後端錯誤細節只進伺服器 log，畫面只顯示使用者文案
-      if (forTicker === tickerRef.current) setAnalysisError(true);
-    } finally {
-      setAnalyzing(false);
-    }
-  };
-
   if (loading) return <div className="page"><p>載入中...</p></div>;
   if (!info) return <div className="page"><p>無法載入資料</p></div>;
 
@@ -384,7 +361,6 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           { key: "kline",   label: "K線" },
           { key: "inst",    label: "法人" },
           { key: "rev",     label: "營收" },
-          { key: "ai",      label: "AI分析" },
         ].map(({ key, label }) => (
           <button key={key} className={mobileTab === key ? "active" : ""} onClick={() => setMobileTab(key)}>
             {label}
@@ -699,31 +675,6 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
       )}
 
       <RevenueSection rows={revenue} active={mobileTab === "rev"} />
-
-      <div className={`analysis-section tab-ai ${mobileTab === "ai" ? "mobile-active" : ""}`}>
-        <div className="analysis-header">
-          <h3>AI 分析</h3>
-          <button onClick={handleAnalyze} disabled={analyzing} className="analyze-btn">
-            {analyzing ? "分析中..." : "開始分析"}
-          </button>
-        </div>
-        {analysis && (
-          <div className="analysis-content">
-            {analysis.split("\n").map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-        )}
-        {analysisError && !analyzing && (
-          <div className="analysis-error">
-            <span>AI 分析暫時無法使用，請稍後再試</span>
-            <button className="analyze-btn" onClick={handleAnalyze}>重試</button>
-          </div>
-        )}
-        {!analysis && !analyzing && !analysisError && (
-          <p className="analysis-hint">點擊「開始分析」讓 AI 幫你分析這支股票</p>
-        )}
-      </div>
 
       {showAlertModal && (
         <AlertModal

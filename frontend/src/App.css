@@ -153,7 +153,6 @@
 /* ── 共用按鈕 ── */
 .search-bar button,
 .screen-btn,
-.analyze-btn,
 .detail-btn {
   padding: 10px 22px;
   background: linear-gradient(135deg, var(--accent-dark), #0369a1);
@@ -170,7 +169,6 @@
 
 .search-bar button:hover,
 .screen-btn:hover,
-.analyze-btn:hover,
 .detail-btn:hover {
   background: linear-gradient(135deg, var(--accent), var(--accent-dark));
   box-shadow: 0 0 20px rgba(6, 182, 212, 0.4);
@@ -178,8 +176,7 @@
 }
 
 .search-bar button:disabled,
-.screen-btn:disabled,
-.analyze-btn:disabled {
+.screen-btn:disabled {
   background: var(--bg-elevated);
   color: var(--text-muted);
   cursor: not-allowed;
@@ -667,10 +664,6 @@
 
 .analysis-content p { margin-bottom: 8px; }
 
-.analysis-hint {
-  color: var(--text-muted);
-  font-size: 14px;
-}
 
 /* ── 快速篩選按鈕列 ── */
 .preset-bar {
@@ -2168,7 +2161,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   /* 個股頁手機版分頁：仿看盤App的「行情/K線/法人/AI分析」分頁切換，
      不用把所有區塊一次全部塞在同一頁往下滑，比較好操作。
      桌面版完全不受影響（.mobile-detail-tabs 桌面版是 display:none，
-     tab-quote/tab-kline/tab-inst/tab-ai 桌面版沒有這條規則所以照常全部顯示）。 */
+     tab-quote/tab-kline/tab-inst/tab-rev 桌面版沒有這條規則所以照常全部顯示）。 */
   .mobile-detail-tabs {
     display: flex;
     gap: 4px;
@@ -2193,9 +2186,9 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
     color: #04202b;
   }
 
-  .tab-quote, .tab-kline, .tab-inst, .tab-rev, .tab-ai { display: none; }
+  .tab-quote, .tab-kline, .tab-inst, .tab-rev { display: none; }
   .tab-quote.mobile-active, .tab-kline.mobile-active, .tab-inst.mobile-active,
-  .tab-rev.mobile-active, .tab-ai.mobile-active { display: block; }
+  .tab-rev.mobile-active { display: block; }
   /* 個股營收明細：手機欄位窄，整欄置中比靠右好讀 */
   .rev-table th, .rev-table td,
   .rev-table th:first-child, .rev-table td:first-child { text-align: center; padding: 6px 4px; }
@@ -3001,7 +2994,6 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .inst-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .inst-legend-bar { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
 .inst-legend-line { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
-.analysis-error { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--text-secondary); padding: 8px 0; }
 
 /* H6：選股策略按鈕＋成績單判定徽章 */
 .preset-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
