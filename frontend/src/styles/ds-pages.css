@@ -139,3 +139,15 @@
 /* 策略判定徽章（佳／普通／差）刻意不用紅綠，維持原本配色與判定，只改成膠囊形 */
 .screener-page .verdict-badge { border-radius: 999px; }
 .screener-page .screener-verdict-line { background: var(--surface2); border-radius: var(--radius-sm); }
+
+/* ── 策略成績單（SignalOverview）：只換外觀，判定邏輯與數字不動 ── */
+.signal-overview-page .paper-section-title { color: var(--text); font-weight: 900; }
+.signal-overview-page .result-table { border-radius: var(--radius); background: var(--surface); }
+.signal-overview-page .result-table th { color: var(--dim); font-weight: 700; }
+.signal-overview-page .result-table td { border-bottom-color: var(--border); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.signal-overview-page .result-table td:nth-child(1),
+.signal-overview-page .result-table td.col-name { font-family: var(--font-ui); }
+.signal-overview-page .verdict-badge { border-radius: 999px; }
+.signal-overview-page .exchange-badge { border-radius: 999px; }
+.signal-overview-page .exchange-badge.listed { background: var(--gold-soft); color: var(--gold); }
+.signal-overview-page .exchange-badge.otc    { background: var(--surface2); color: var(--dim); }

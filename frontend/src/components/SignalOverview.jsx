@@ -51,7 +51,7 @@ export default function SignalOverview({ focus = null }) {
   const months = [...new Set(monthlySignals.flatMap((s) => s.monthly_excess.map((m) => m.month)))].sort();
 
   return (
-    <div className="page">
+    <div className="page ds-page signal-overview-page">
       <h2>策略成績單</h2>
       <p className="ranking-hint">
         每個訊號都假設「訊號當天收盤買進，抱 N 個交易日」，再跟<b>同一天全市場平均</b>抱一樣久的報酬比較。
