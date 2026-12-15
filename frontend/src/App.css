@@ -3062,3 +3062,9 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 /* M6：台股觀察依文章分組 */
 .stock-watch-item { flex-direction: column; align-items: flex-start; gap: 4px; }
 .news-item-meta { font-size: 11px; color: var(--text-muted); }
+
+/* M7：未登入功能介紹 */
+.login-intro { max-width: 560px; }
+.login-intro-lead { font-size: 15px; color: var(--text-primary); margin: 0 0 10px; }
+.login-intro-points { margin: 0 0 12px; padding-left: 20px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.8; }
+.login-intro-note { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; }

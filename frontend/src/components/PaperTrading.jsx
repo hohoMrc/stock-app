@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { searchStocks, getStock, getPaperAccount, getPaperPositions, getPaperOrders, placePaperOrder, depositPaperCash, getPaperPerformance, createStockSmartOrder, getStockSmartOrders, cancelStockSmartOrder, updateStockSmartOrderNote } from "../api";
 import { calcFee, calcTax } from "../feeCalc";
+import LoginIntro from "./LoginIntro";
 import PaperOrderModal from "./PaperOrderModal";
 import PaperPageActions from "./PaperPageActions";
 import Pagination, { PAGE_SIZE } from "./Pagination";
@@ -206,11 +207,18 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
 
   if (!username) {
     return (
-      <div className="page">
-        <h2>模擬下單</h2>
-        <p className="no-data">請先登入才能使用模擬下單功能</p>
-        <button className="login-btn" onClick={onRequireLogin}>登入 / 註冊</button>
-      </div>
+      <LoginIntro
+        title="模擬下單"
+        lead="用虛擬資金練習台股買賣，不花真錢就能驗證自己的進出場判斷。"
+        points={[
+          { label: "起始資金", text: "10 萬元虛擬資金，可再自行入金" },
+          { label: "成交方式", text: "以即時市價成交，以張為單位（1 張 = 1000 股）" },
+          { label: "交易成本", text: "比照實際：手續費 0.1425%（最低 20 元）、賣出證交稅 0.3%" },
+          { label: "智慧單", text: "設定觸價停損／停利，盤中觸價自動成交" },
+          { label: "績效追蹤", text: "持股未實現損益、已實現損益與完整交易紀錄" },
+        ]}
+        onRequireLogin={onRequireLogin}
+      />
     );
   }
 

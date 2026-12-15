@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getAlerts, deleteAlert } from "../api";
 import AlertModal from "./AlertModal";
+import LoginIntro from "./LoginIntro";
 
 const SCAN_LABEL = {
   bird_beak: "鳥嘴與分歧",
@@ -43,11 +44,16 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
 
   if (!username) {
     return (
-      <div className="page">
-        <h2>提醒</h2>
-        <p className="no-data">請先登入才能使用個人化提醒功能</p>
-        <button className="login-btn" onClick={onRequireLogin}>登入 / 註冊</button>
-      </div>
+      <LoginIntro
+        title="提醒"
+        lead="替關注的股票設條件，盤中自動幫你盯盤。"
+        points={[
+          { label: "價格提醒", text: "股價漲到或跌破你設定的價位時觸發（盤中約每 2 分鐘檢查）" },
+          { label: "訊號提醒", text: "個股出現「鳥嘴與分歧」選股訊號時觸發（目前唯一經策略成績單驗證仍可用的訊號）" },
+          { label: "觸發紀錄", text: "提醒頁會標示每筆提醒的觸發時間，可隨時修改或刪除" },
+        ]}
+        onRequireLogin={onRequireLogin}
+      />
     );
   }
 
