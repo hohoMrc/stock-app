@@ -348,7 +348,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
                     <StrategyBadge verdict={v?.verdict}>{v?.verdict || "無資料"}</StrategyBadge>
                     {v?.excess_20d != null && (
                       <span className={`preset-excess num ${dirClass(v.excess_20d)}`} title="回測 20 日超額報酬（相對大盤）">
-                        超額 {fmtSigned(v.excess_20d, { digits: 1, suffix: "%" })}
+                        超額 {fmtSigned(v.excess_20d, { digits: 2, suffix: "%" })}
                       </span>
                     )}
                   </>
