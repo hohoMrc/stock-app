@@ -731,7 +731,7 @@ export function OrderBook({ data, loading }) {
       </div>
 
       <div className="ob-grid">
-        {/* 委買（綠）：由高到低排列 */}
+        {/* 委買（紅，台股慣例）：由高到低排列 */}
         <div className="ob-col ob-bid-col">
           <div className="ob-col-header">
             <span>委買價</span>
@@ -751,7 +751,7 @@ export function OrderBook({ data, loading }) {
           ))}
         </div>
 
-        {/* 委賣（紅）：由低到高排列，跟委買一樣把最接近市價的掛單放最上面 */}
+        {/* 委賣（綠）：由低到高排列，跟委買一樣把最接近市價的掛單放最上面 */}
         <div className="ob-col ob-ask-col">
           <div className="ob-col-header">
             <span>委賣價</span>

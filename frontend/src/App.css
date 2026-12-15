@@ -15,6 +15,11 @@
   --text-muted:    #4a6080;
   --up:            #f87171;
   --down:          #4ade80;
+  /* R2：委買／委賣量條、買賣力道條共用色（台股慣例買紅賣綠），各頁不要再各寫一份 */
+  --bid-fill:      rgba(220, 38, 38, 0.5);
+  --ask-fill:      rgba(22, 163, 74, 0.5);
+  --bid-row-tint:  rgba(220, 38, 38, 0.06);
+  --ask-row-tint:  rgba(22, 163, 74, 0.06);
   --pattern-green: #10b981;
   --red-glow:      rgba(248, 113, 113, 0.15);
   --green-glow:    rgba(74, 222, 128, 0.15);
@@ -1891,8 +1896,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 
 .ob-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; }
 .ob-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
-.ob-bar-ask { background: rgba(220,38,38,0.45); }
-.ob-bar-bid { background: rgba(22,163,74,0.45); }
+.ob-bar-ask { background: var(--ask-fill); }
+.ob-bar-bid { background: var(--bid-fill); }
 
 .ob-pressure {
   display: flex;
@@ -1913,8 +1918,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   display: flex;
 }
 
-.ob-pressure-ask { background: rgba(220,38,38,0.55); }
-.ob-pressure-bid { background: rgba(22,163,74,0.55); }
+.ob-pressure-ask { background: var(--ask-fill); }
+.ob-pressure-bid { background: var(--bid-fill); }
 
 /* ── 成交明細 ── */
 .ob-panels {
@@ -1973,8 +1978,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   border-radius: 2px;
 }
 
-.tradelist-row.buy  { background: rgba(220,38,38,0.06); }
-.tradelist-row.sell { background: rgba(22,163,74,0.06); }
+.tradelist-row.buy  { background: var(--bid-row-tint); }
+.tradelist-row.sell { background: var(--ask-row-tint); }
 
 .tl-time { color: var(--text-muted); font-size: 11px; }
 .tl-tp   { font-weight: 600; }
