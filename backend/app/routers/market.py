@@ -98,7 +98,9 @@ async def market_today_focus(limit: int = Query(default=10, le=50), force: bool 
 async def market_today_focus_summary(force: bool = Query(default=False)):
     result = await run_in_threadpool(get_today_focus_summary, force)
     return {"summary": result["text"] if result else None,
-            "generated_at": result["generated_at"] if result else None}
+            "generated_at": result["generated_at"] if result else None,
+            "phase": result["phase"] if result else None,     # A3：只新增欄位
+            "stale": result["stale"] if result else False}
 
 
 @router.get("/breadth")

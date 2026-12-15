@@ -138,6 +138,9 @@ def get_today_focus(limit: int = 10, force: bool = False) -> list:
     return [{k: v for k, v in it.items() if k != "_dt"} for it in todays[:limit]]
 
 
+_PHASE_CODE = {"盤前": "pre", "盤中": "intraday", "盤後": "post", "休市": "closed"}
+
+
 def get_today_focus_summary(force: bool = False) -> dict | None:
     """用 Groq（跟每天早上 TG 熱門新聞同一套 summarize_news()）把今天的新聞
     標題整理成幾點重點，顯示在「今日焦點」最上面。跟新聞清單用同一個10分鐘
@@ -151,10 +154,16 @@ def get_today_focus_summary(force: bool = False) -> dict | None:
     cache_key = "today_summary"
     now = datetime.now(TW_TZ)
     phase = _market_phase(now)
+
+    # A3：只新增 phase（pre/intraday/post/closed，該份摘要產生時的盤勢階段）與 stale（產生失敗回舊摘要）
+    def _out(entry: dict, stale: bool) -> dict:
+        return {"text": entry["text"], "generated_at": entry["generated_at"],
+                "phase": _PHASE_CODE.get(entry.get("phase"), None), "stale": stale}
+
     if not force:
         cached = _cache_get(cache_key, NEWS_TTL)
         if cached is not None and cached.get("phase") == phase:
-            return {k: cached[k] for k in ("text", "generated_at")}
+            return _out(cached, False)
 
     items = get_today_focus(limit=30, force=force)
     if not items:
@@ -165,8 +174,8 @@ def get_today_focus_summary(force: bool = False) -> dict | None:
     except Exception as e:
         print(f"[news] AI 摘要失敗: {e}")
         stale = _news_cache.get(cache_key)
-        return {k: stale[1][k] for k in ("text", "generated_at")} if stale else None
+        return _out(stale[1], True) if stale else None
 
     entry = {"text": summary, "generated_at": now.strftime("%Y-%m-%d %H:%M"), "phase": phase}
     _cache_set(cache_key, entry)
-    return {k: entry[k] for k in ("text", "generated_at")}
+    return _out(entry, False)

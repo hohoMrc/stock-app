@@ -13,12 +13,22 @@ def _market_phase(now: datetime) -> str:
     """依台北時間判斷台股現在是盤前／盤中／盤後／休市（摘要用語要跟著變）。"""
     if now.weekday() >= 5:
         return "休市"
-    try:   # 國定假日：台積電報價日期不是今天就當休市；查不到就照平日時段判斷
-        from app.services.stock_data import is_market_open_today
-        if not is_market_open_today():
-            return "休市"
+    # 國定假日：先看證交所開休市表（B1）；表裡沒有該年度時，退回「台積電報價日期不是今天就當休市」
+    from app.services.market_calendar import is_trading_day
+    known = None
+    try:
+        known = is_trading_day(now.date())
     except Exception:
         pass
+    if known is False:
+        return "休市"
+    if known is None:
+        try:
+            from app.services.stock_data import is_market_open_today
+            if not is_market_open_today():
+                return "休市"
+        except Exception:
+            pass
     mins = now.hour * 60 + now.minute
     if mins < 9 * 60:
         return "盤前"
