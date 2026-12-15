@@ -699,6 +699,12 @@ def is_candles_fresh(ticker: str, from_date: str, to_date: str) -> bool:
     return (datetime.now().date() - latest).days <= 3
 
 
+def get_first_candle_date(ticker: str) -> str | None:
+    """該檔在 DB 的第一根日 K（= 掛牌日，興櫃期間不存）。走 (ticker, date) 主鍵。"""
+    with _conn() as conn:
+        return conn.execute("SELECT MIN(date) AS d FROM candles WHERE ticker=?", (ticker,)).fetchone()["d"]
+
+
 def get_latest_candle_date() -> str | None:
     """用台積電的最新日期代表全市場：走 (ticker, date) 主鍵，毫秒級；
     全表 MAX(date) 沒有 date 索引會掃幾百萬列，不適合給每 5 分鐘一次的健康檢查用。"""

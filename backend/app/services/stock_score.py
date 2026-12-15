@@ -396,15 +396,21 @@ def get_stock_score(ticker: str) -> dict | None:
     except Exception as e:
         print(f"[score] {ticker} 取還原價失敗，改用 DB 原始價: {e}")
         bars = []
+    from app.db import get_candles, get_first_candle_date
     if not bars:
-        from app.db import get_candles
         bars = get_candles(ticker, from_d, cutoff)
         adjusted = False
-    bars = [b for b in bars if b["date"] <= cutoff][-150:]
+    # 興櫃轉上市（櫃）的股票，Fugle 日 K 會連上市前的興櫃交易一起給；興櫃無漲跌幅限制、量小，
+    # 混進來會扭曲波動率與均線。DB 的 candles 從掛牌日才開始存，用它的第一天當掛牌日切掉之前的資料。
+    listed_from = get_first_candle_date(ticker)
+    pre_listing = bool(listed_from and bars and bars[0]["date"] < listed_from)
+    bars = [b for b in bars if b["date"] <= cutoff and (not listed_from or b["date"] >= listed_from)][-150:]
     if len(bars) < 2:
         return None
 
     result = compute_score(bars, adjusted=adjusted)
+    if pre_listing:
+        result["score"]["notes"].append(f"掛牌日 {listed_from} 前的興櫃交易不納入計算")
     if adjusted:  # 退回原始價的結果不快取，下次再試還原價
         with _cache_lock:
             if len(_cache) > 2000:
