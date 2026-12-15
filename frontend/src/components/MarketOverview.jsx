@@ -445,7 +445,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
   })();
 
   return (
-    <div className="page market-overview-page">
+    <div className="page ds-page market-overview-page">
       <div className="ranking-header">
         <h2>大盤狀態</h2>
         <button className="refresh-btn" onClick={load} disabled={loading}>

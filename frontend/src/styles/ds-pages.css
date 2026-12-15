@@ -1,0 +1,42 @@
+/* D6：把 D1 設計 token 與元件語彙逐頁推廣到各頁（只做深色）。
+ * 每頁根節點加 .ds-page，頁面專屬的對應規則各自一段，方便逐頁驗收、出問題時單頁退回。
+ * 載入順序在 App.css 之後，同權重的規則以這裡為準。 */
+
+/* ── 共用：字型、標題字重、數字等寬 ── */
+.ds-page { font-family: var(--font-ui); }
+.ds-page h2, .ds-page h3 { font-weight: 900; color: var(--text); }
+.ds-page td, .ds-page .info-value { font-variant-numeric: tabular-nums; }
+
+/* ── 大盤狀態（MarketOverview）── */
+.market-overview-page .ranking-header h2 {
+  border-left: 4px solid var(--gold);
+  padding-left: 10px;
+}
+.market-overview-page .futures-quote,
+.market-overview-page .stock-card.market-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.market-overview-page .futures-symbol { color: var(--dim); font-weight: 700; }
+.market-overview-page .futures-price { font-family: var(--font-num); font-weight: 900; }
+.market-overview-page .futures-quote-detail .taiex-live { color: var(--gold); }
+.market-overview-page .paper-section-title {
+  color: var(--text);
+  font-weight: 900;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+/* 法人、漲跌家數小格：卡內小數據格 */
+.market-overview-page .info-item {
+  background: var(--surface2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+.market-overview-page .info-item:hover { border-color: var(--gold-soft); }
+.market-overview-page .info-value { font-family: var(--font-num); font-weight: 700; }
+.market-overview-page .market-link-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.market-overview-page .market-link-row:hover { background: var(--gold-soft); border-radius: 6px; }
+.market-overview-page .news-ai-summary { background: var(--surface2); border-color: var(--border); border-radius: var(--radius-sm); }
+.market-overview-page .calendar-tag { border-radius: 999px; background: var(--surface2); border-color: var(--border); }

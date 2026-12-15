@@ -26,6 +26,7 @@ import {
 
 const ADMIN_USERNAME = "hoholin";
 import "./App.css";
+import "./styles/ds-pages.css";   // D6：各頁套設計 token（要在 App.css 之後）
 
 const DEFAULT_TICKERS = [
   "2330", "2303", "2454", "3711", "2379", "2344", "2408",
