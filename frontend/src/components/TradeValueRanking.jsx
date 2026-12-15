@@ -210,7 +210,7 @@ function ValueTable({ stocks, onSelect, showVolume = false }) {
         <thead>
           <tr>
             <th>#</th><th>代號</th><th>名稱</th>
-            <th>收盤</th><th>漲跌</th><th>漲跌幅</th>
+            <th>{isTradingHours() ? "現價" : "收盤"}</th><th>漲跌</th><th>漲跌幅</th>
             <th>成交值(億)</th>{showVolume && <th>成交量(張)</th>}<th>市場</th><th>操作</th>
           </tr>
         </thead>
@@ -276,7 +276,7 @@ function TurnoverTable({ stocks, onSelect }) {
         <thead>
           <tr>
             <th>#</th><th>代號</th><th>名稱</th>
-            <th>收盤</th><th>漲跌</th><th>漲跌幅</th>
+            <th>{isTradingHours() ? "現價" : "收盤"}</th><th>漲跌</th><th>漲跌幅</th>
             <th>週轉率</th><th>成交量(張)</th><th>市場</th><th>操作</th>
           </tr>
         </thead>
