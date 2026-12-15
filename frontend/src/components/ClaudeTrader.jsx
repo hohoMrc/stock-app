@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { getClaudePortfolio, getClaudeStrategyConfig } from "../api";
 import Pagination, { PAGE_SIZE } from "./Pagination";
+import { dirClass } from "../priceDir";
+
+const fmtPct = (v, unit = "%") => (v == null ? "—" : `${v > 0 ? "+" : ""}${v}${unit === "%" ? "%" : ` ${unit}`}`);
 
 export default function ClaudeTrader({ onSelect }) {
   const [strategy, setStrategy] = useState("longterm");
@@ -28,6 +31,7 @@ export default function ClaudeTrader({ onSelect }) {
   const account   = portfolio?.account;
   const positions = portfolio?.positions ?? [];
   const orders    = portfolio?.orders ?? [];
+  const summary   = portfolio?.summary;
 
   const ordersTotalPages = Math.max(1, Math.ceil(orders.length / PAGE_SIZE));
   const ordersCurPage    = Math.min(ordersPage, ordersTotalPages);
@@ -62,6 +66,35 @@ export default function ClaudeTrader({ onSelect }) {
         <p className="no-data">帳戶尚未建立，等排程第一次執行後就會出現</p>
       ) : (
         <>
+          {/* L7：起始資金、累計報酬、同期加權指數——沒有這些看不出策略到底贏不贏大盤 */}
+          {summary && (
+            <div className="info-grid paper-summary">
+              <div className="info-item">
+                <span className="info-label">起始資金（{summary.start_date} 起）</span>
+                <span className="info-value">{summary.initial_cash.toLocaleString()}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">累計報酬</span>
+                <span className={`info-value ${dirClass(summary.total_return_pct)}`}>{fmtPct(summary.total_return_pct)}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">同期加權指數</span>
+                <span className={`info-value ${dirClass(summary.taiex_return_pct)}`}>{fmtPct(summary.taiex_return_pct)}</span>
+                {summary.taiex_start != null && (
+                  <span className="info-label">{summary.taiex_start_date} {summary.taiex_start.toLocaleString()} → {summary.taiex_now.toLocaleString()}</span>
+                )}
+              </div>
+              <div className="info-item">
+                <span className="info-label">相對大盤</span>
+                {summary.taiex_return_pct != null ? (
+                  <span className={`info-value ${dirClass(summary.total_return_pct - summary.taiex_return_pct)}`}>
+                    {fmtPct(+(summary.total_return_pct - summary.taiex_return_pct).toFixed(2), "個百分點")}
+                  </span>
+                ) : <span className="info-value">—</span>}
+              </div>
+            </div>
+          )}
+
           <div className="info-grid paper-summary">
             <div className="info-item">
               <span className="info-label">現金</span>

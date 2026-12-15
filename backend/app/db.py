@@ -1136,7 +1136,7 @@ def create_user(username: str, password_hash: str) -> int:
 def get_user_by_username(username: str) -> dict | None:
     with _conn() as conn:
         row = conn.execute(
-            "SELECT id, username, password_hash FROM users WHERE username=?", (username,)
+            "SELECT id, username, password_hash, created_at FROM users WHERE username=?", (username,)
         ).fetchone()
     return dict(row) if row else None
 

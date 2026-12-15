@@ -562,7 +562,54 @@ def get_claude_portfolio(strategy: str) -> dict:
         p["reason"] = latest_buy_reason.get(p["ticker"])
         p["buy_date"] = latest_buy_date.get(p["ticker"])
 
-    return {"account": account, "positions": positions, "orders": orders[:50]}
+    return {"account": account, "positions": positions, "orders": orders[:50],
+            "summary": _performance_summary(user, account)}
+
+
+# 加權指數某日收盤只會抓一次（起始日固定，不會變）
+_taiex_close_cache: dict[str, float] = {}
+
+
+def _taiex_close_on_or_after(d: str) -> tuple[str, float] | None:
+    """起始日（含）之後第一個交易日的加權指數收盤。沿用 futures_data 的 yfinance ^TWII 做法。"""
+    if d in _taiex_close_cache:
+        return _taiex_close_cache[d]
+    import yfinance as yf
+    start = datetime.strptime(d, "%Y-%m-%d")
+    hist = yf.Ticker("^TWII").history(start=start.strftime("%Y-%m-%d"),
+                                      end=(start + timedelta(days=10)).strftime("%Y-%m-%d"), interval="1d")
+    if hist.empty:
+        return None
+    first = hist.iloc[0]
+    result = (hist.index[0].strftime("%Y-%m-%d"), round(float(first["Close"]), 2))
+    _taiex_close_cache[d] = result
+    return result
+
+
+def _performance_summary(user: dict, account: dict | None) -> dict | None:
+    """L7：起始資金、累計報酬、同期加權指數報酬，讓使用者判斷策略是否贏過大盤。
+    起始日＝帳戶建立日；目前各帳戶都只在建立時給一次本金、沒有後續入金，所以本金固定是 INITIAL_CASH。"""
+    if not account:
+        return None
+    start_date = datetime.fromtimestamp(user["created_at"]).strftime("%Y-%m-%d")
+    summary = {
+        "initial_cash": INITIAL_CASH,
+        "start_date": start_date,
+        "total_return_pct": round((account["equity"] / INITIAL_CASH - 1) * 100, 2),
+        "taiex_start_date": None, "taiex_start": None, "taiex_now": None, "taiex_return_pct": None,
+    }
+    try:
+        from app.services.stock_data import get_taiex_quote
+        base = _taiex_close_on_or_after(start_date)
+        now = get_taiex_quote().get("price")
+        if base and now:
+            summary.update({
+                "taiex_start_date": base[0], "taiex_start": base[1], "taiex_now": now,
+                "taiex_return_pct": round((now / base[1] - 1) * 100, 2),
+            })
+    except Exception as e:
+        print(f"[Claude交易] 加權指數對照失敗: {e}")
+    return summary
 
 
 def get_claude_strategy_summary() -> dict:
