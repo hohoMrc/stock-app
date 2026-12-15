@@ -699,6 +699,13 @@ def is_candles_fresh(ticker: str, from_date: str, to_date: str) -> bool:
     return (datetime.now().date() - latest).days <= 3
 
 
+def get_latest_candle_date() -> str | None:
+    """用台積電的最新日期代表全市場：走 (ticker, date) 主鍵，毫秒級；
+    全表 MAX(date) 沒有 date 索引會掃幾百萬列，不適合給每 5 分鐘一次的健康檢查用。"""
+    with _conn() as conn:
+        return conn.execute("SELECT MAX(date) AS d FROM candles WHERE ticker='2330'").fetchone()["d"]
+
+
 # ── institutional_trades（三大法人買賣超）─────────────────
 
 def save_institutional_trades(records: list[dict]):
@@ -1001,10 +1008,90 @@ def get_system_status() -> dict:
             "news_summaries": news_latest,
         },
         "scans": [dict(r) for r in scan_rows],
+        "jobs": get_job_runs_summary(),
         "daily_scan_counts": get_scan_signal_daily_counts(),
         "table_sizes": get_db_table_sizes(),
         "db_size_mb": round(DB_PATH.stat().st_size / 1024 / 1024, 1),
     }
+
+
+# ── job_runs（排程執行紀錄，1.4）────────────────────────────
+# 由 ops/job_runner.py 在每支排程開始／結束時寫入；排程本身不必改。
+# 高頻排程（每 2 分鐘）一天約一千多筆，成功紀錄保留 30 天、失敗保留 90 天，量很小。
+
+JOB_RUNS_DDL = """
+CREATE TABLE IF NOT EXISTS job_runs (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    job          TEXT NOT NULL,
+    started_at   TEXT NOT NULL,          -- 台灣時間 ISO 字串
+    finished_at  TEXT,
+    status       TEXT NOT NULL,          -- running / success / warning / failed
+    exit_code    INTEGER,
+    duration_s   REAL,
+    rows         INTEGER,                -- 腳本用 JOB_RESULT rows=N 回報；沒回報就是 NULL
+    message      TEXT                    -- 失敗時的輸出尾段、warning 原因
+);
+CREATE INDEX IF NOT EXISTS idx_job_runs_job_started ON job_runs(job, started_at);
+"""
+
+
+def ensure_job_runs_table():
+    with _conn() as conn:
+        conn.executescript(JOB_RUNS_DDL)
+
+
+def record_job_start(job: str, started_at: str) -> int:
+    with _conn() as conn:
+        cur = conn.execute(
+            "INSERT INTO job_runs(job, started_at, status) VALUES (?, ?, 'running')", (job, started_at)
+        )
+        return cur.lastrowid
+
+
+def record_job_finish(run_id: int, finished_at: str, status: str, exit_code: int,
+                      duration_s: float, rows: int | None, message: str | None):
+    with _conn() as conn:
+        conn.execute(
+            "UPDATE job_runs SET finished_at=?, status=?, exit_code=?, duration_s=?, rows=?, message=? WHERE id=?",
+            (finished_at, status, exit_code, round(duration_s, 1), rows, message, run_id),
+        )
+
+
+def get_previous_job_status(job: str, before_id: int) -> str | None:
+    with _conn() as conn:
+        row = conn.execute(
+            "SELECT status FROM job_runs WHERE job=? AND id<? AND status!='running' ORDER BY id DESC LIMIT 1",
+            (job, before_id),
+        ).fetchone()
+    return row["status"] if row else None
+
+
+def prune_job_runs(now_iso_minus_30d: str, now_iso_minus_90d: str):
+    with _conn() as conn:
+        conn.execute("DELETE FROM job_runs WHERE status IN ('success','warning') AND started_at < ?", (now_iso_minus_30d,))
+        conn.execute("DELETE FROM job_runs WHERE started_at < ?", (now_iso_minus_90d,))
+
+
+def get_job_runs_summary() -> list[dict]:
+    """每支排程：最後一次執行、最後一次成功、近 24 小時失敗次數。給監控頁與 /api/system/health 用。"""
+    with _conn() as conn:
+        conn.executescript(JOB_RUNS_DDL)
+        rows = conn.execute("""
+            SELECT j.job,
+                   last.started_at  AS last_started_at,
+                   last.finished_at AS last_finished_at,
+                   last.status      AS last_status,
+                   last.duration_s  AS last_duration_s,
+                   last.rows        AS last_rows,
+                   last.message     AS last_message,
+                   (SELECT MAX(started_at) FROM job_runs s WHERE s.job=j.job AND s.status IN ('success','warning')) AS last_success_at,
+                   (SELECT COUNT(*) FROM job_runs f WHERE f.job=j.job AND f.status='failed'
+                       AND f.started_at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '+8 hours', '-1 day')) AS failed_24h
+            FROM (SELECT job, MAX(id) AS last_id FROM job_runs GROUP BY job) j
+            JOIN job_runs last ON last.id = j.last_id
+            ORDER BY j.job
+        """).fetchall()
+    return [dict(r) for r in rows]
 
 
 # ── ema60_watchlist（EMA60近線候選觀察名單→等噴出訊號）──────

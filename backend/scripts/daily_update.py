@@ -177,6 +177,9 @@ if __name__ == "__main__":
         _tg_notify(msg)
         sys.exit(0)
 
+    # 1.4：子步驟的例外原本只印出來、腳本照樣以 0 結束，排程紀錄會誤判成功；最後彙整給 ops/job_runner.py
+    STEP_ERRORS: list[str] = []
+
     tickers = get_all_tickers()
     days    = 90 if FULL_MODE else 7
     mode    = "回填 3 個月" if FULL_MODE else "更新 7 天"
@@ -226,6 +229,7 @@ if __name__ == "__main__":
             )
         except Exception as e:
             print(f"[鳥嘴與分歧] 掃描失敗: {e}")
+            STEP_ERRORS.append("鳥嘴與分歧")
 
         print("[EMA60近線] 開始掃描...")
         try:
@@ -260,6 +264,7 @@ if __name__ == "__main__":
             check_ema60_breakout_invalidations()
         except Exception as e:
             print(f"[EMA60近線] 掃描失敗: {e}")
+            STEP_ERRORS.append("EMA60近線")
 
         print("[量價突破] 開始掃描...")
         try:
@@ -271,6 +276,7 @@ if __name__ == "__main__":
             print(f"[量價突破] 記錄 {len(vb_hits)} 支")
         except Exception as e:
             print(f"[量價突破] 掃描失敗: {e}")
+            STEP_ERRORS.append("量價突破")
 
         print("[週K拉回54MA] 開始掃描...")
         try:
@@ -282,6 +288,7 @@ if __name__ == "__main__":
             print(f"[週K拉回54MA] 記錄 {len(pb_hits)} 支")
         except Exception as e:
             print(f"[週K拉回54MA] 掃描失敗: {e}")
+            STEP_ERRORS.append("週K拉回54MA")
 
         print("[三大法人] 抓取今日買賣超資料...")
         try:
@@ -304,6 +311,7 @@ if __name__ == "__main__":
             print(f"[法人連買] 記錄 {len(buy_hits)} 支")
         except Exception as e:
             print(f"[三大法人/法人連買] 失敗: {e}")
+            STEP_ERRORS.append("三大法人/法人連買")
 
         print("[篩選成效] 回頭計算已滿5/10/20交易日的訊號報酬率...")
         try:
@@ -311,6 +319,7 @@ if __name__ == "__main__":
             evaluate_pending_signals()
         except Exception as e:
             print(f"[篩選成效] 失敗: {e}")
+            STEP_ERRORS.append("篩選成效")
 
         print("[基本面] 抓取本益比/殖利率/淨值比...")
         try:
@@ -321,6 +330,7 @@ if __name__ == "__main__":
             print(f"[基本面] 存入 {len(fund_records)} 筆")
         except Exception as e:
             print(f"[基本面] 失敗: {e}")
+            STEP_ERRORS.append("基本面")
 
         print("[Claude短期交易] 掃描專用訊號來源（量價突破寬鬆版、RS動能）...")
         vb_loose_hits, rs_momentum_hits = [], []
@@ -336,6 +346,7 @@ if __name__ == "__main__":
             print(f"[Claude短期交易] 量價突破(寬鬆) {len(vb_loose_hits)} 支、RS動能 {len(rs_momentum_hits)} 支")
         except Exception as e:
             print(f"[Claude短期交易] 掃描專用訊號失敗: {e}")
+            STEP_ERRORS.append("Claude短期交易")
 
         print("[Claude短期交易] 檢查出場、依訊號進場...")
         try:
@@ -353,6 +364,7 @@ if __name__ == "__main__":
             print(f"[Claude短期交易] 出場 {len(st_exits)} 筆、進場 {len(st_entries)} 筆")
         except Exception as e:
             print(f"[Claude短期交易] 失敗: {e}")
+            STEP_ERRORS.append("Claude短期交易")
 
         print("[Claude長期投資] 檢查保底停損...")
         try:
@@ -364,6 +376,7 @@ if __name__ == "__main__":
             print(f"[Claude長期投資] 保底停損出場 {len(lt_stop_exits)} 筆")
         except Exception as e:
             print(f"[Claude長期投資] 保底停損檢查失敗: {e}")
+            STEP_ERRORS.append("Claude長期投資")
 
         print("[Claude長期投資] 檢查是否需要月度換股...")
         try:
@@ -381,6 +394,7 @@ if __name__ == "__main__":
                 print("[Claude長期投資] 這個月已經跑過，跳過")
         except Exception as e:
             print(f"[Claude長期投資] 失敗: {e}")
+            STEP_ERRORS.append("Claude長期投資")
 
         print("[Claude策略回顧] 檢查是否需要月度/季度調整參數...")
         try:
@@ -400,6 +414,7 @@ if __name__ == "__main__":
                 )
         except Exception as e:
             print(f"[Claude策略回顧] 失敗: {e}")
+            STEP_ERRORS.append("Claude策略回顧")
 
         print("[融資融券] 抓取資料...")
         try:
@@ -410,6 +425,7 @@ if __name__ == "__main__":
             print(f"[融資融券] 存入 {len(margin_records)} 筆")
         except Exception as e:
             print(f"[融資融券] 失敗: {e}")
+            STEP_ERRORS.append("融資融券")
 
     # 儲存台指期/微型台指當日各 timeframe 日盤 K 棒到 DB（夜盤由另一支排程 night_update.py 在隔天 05:30 存）
     print("[期貨K線] 儲存當日各 timeframe K 棒...")
@@ -440,8 +456,10 @@ if __name__ == "__main__":
                         print(f"[期貨K線] {product} {tf}min: 存入 {len(candles)} 根")
                 except Exception as e:
                     print(f"[期貨K線] {product} {tf}min 失敗: {e}")
+                    STEP_ERRORS.append("期貨K線")
     except Exception as e:
         print(f"[期貨K線] 整體失敗: {e}")
+        STEP_ERRORS.append("期貨K線")
 
     print("[UT Bot] 檢查大台指/微台指今日訊號...")
     try:
@@ -454,6 +472,7 @@ if __name__ == "__main__":
             print("[UT Bot] 今日無觸發")
     except Exception as e:
         print(f"[UT Bot] 失敗: {e}")
+        STEP_ERRORS.append("UT Bot")
 
     print("[SuperTrend] 檢查大台指/微台指今日訊號...")
     try:
@@ -466,6 +485,7 @@ if __name__ == "__main__":
             print("[SuperTrend] 今日無觸發")
     except Exception as e:
         print(f"[SuperTrend] 失敗: {e}")
+        STEP_ERRORS.append("SuperTrend")
 
     # SDK 的 init_realtime() 會啟動背景連線元件，短命腳本結束前要主動收尾，
     # 不然直譯器關閉時背景執行緒還活著會噴 Fatal Python error（gilstate_tss_set）。
@@ -474,3 +494,6 @@ if __name__ == "__main__":
         shutdown_sdk()
     except Exception as e:
         print(f"[futures] shutdown_sdk 失敗: {e}")
+
+    # 給 ops/job_runner.py 解析的結果行：rows＝成功更新的股票數；個股失敗或子步驟失敗會被標成 warning
+    print(f"JOB_RESULT rows={ok} failed={fail} steps_failed={','.join(STEP_ERRORS) or '-'}")

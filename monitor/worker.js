@@ -5,9 +5,36 @@ const FAIL_THRESHOLD = 2; // 連續失敗 2 次（約 10 分鐘）才算斷線�
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(check(env));
+    ctx.waitUntil(Promise.all([check(env), checkFreshness(env)]));
   },
 };
+
+// 1.4：「API 活著」不代表資料有更新（排程掛掉、crontab 被清掉時 API 照樣回 200）。
+// 交易日 18:00 後由後端 /api/system/health 判斷 K 線是否還停在前一天（休市日後端會回 stale=false）。
+// 放在 Worker 而不是主機排程：主機上的 cron 本身壞掉時，主機自己的檢查也會一起失效。
+// 每天最多通知一次，KV 只在發通知那次寫入。
+async function checkFreshness(env) {
+  const taipei = new Date(Date.now() + 8 * 3600 * 1000);
+  const day = taipei.getUTCDay();
+  if (day === 0 || day === 6 || taipei.getUTCHours() < 18) return;
+  const today = taipei.toISOString().slice(0, 10);
+  if ((await env.STATE.get("fresh_alerted")) === today) return;
+
+  let body;
+  try {
+    const res = await fetch(new URL("/api/system/health", env.TARGET_URL), { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) return; // 連不上交給 check() 的斷線告警處理
+    body = await res.json();
+  } catch {
+    return;
+  }
+  if (body.stale) {
+    await notify(env,
+      `🟠 [資料斷更] 今天是交易日，但 K 線最新日期仍是 ${body.candles_latest}（${body.checked_at} 檢查）\n` +
+      `可能是 daily_update 沒跑或中途失敗，請看監控頁「排程執行紀錄」或 ~/logs/daily_update.log。`);
+    await env.STATE.put("fresh_alerted", today);
+  }
+}
 
 async function probe(url) {
   try {

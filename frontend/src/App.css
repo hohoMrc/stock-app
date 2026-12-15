@@ -3111,3 +3111,9 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 
 /* L9：切換 K 線週期時的遮罩文字 */
 .kline-loading-mask { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5; font-size: 14px; color: var(--text-primary); pointer-events: none; }
+
+/* 1.4 監控頁：排程執行紀錄 */
+.job-runs-table td { white-space: nowrap; }
+.job-runs-table tr.job-failed td { background: rgba(220, 38, 38, 0.08); }
+.job-runs-table tr.job-warning td { background: rgba(250, 204, 21, 0.08); }
+.job-message { font-size: 11px; color: var(--text-secondary); white-space: normal; max-width: 360px; margin-top: 2px; }

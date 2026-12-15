@@ -26,6 +26,38 @@ const FRESHNESS_LABELS = {
   news_summaries: "新聞摘要",
 };
 
+// 1.4：排程執行紀錄（job_runs）
+const JOB_LABELS = {
+  daily_update: "每日資料更新",
+  weekly_scan: "週漲幅掃描",
+  night_update: "期貨夜盤更新",
+  news_update: "新聞摘要",
+  revenue_update: "月營收更新",
+  alert_price_check: "價格提醒",
+  stock_conditional_check: "股票條件單",
+  futures_conditional_check: "期貨條件單",
+  futures_ema_alert_check: "微台 EMA 提醒",
+  warm_cache: "快取預熱",
+};
+
+const STATUS_LABELS = {
+  success: "✅ 成功",
+  warning: "⚠️ 部分失敗",
+  failed: "❌ 失敗",
+  running: "⏳ 執行中",
+};
+
+// 「running」超過 3 小時多半是 job_runner 本身被砍掉、沒機會寫入結束紀錄
+function jobStatusText(j) {
+  if (j.last_status === "running" && j.last_started_at) {
+    const hours = (Date.now() - new Date(j.last_started_at).getTime()) / 3600000;
+    if (hours > 3) return "⏳ 執行中（可能已中斷）";
+  }
+  return STATUS_LABELS[j.last_status] ?? j.last_status;
+}
+
+const fmtJobTime = (iso) => (iso ? iso.slice(5, 16).replace("T", " ") : "—");
+
 const PIE_COLORS = ["#60a5fa", "#fbbf24", "#4ade80", "#f87171", "#a78bfa", "#34d399", "#94a3b8"];
 
 const TABLE_LABELS = {
@@ -109,6 +141,41 @@ export default function SystemMonitor() {
                 );
               })}
             </div>
+          </div>
+
+          <div className="stock-card market-panel">
+            <h3 className="paper-section-title">⏱ 排程執行紀錄</h3>
+            {(data.jobs || []).length === 0 ? (
+              <p className="no-data">尚無紀錄（排程改由 ops/run_job.sh 執行後才會開始記錄）</p>
+            ) : (
+              <div className="ranking-table-wrap">
+                <table className="result-table job-runs-table">
+                  <thead>
+                    <tr>
+                      <th>排程</th><th>最後執行</th><th>狀態</th><th>耗時</th><th>筆數</th><th>最後成功</th><th>24h 失敗</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.jobs.map((j) => (
+                      <tr key={j.job} className={`job-${j.last_status}`}>
+                        <td title={j.job}>{JOB_LABELS[j.job] ?? j.job}</td>
+                        <td>{fmtJobTime(j.last_started_at)}</td>
+                        <td title={j.last_message || ""}>
+                          {jobStatusText(j)}
+                          {j.last_message && j.last_status !== "success" && (
+                            <div className="job-message">{j.last_message.split("\n").slice(-2).join(" / ")}</div>
+                          )}
+                        </td>
+                        <td>{j.last_duration_s != null ? `${Math.round(j.last_duration_s)}s` : "—"}</td>
+                        <td>{j.last_rows ?? "—"}</td>
+                        <td>{fmtJobTime(j.last_success_at)}</td>
+                        <td>{j.failed_24h || 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="stock-card market-panel">

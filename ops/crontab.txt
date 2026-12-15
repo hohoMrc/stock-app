@@ -1,0 +1,34 @@
+# stock-app 排程（1.4：crontab 版控）。主機時區為台灣時間。
+# 安裝（會「整份覆蓋」目前使用者的 crontab，先備份）：
+#   crontab -l > ~/crontab.backup.$(date +%Y%m%d) && crontab ~/stock-app/ops/crontab.txt
+# 每支排程都經過 ops/run_job.sh → ops/job_runner.py，執行紀錄寫進 job_runs 表（監控頁看得到）。
+# 異動排程請改這個檔案並 commit，再到主機重新安裝；不要直接 crontab -e。
+SHELL=/bin/bash
+
+# ── 每日／每週資料更新 ──
+30 15 * * 1-5  $HOME/stock-app/ops/run_job.sh daily_update.py   >> $HOME/logs/daily_update.log 2>&1
+0 9 * * 6      $HOME/stock-app/ops/run_job.sh weekly_scan.py    >> $HOME/logs/weekly_scan.log 2>&1
+30 5 * * 2-6   $HOME/stock-app/ops/run_job.sh night_update.py   >> $HOME/logs/night_update.log 2>&1
+30 7 * * 1-5   $HOME/stock-app/ops/run_job.sh news_update.py    >> $HOME/logs/news_update.log 2>&1
+# 月營收公布期（每月 1～12 日）
+0 13 1-12 * *  $HOME/stock-app/ops/run_job.sh revenue_update.py >> $HOME/logs/revenue_update.log 2>&1
+0 20 1-12 * *  $HOME/stock-app/ops/run_job.sh revenue_update.py >> $HOME/logs/revenue_update.log 2>&1
+
+# ── 盤中每 2 分鐘：提醒與條件單 ──
+*/2 9-13 * * 1-5   $HOME/stock-app/ops/run_job.sh alert_price_check.py       >> $HOME/logs/alert_price_check.log 2>&1
+*/2 9-13 * * 1-5   $HOME/stock-app/ops/run_job.sh stock_conditional_check.py >> $HOME/logs/stock_conditional_check.log 2>&1
+# 期貨：日盤 08-13、夜盤 15-23 與隔日 00-05
+*/2 8-13 * * 1-5   $HOME/stock-app/ops/run_job.sh futures_conditional_check.py >> $HOME/logs/futures_conditional_check.log 2>&1
+*/2 15-23 * * 1-5  $HOME/stock-app/ops/run_job.sh futures_conditional_check.py >> $HOME/logs/futures_conditional_check.log 2>&1
+*/2 0-5 * * 2-6    $HOME/stock-app/ops/run_job.sh futures_conditional_check.py >> $HOME/logs/futures_conditional_check.log 2>&1
+*/2 8-13 * * 1-5   $HOME/stock-app/ops/run_job.sh futures_ema_alert_check.py   >> $HOME/logs/futures_ema_alert_check.log 2>&1
+*/2 15-23 * * 1-5  $HOME/stock-app/ops/run_job.sh futures_ema_alert_check.py   >> $HOME/logs/futures_ema_alert_check.log 2>&1
+*/2 0-5 * * 2-6    $HOME/stock-app/ops/run_job.sh futures_ema_alert_check.py   >> $HOME/logs/futures_ema_alert_check.log 2>&1
+# 2026-11-03 暫停：回測 109 組規則全虧，見 scripts/backtest_daytrade.py
+# */2 9-13 * * 1-5 $HOME/stock-app/ops/run_job.sh day_trading_check.py >> $HOME/logs/day_trading_check.log 2>&1
+
+# ── 快取預熱（避免使用者碰到冷啟動）──
+*/4 8-23 * * *  $HOME/stock-app/ops/run_job.sh warm_cache.py >> $HOME/logs/warm_cache.log 2>&1
+
+# ── 清理富邦／Fugle SDK 的 log（不經 job_runner，失敗無妨）──
+0 */6 * * * find $HOME/stock-app/backend/log -maxdepth 1 \( -name "program.log.*" -o -name "notify.log.*" -o -name "client.log.*" \) -mtime +1 -delete

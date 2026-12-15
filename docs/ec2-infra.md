@@ -56,7 +56,7 @@ ssh $STOCK_HOST "free -h; df -h /; nproc"
 
 部署指令見 `CLAUDE.md` 的「部署指令（後端）」章節。
 
-## 排程（crontab，未版控）
+## 排程（crontab，已版控於 `ops/crontab.txt`）
 
 主機時區是台灣時間。
 
@@ -75,10 +75,9 @@ ssh $STOCK_HOST "free -h; df -h /; nproc"
 | ~~週一～五 09:00～13:59，每 2 分~~ | `day_trading_check.py` | Claude 當沖帳戶進出場。**2026-11-03 起暫停**，crontab 該行已註解；回測 109 組規則全虧，見 `scripts/backtest_daytrade.py` |
 | 每 6 小時 | `find … -delete` | 清理 `backend/log/` 底下超過 1 天的 Fugle／Fubon SDK log（`program.log.*`、`notify.log.*`、`client.log.*`） |
 
-確認或編輯指令：
+每支排程經 `ops/run_job.sh` → `ops/job_runner.py` 執行，結果寫進 `job_runs` 表。異動排程改 `ops/crontab.txt` 並 commit，再到主機安裝（會整份覆蓋，先備份）：
 ```bash
-ssh $STOCK_HOST "crontab -l"
-ssh $STOCK_HOST "crontab -e"   # 互動編輯，改完記得回來更新這份文件
+ssh $STOCK_HOST "crontab -l > ~/crontab.backup.\$(date +%Y%m%d) && crontab ~/stock-app/ops/crontab.txt"
 ```
 
 ## 外部監控（Cloudflare Worker）
@@ -92,7 +91,8 @@ ssh $STOCK_HOST "crontab -e"   # 互動編輯，改完記得回來更新這份�
 
 ## 排程 log
 
-- 排程腳本不寫執行紀錄到 DB，只印 stdout 加上發 Telegram。stdout 導到 `~/logs/<腳本名>.log`。
+- 每次執行都記在 `job_runs`（監控頁「排程執行紀錄」）；失敗時發 Telegram（只在狀態轉變時發）。stdout 仍導到 `~/logs/<腳本名>.log`。
+- 交易日 18:00 後 K 線未更新，Cloudflare Worker 會依 `/api/system/health` 發「資料斷更」告警。
 - 懷疑排程斷更時有兩種查法：
   - 看前端「監控」頁（`/api/system/status`）裡各資料表的最新日期反推。
   - 直接執行：
