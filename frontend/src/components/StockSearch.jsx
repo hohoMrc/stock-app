@@ -38,6 +38,8 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
   // 下拉目前顯示的是「搜尋紀錄」還是「搜尋建議」
   const [showHistory, setShowHistory] = useState(false);
   const debounceRef = useRef(null);
+  // S2：每次發建議請求都遞增；已選定股票後晚到的建議回應要丟掉，否則下拉會重新跳出來蓋住頁面
+  const suggestSeqRef = useRef(0);
   const wrapperRef = useRef(null);
   // 注音／倉頡等輸入法選字中（還沒按空白或 Enter 確定）就不要送搜尋
   const composingRef = useRef(false);
@@ -66,13 +68,15 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
     }
     setShowHistory(false);
     // 100ms debounce，讓建議更快出現
+    const seq = ++suggestSeqRef.current;
     debounceRef.current = setTimeout(async () => {
       try {
         const res = await searchStocks(q);
+        if (seq !== suggestSeqRef.current) return;
         setSuggestions(res.data.results);
         setShowSuggestions(res.data.results.length > 0);
       } catch {
-        setSuggestions([]);
+        if (seq === suggestSeqRef.current) setSuggestions([]);
       }
     }, 100);
   };
@@ -124,7 +128,16 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
     }
   };
 
+  // 關閉下拉並作廢還在路上的建議請求（選定、送出、Esc 都走這裡）
+  const closeDropdown = () => {
+    clearTimeout(debounceRef.current);
+    suggestSeqRef.current += 1;
+    setShowSuggestions(false);
+    setShowHistory(false);
+  };
+
   const handleSelect = (ticker, name) => {
+    closeDropdown();
     setError("");   // 新查詢成功選到股票，舊的錯誤橫幅不能殘留
     addHistory(ticker, name);
     setInput(ticker);
@@ -143,8 +156,7 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
       handleSelect(pick.ticker, pick.name);
       return;
     }
-    setShowSuggestions(false);
-    setShowHistory(false);
+    closeDropdown();
     fetchStock(input.trim());
   };
 
@@ -176,6 +188,8 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
           onKeyDown={(e) => {
             // 輸入法選字時按 Enter 是「確定這個字」，不是送出查詢
             if (e.key === "Enter" && !e.nativeEvent.isComposing && !composingRef.current) handleSearch();
+            // Esc 只關下拉，輸入的文字保留
+            if (e.key === "Escape" && !e.nativeEvent.isComposing && !composingRef.current) closeDropdown();
           }}
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={handleCompositionEnd}
