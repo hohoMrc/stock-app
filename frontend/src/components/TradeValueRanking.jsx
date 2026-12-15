@@ -137,9 +137,9 @@ function CloseCell({ s }) {
   const up   = isLimitUp(s);
   const down = isLimitDown(s);
   const style = up
-    ? { background: "rgba(239,68,68,0.30)", borderRadius: 4, padding: "2px 6px" }
+    ? { background: "color-mix(in srgb, var(--up) 30%, transparent)", borderRadius: 4, padding: "2px 6px" }
     : down
-    ? { background: "rgba(34,197,94,0.25)", borderRadius: 4, padding: "2px 6px" }
+    ? { background: "color-mix(in srgb, var(--down) 25%, transparent)", borderRadius: 4, padding: "2px 6px" }
     : {};
   return <td><span style={style}>{s.close ?? "—"}</span></td>;
 }

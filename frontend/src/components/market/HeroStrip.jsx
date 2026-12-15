@@ -1,5 +1,6 @@
 import { dirClass, fmtSigned } from "../../priceDir";
 import { STATUS_LABEL, md, fmtNum, twToday } from "./marketStatus";
+import { Card, ChangeText, Pill } from "../ui";
 
 // M1 頂部狀態列：加權指數｜市場寬度｜台指期迷你格。數字一律等寬（.num），盤中跳動不位移。
 function IndexBlock({ taiex, status, liveTime }) {
@@ -7,7 +8,7 @@ function IndexBlock({ taiex, status, liveTime }) {
     return (
       <div className="mo-hero-block">
         <div className="mo-hero-label">加權指數</div>
-        <div className="mo-hero-index num mo-skeleton">—</div>
+        <div className="mo-hero-index num mo-dim">—</div>
       </div>
     );
   }
@@ -25,12 +26,10 @@ function IndexBlock({ taiex, status, liveTime }) {
     <div className="mo-hero-block mo-hero-index-block">
       <div className="mo-hero-label">
         加權指數
-        <span className={`mo-pill mo-pill-${status}`}>{status === "closed" ? "今日休市" : STATUS_LABEL[status]}</span>
+        <Pill tone={status === "intraday" || status === "closed" ? "accent" : undefined}>{status === "closed" ? "今日休市" : STATUS_LABEL[status]}</Pill>
       </div>
       <div className={`mo-hero-index num ${dir}`}>{fmtNum(taiex.price)}</div>
-      <div className={`mo-hero-change num ${dir}`}>
-        {taiex.change > 0 ? "▲" : taiex.change < 0 ? "▼" : ""} {fmtNum(Math.abs(taiex.change ?? 0))}（{fmtSigned(taiex.change_pct, { suffix: "%" })}）
-      </div>
+      <ChangeText as="div" className="mo-hero-change" change={taiex.change} pct={taiex.change_pct} />
       <div className="mo-hero-ohlc num">
         <span>開 <b>{fmtNum(taiex.open)}</b></span>
         <span>高 <b>{fmtNum(taiex.high)}</b></span>
@@ -85,15 +84,13 @@ function FuturesBlock({ quote, taiex, onNavigate }) {
     <button type="button" className="mo-hero-block mo-hero-futures" onClick={() => onNavigate("futures")}>
       <div className="mo-hero-label">
         台指期{q?.symbol ? ` ${q.symbol}` : ""}
-        {night && <span className="mo-pill mo-pill-night">夜盤</span>}
+        {night && <Pill>夜盤</Pill>}
         <span className="mo-hero-go">→</span>
       </div>
       {q?.price != null ? (
         <>
           <div className={`mo-hero-fut num ${dirClass(q.change)}`}>{q.price.toLocaleString()}</div>
-          <div className={`mo-hero-change num ${dirClass(q.change)}`}>
-            {q.change > 0 ? "▲" : q.change < 0 ? "▼" : ""} {Math.abs(q.change ?? 0)}（{fmtSigned(q.change_pct, { suffix: "%" })}）
-          </div>
+          <ChangeText as="div" className="mo-hero-change" change={q.change} pct={q.change_pct} />
           {spread != null && (
             <div className="mo-hero-meta">
               {/* A8：夜盤時價差是「夜盤價 − 日盤加權收盤」，不是即時價差 */}
@@ -111,10 +108,10 @@ function FuturesBlock({ quote, taiex, onNavigate }) {
 
 export default function HeroStrip({ taiex, breadth, futuresQuote, status, liveTime, onNavigate }) {
   return (
-    <section className="mo-card mo-hero">
+    <Card className="mo-hero">
       <IndexBlock taiex={taiex} status={status} liveTime={liveTime} />
       <BreadthBlock breadth={breadth} />
       <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} />
-    </section>
+    </Card>
   );
 }

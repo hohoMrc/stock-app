@@ -4,8 +4,9 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, "system-ui", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  color: #e2e8f0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text);
   background: var(--bg);
 }
 

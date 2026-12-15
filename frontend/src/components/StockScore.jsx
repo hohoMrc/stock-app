@@ -2,6 +2,7 @@
 // 評分是後端規則式計算（backend/app/services/stock_score.py），不是 AI；這裡只負責顯示。
 // 說明裡的分段門檻要跟後端一致，後端改門檻時這裡一起改。
 import { dirClass } from "../priceDir";
+import { Pill, StatCell } from "./ui";
 
 function ScoreRing({ value }) {
   const r = 34, stroke = 9, size = (r + stroke) * 2;
@@ -24,10 +25,10 @@ export function ScoreCard({ state }) {
   const { loading, data, error } = state;
   const score = data?.score;
   return (
-    <section className="ds-card score-card" aria-label="綜合評分">
+    <section className="ui-card score-card" aria-label="綜合評分">
       <div className="score-card-head">
         <h3 className="ds-title">綜合評分</h3>
-        {score && <span className="ds-pill">評分基準：{score.basisDate} 收盤</span>}
+        {score && <Pill>評分基準：{score.basisDate} 收盤</Pill>}
       </div>
 
       {loading && <p className="score-card-hint">計算中…</p>}
@@ -88,20 +89,17 @@ export function IndicatorGrid({ state }) {
     ["年化波動率", fmt(ind.volatility20Pct, 1, "%")],
   ] : [];
   return (
-    <section className="ds-card sd-section">
+    <section className="ui-card sd-section">
       <div className="sd-section-head">
         <h3 className="ds-title">技術指標</h3>
-        {basis && <span className="ds-pill">還原權息價・{basis} 收盤</span>}
+        {basis && <Pill>還原權息價・{basis} 收盤</Pill>}
       </div>
       {state.loading && <p className="score-card-hint">計算中…</p>}
       {!state.loading && !ind && <p className="score-card-hint">指標暫時無法計算</p>}
       {ind && (
         <div className="indicator-grid">
           {items.map(([label, value, cls]) => (
-            <div key={label} className="ds-stat">
-              <span className="ds-stat-label">{label}</span>
-              <span className={`ds-stat-value num ${cls || ""}`}>{value}</span>
-            </div>
+            <StatCell key={label} label={label} value={value} valueClass={cls || ""} />
           ))}
         </div>
       )}
@@ -112,7 +110,7 @@ export function IndicatorGrid({ state }) {
 // 「評分怎麼算？資料從哪來？」：門檻跟 stock_score.py 一致
 export function ScoreMethod() {
   return (
-    <details className="ds-card score-method">
+    <details className="ui-card score-method">
       <summary>評分怎麼算？資料從哪來？</summary>
       <div className="score-method-body">
         <p><b>綜合分</b> = 趨勢 × 35% + 動能 × 25% + 量能 × 20% + 風險 × 20%，四捨五入。

@@ -3,6 +3,7 @@ import { getMarketInstitutionalHistory, getFuturesInstitutional } from "../../ap
 import { dirClass, fmtSigned } from "../../priceDir";
 import { md, twToday } from "./marketStatus";
 import InstitutionalHistory from "../InstitutionalHistory";
+import { Card, EmptyState, ErrorState, Skeleton } from "../ui";
 
 // M3 主欄卡 2：三大法人買賣超（億）＋近 5 日小長條＋台指期法人未平倉。
 // 今天還沒公布（約 15:00）時，明講並顯示最近一個已公布日的數字與日期，不顯示 0 或空白。
@@ -60,20 +61,17 @@ export default function InstitutionalCard() {
   const futPrev = fut?.length > 1 ? fut[fut.length - 2] : null;
 
   return (
-    <section className="mo-card">
-      <header className="mo-card-head">
-        <h3 className="mo-card-title">三大法人買賣超</h3>
-        <button type="button" className="mo-link" onClick={() => setShowHistory(true)}>法人買賣超歷史 →</button>
-      </header>
+    <Card title="三大法人買賣超"
+      actions={<button type="button" className="mo-link" onClick={() => setShowHistory(true)}>法人買賣超歷史 →</button>}>
       {error ? (
-        <p className="mo-empty">法人資料暫時無法載入。<button type="button" className="mo-retry" onClick={load}>重試</button></p>
+        <ErrorState onRetry={load}>法人資料暫時無法載入</ErrorState>
       ) : records == null ? (
-        <div className="mo-skeleton mo-chart-skel short" />
+        <Skeleton height={140} />
       ) : !latest ? (
-        <p className="mo-empty">尚無法人資料</p>
+        <EmptyState>尚無法人資料</EmptyState>
       ) : (
         <>
-          <p className="mo-stamp mo-inst-note">
+          <p className="ui-stamp mo-inst-note">
             {publishedToday
               ? `${md(latest.date)} 盤後 · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心`
               : `今日盤後約 15:00 公布，以下為 ${md(latest.date)} 數字 · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心`}
@@ -92,19 +90,19 @@ export default function InstitutionalCard() {
               );
             })}
           </div>
-          <p className="mo-footnote">小長條為近 {series.length} 個交易日（{md(series[0]?.date)}～{md(series[series.length - 1]?.date)}），紅買超、綠賣超。外資含外資自營商、自營商含自行買賣與避險；交易所盤後可能更正，每 5 分鐘重新核對。</p>
+          <p className="ui-footnote">小長條為近 {series.length} 個交易日（{md(series[0]?.date)}～{md(series[series.length - 1]?.date)}），紅買超、綠賣超。外資含外資自營商、自營商含自行買賣與避險；交易所盤後可能更正，每 5 分鐘重新核對。</p>
         </>
       )}
 
       <div className="mo-subcard">
         <div className="mo-subcard-head">
           <span>台指期法人未平倉（口）</span>
-          <span className="mo-stamp">{futLast ? `${md(futLast.date)} · 來源 期交所` : "期交所盤後公布"}</span>
+          <span className="ui-stamp">{futLast ? `${md(futLast.date)} · 來源 期交所` : "期交所盤後公布"}</span>
         </div>
         {fut == null ? (
-          <div className="mo-skeleton mo-skel-line" />
+          <Skeleton className="mo-skel-line" />
         ) : !futLast ? (
-          <p className="mo-empty">暫無期貨法人資料</p>
+          <EmptyState>暫無期貨法人資料</EmptyState>
         ) : (
           <div className="mo-fut-grid num">
             {["foreign", "trust", "dealer"].map((k) => {
@@ -121,6 +119,6 @@ export default function InstitutionalCard() {
         )}
       </div>
       {showHistory && <InstitutionalHistory onClose={() => setShowHistory(false)} />}
-    </section>
+    </Card>
   );
 }

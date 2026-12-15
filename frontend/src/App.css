@@ -1,29 +1,44 @@
 /* ── 全域變數 ── */
 :root {
+  /* U1 色彩 token（stock-holin-uiux-design-spec）：全站唯一一份；舊變數名保留為別名，避免一次改爆各頁 */
   --bg:            #0b0f14;
-  --bg-card:       #131a22;
-  --bg-elevated:   #1a232d;
-  --bg-hover:      #212c38;
-  --border:        #263241;
-  --border-light:  #2e3b4b;
+  --surface:       #131a22;
+  --surface2:      #1c2733;
+  --text:          #e8eef4;
+  --dim:           #8fa1b3;
+  --border:        #243140;
   --accent:        #f5b544;
-  --accent-dark:   #d99a2b;
+  --up:            #f0524f;   /* 紅：漲／買／正向金額 */
+  --down:          #2fb37c;   /* 綠：跌／賣／負向金額 */
+  --ma5:           #d98a1f;
+  --ma20:          #2f6fb4;
+  --ma60:          #8a5fc0;
+
+  /* 由上面衍生（改上面一個值，這些跟著變） */
+  --surface-hover: color-mix(in srgb, var(--surface2) 80%, var(--text) 8%);
+  --accent-dark:   color-mix(in srgb, var(--accent) 85%, black);
   --accent-ink:    #1a1206;   /* 琥珀底上的文字（白字對比不足） */
-  --accent-glow:   rgba(245, 181, 68, 0.15);
-  --accent-glow2:  rgba(245, 181, 68, 0.08);
-  --text-primary:  #e2e8f0;
-  --text-secondary:#7a94b0;
-  --text-muted:    #4a6080;
-  --up:            #f0524f;
-  --down:          #2fb37c;
-  /* R2：委買／委賣量條、買賣力道條共用色（台股慣例買紅賣綠），各頁不要再各寫一份 */
-  --bid-fill:      rgba(220, 38, 38, 0.5);
-  --ask-fill:      rgba(22, 163, 74, 0.5);
-  --bid-row-tint:  rgba(220, 38, 38, 0.06);
-  --ask-row-tint:  rgba(22, 163, 74, 0.06);
-  --pattern-green: #10b981;
-  --red-glow:      rgba(248, 113, 113, 0.15);
-  --green-glow:    rgba(74, 222, 128, 0.15);
+  --accent-glow:   color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-glow2:  color-mix(in srgb, var(--accent) 8%, transparent);
+  --up-soft:       color-mix(in srgb, var(--up) 15%, transparent);
+  --down-soft:     color-mix(in srgb, var(--down) 15%, transparent);
+  /* R2：委買／委賣量條、買賣力道條（買紅賣綠）一樣由 --up／--down 衍生 */
+  --bid-fill:      color-mix(in srgb, var(--up) 50%, transparent);
+  --ask-fill:      color-mix(in srgb, var(--down) 50%, transparent);
+  --bid-row-tint:  color-mix(in srgb, var(--up) 6%, transparent);
+  --ask-row-tint:  color-mix(in srgb, var(--down) 6%, transparent);
+  --red-glow:      var(--up-soft);
+  --green-glow:    var(--down-soft);
+  --pattern-green: var(--down);
+
+  /* 舊名別名 */
+  --bg-card:        var(--surface);
+  --bg-elevated:    var(--surface2);
+  --bg-hover:       var(--surface-hover);
+  --border-light:   color-mix(in srgb, var(--border) 80%, var(--text) 10%);
+  --text-primary:   var(--text);
+  --text-secondary: var(--dim);
+  --text-muted:     color-mix(in srgb, var(--dim) 70%, var(--surface));
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -116,15 +131,15 @@
 /* ── Main ── */
 .main {
   flex: 1;
-  max-width: 960px;
+  max-width: var(--page-max);   /* U1：頁面最大寬 1280 置中，左右 16px */
   width: 100%;
   margin: 0 auto;
-  padding: 28px 20px;
+  padding: 24px 16px;
 }
 
 .page h2 {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 900;
   margin-bottom: 22px;
   color: var(--text-primary);
   letter-spacing: 0.02em;
@@ -586,7 +601,7 @@
   font-weight: 600;
 }
 .attention-badge  { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  }
-.disposition-badge{ background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  }
+.disposition-badge{ background: var(--accent-glow); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .halted-badge     { background: rgba(107,114,128,0.15); color: #9ca3af; border: 1px solid rgba(107,114,128,0.3); }
 
 .kd-label-bar {
@@ -1066,13 +1081,14 @@
 }
 
 .exchange-badge.listed { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
-.exchange-badge.otc    { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+.exchange-badge.otc    { background: var(--surface2); color: var(--dim); }
 
 /* 訊號成績單判定：台股紅漲綠跌，這裡刻意不用紅綠，避免跟漲跌色混淆 */
-.verdict-badge.good    { background: rgba(59, 130, 246, 0.15);  color: #60a5fa; }
-.verdict-badge.fair    { background: rgba(234, 179, 8, 0.15);   color: #fbbf24; }
-.verdict-badge.bad     { background: rgba(107, 114, 128, 0.15); color: #9ca3af; }
-.verdict-badge.pending { background: transparent; color: #6b7280; border: 1px dashed rgba(107, 114, 128, 0.5); }
+/* U1 StrategyBadge：有效琥珀、普通灰、無效 dim＋刪除線感、樣本不足虛線框（全站唯一定義） */
+.verdict-badge.good    { background: var(--accent-glow); color: var(--accent); }
+.verdict-badge.fair    { background: var(--surface2); color: var(--text); }
+.verdict-badge.bad     { background: transparent; color: var(--dim); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--dim) 60%, transparent); }
+.verdict-badge.pending { background: transparent; color: var(--dim); border: 1px dashed var(--border-light); }
 
 /* 排行表列漲跌配色：代號(.col-ticker)、名稱(.col-name) 維持白色 */
 tr.row-up   td:not(.col-ticker):not(.col-name) { color: var(--up)   !important; }
@@ -1133,11 +1149,11 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 
 /* ── Misc ── */
 .error {
-  color: #f87171;
+  color: var(--accent);
   margin-bottom: 12px;
   font-size: 13px;
-  background: rgba(248, 113, 113, 0.08);
-  border: 1px solid rgba(248, 113, 113, 0.2);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
   border-radius: 8px;
   padding: 10px 14px;
 }
@@ -1223,17 +1239,17 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .remove-btn {
   padding: 5px 12px;
   border-radius: 6px;
-  border: 1px solid rgba(248, 113, 113, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   background: transparent;
-  color: #f87171;
+  color: var(--accent);
   font-size: 12px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .remove-btn:hover {
-  background: rgba(248, 113, 113, 0.1);
-  border-color: #f87171;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: var(--accent);
 }
 
 .empty-watchlist {
@@ -1370,8 +1386,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   white-space: nowrap;
 }
 .login-btn:hover, .logout-btn:hover { background: var(--accent-glow); border-color: var(--accent); }
-.logout-btn { border-color: rgba(248,113,113,0.3); color: #f87171; background: transparent; }
-.logout-btn:hover { background: rgba(248,113,113,0.08); }
+.logout-btn { border-color: var(--border); color: var(--dim); background: transparent; }
+.logout-btn:hover { background: var(--surface2); color: var(--text); }
 
 /* ── 選股篩選：點格子快速查看個股，右側滑出面板 ── */
 @keyframes quickview-slide-in {
@@ -1493,7 +1509,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   transition: border-color 0.2s;
 }
 .auth-form input:focus, .auth-form select:focus { border-color: var(--accent); }
-.auth-error { font-size: 13px; color: #f87171; }
+.auth-error { font-size: 13px; color: var(--accent); }
 .auth-submit {
   padding: 12px;
   background: linear-gradient(135deg, var(--accent), var(--accent-dark));
@@ -1730,8 +1746,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 }
 .tl-price.up         { color: var(--up); }
 .tl-price.down       { color: var(--down); }
-.tl-price.limit-up   { background: #dc2626; color: #fff !important; }
-.tl-price.limit-down { background: #16a34a; color: #fff !important; }
+.tl-price.limit-up   { background: var(--up); color: #fff !important; }
+.tl-price.limit-down { background: var(--down); color: #fff !important; }
 
 .tl-num { font-size: 13px; color: var(--text-secondary); }
 .tl-num.up   { color: var(--up); }
@@ -1747,8 +1763,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   font-weight: 600;
   color: var(--text-secondary);
 }
-.tl-last-size.buy  { background: rgba(220, 38, 38, 0.75); color: #fff; }
-.tl-last-size.sell { background: rgba(22, 163, 74, 0.75);  color: #fff; }
+.tl-last-size.buy  { background: color-mix(in srgb, var(--up) 75%, transparent); color: #fff; }
+.tl-last-size.sell { background: color-mix(in srgb, var(--down) 75%, transparent); color: #fff; }
 
 /* ── Terminal 右側（寬度由 TradingTerminal inline style 控制）── */
 .terminal-right {
@@ -1861,7 +1877,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   padding: 1px 6px;
   border-radius: 4px;
 }
-.ob-tag-live     { background: rgba(22,163,74,0.2);  color: var(--down); }
+.ob-tag-live     { background: var(--down-soft); color: var(--down); }
 .ob-tag-snapshot { background: rgba(100,116,139,0.2); color: var(--text-muted); }
 
 .ob-grid {
@@ -2075,7 +2091,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   }
 
   .mobile-menu-logout {
-    color: #f87171 !important;
+    color: var(--accent) !important;
   }
 }
 
@@ -2321,8 +2337,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
     font-variant-numeric: tabular-nums;
     color: var(--text-primary);
   }
-  .mrc-close.limit-up   { background: rgba(239,68,68,0.30); border-radius: 4px; }
-  .mrc-close.limit-down { background: rgba(34,197,94,0.25); border-radius: 4px; }
+  .mrc-close.limit-up   { background: color-mix(in srgb, var(--up) 30%, transparent); border-radius: 4px; }
+  .mrc-close.limit-down { background: color-mix(in srgb, var(--down) 25%, transparent); border-radius: 4px; }
   .mrc-num.up   { color: var(--up); }
   .mrc-num.down { color: var(--down); }
 
@@ -2403,8 +2419,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .futures-quote-detail { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); }
 .futures-quote-detail b { color: var(--text); }
 .futures-quote-detail .taiex-live { color: #60a5fa; font-size: 12px; }
-.futures-quote-detail b.up   { color: #ef4444; }
-.futures-quote-detail b.down { color: #22c55e; }
+.futures-quote-detail b.up   { color: var(--up); }
+.futures-quote-detail b.down { color: var(--down); }
 .futures-quote-loading { padding: 16px; color: var(--text-muted); }
 
 .futures-tf-ma-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -2432,8 +2448,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .inst-card  { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 80px; }
 .inst-label { font-size: 12px; font-weight: 600; }
 .inst-value { font-size: 18px; font-weight: 700; }
-.inst-value.up   { color: #ef4444; }
-.inst-value.down { color: #22c55e; }
+.inst-value.up   { color: var(--up); }
+.inst-value.down { color: var(--down); }
 
 .inst-bars { display: flex; flex-direction: column; gap: 4px; }
 .inst-bar-row  { display: flex; align-items: center; gap: 6px; }
@@ -2524,12 +2540,12 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .futures-product-btn:hover:not(.active) { background: var(--card); color: var(--text); }
 
 /* 即時報價閃爍 */
-@keyframes flash-up   { 0%{background:#ef444433} 100%{background:transparent} }
-@keyframes flash-down { 0%{background:#22c55e33} 100%{background:transparent} }
+@keyframes flash-up   { 0%{background:var(--up-soft)} 100%{background:transparent} }
+@keyframes flash-down { 0%{background:var(--down-soft)} 100%{background:transparent} }
 .flash-up   { animation: flash-up   0.4s ease-out; border-radius: 4px; }
 .flash-down { animation: flash-down 0.4s ease-out; border-radius: 4px; }
-.futures-live-dot { font-size: 10px; color: #22c55e; animation: blink 1.5s infinite; margin-left: 4px; }
-.live-dot { font-size: 11px; color: #22c55e; animation: blink 1.5s infinite; margin-left: 6px; }
+.futures-live-dot { font-size: 10px; color: var(--down); animation: blink 1.5s infinite; margin-left: 4px; }
+.live-dot { font-size: 11px; color: var(--down); animation: blink 1.5s infinite; margin-left: 6px; }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
 .watchlist-header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .watchlist-header-row h2 { margin: 0; }
@@ -3075,7 +3091,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 
 /* 1.4 監控頁：排程執行紀錄 */
 .job-runs-table td { white-space: nowrap; }
-.job-runs-table tr.job-failed td { background: rgba(220, 38, 38, 0.08); }
+.job-runs-table tr.job-failed td { background: var(--accent-glow2); }
 .job-runs-table tr.job-warning td { background: rgba(250, 204, 21, 0.08); }
 .job-message { font-size: 11px; color: var(--text-secondary); white-space: normal; max-width: 360px; margin-top: 2px; }
 

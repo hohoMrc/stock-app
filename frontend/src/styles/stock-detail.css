@@ -105,7 +105,7 @@
 
 @media (max-width: 767px) {
   .sd-hero-price .sd-price { font-size: 36px; }
-  .ds-card { padding: 14px; }
+  .ui-card { padding: 14px; }
 }
 
 /* 超出走勢圖範圍的三關價 */

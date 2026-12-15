@@ -12,6 +12,7 @@ import CalendarCard from "./market/CalendarCard";
 import NewsCard from "./market/NewsCard";
 import { marketStatus } from "./market/marketStatus";
 import "../styles/market-overview.css";
+import { Card, ErrorState } from "./ui";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -91,9 +92,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
       {/* M6：只有 overview 這一包失敗時，依賴它的卡（狀態列、產業、漲跌幅王）顯示失敗＋重試；
           AI 摘要、走勢、法人、亮點、行事曆、新聞各自抓資料，互不影響 */}
       {error && (
-        <p className="mo-card mo-empty">大盤統計暫時無法載入（{error}）。
-          <button type="button" className="mo-retry" onClick={load}>重試</button>
-        </p>
+        <Card><ErrorState onRetry={load}>大盤統計暫時無法載入，狀態列、產業與漲跌幅排行暫無資料</ErrorState></Card>
       )}
       <HeroStrip taiex={taiex} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
         status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />

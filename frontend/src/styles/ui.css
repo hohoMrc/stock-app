@@ -1,0 +1,84 @@
+/* U1 共用元件樣式（components/ui）：只用 token，不寫死顏色 */
+
+/* ── Card ── */
+.ui-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.ui-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ui-card-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
+.ui-card-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.ui-stamp { font-size: 11px; color: var(--dim); }
+.ui-footnote { font-size: 12px; color: var(--dim); margin: 10px 0 0; line-height: 1.6; }
+
+/* ── 狀態 ── */
+.ui-skeleton { background: var(--surface2); border-radius: 6px; animation: ui-pulse 1.4s ease-in-out infinite; }
+@keyframes ui-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .ui-skeleton { animation: none; } }
+.ui-empty { color: var(--dim); font-size: 13px; padding: 14px 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ui-empty p { margin: 0; }
+.ui-retry {
+  min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--accent); font-size: 12px; cursor: pointer;
+}
+.ui-retry:hover { border-color: var(--accent); }
+
+/* ── StatGrid ── */
+.ui-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--stat-min, 110px), 1fr)); gap: 8px; }
+.ui-stat { background: var(--surface2); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ui-stat-label { font-size: 12px; color: var(--dim); }
+.ui-stat-value { font-weight: 700; font-size: 15px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-stat-value.up { color: var(--up); } .ui-stat-value.down { color: var(--down); }
+
+/* ── Pill ── */
+.ui-pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; white-space: nowrap;
+  padding: 5px 10px; border-radius: 999px; border: 1px solid transparent;
+  background: var(--surface2); color: var(--dim);
+}
+.ui-pill.is-button { cursor: pointer; min-height: 30px; font: inherit; font-size: 12px; }
+.ui-pill.is-button:hover { color: var(--text); }
+.ui-pill.is-active { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.ui-pill.tone-accent { background: var(--accent-glow); color: var(--accent); }
+.ui-pill.tone-up { background: var(--up-soft); color: var(--up); }
+.ui-pill.tone-down { background: var(--down-soft); color: var(--down); }
+.ui-pill-group { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* ── ChangeText ── */
+.ui-change { font-weight: 700; white-space: nowrap; }
+.ui-change.up { color: var(--up); } .ui-change.down { color: var(--down); }
+
+/* ── DataTable ── */
+.ui-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); }
+.ui-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ui-table th {
+  font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap;
+  padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.ui-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.ui-table tbody tr:last-child td { border-bottom: none; }
+.ui-table tbody tr:hover td { background: var(--surface-hover); }
+.ui-table.clickable tbody tr { cursor: pointer; }
+.ui-table.clickable tbody tr:focus-visible td { outline: none; background: var(--accent-glow2); }
+.ui-table .align-right { text-align: right; } .ui-table .align-center { text-align: center; } .ui-table .align-left { text-align: left; }
+.ui-table td.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.ui-table th.sortable button { all: unset; cursor: pointer; display: inline-flex; gap: 3px; align-items: center; }
+.ui-table th.sortable button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ui-sort-arrow { font-size: 10px; opacity: .6; }
+.ui-table th[aria-sort] .ui-sort-arrow { opacity: 1; color: var(--accent); }
+.ui-table.sticky-first th:first-child, .ui-table.sticky-first td:first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border);
+}
+.ui-table.sticky-first tbody tr:hover td:first-child { background: var(--surface-hover); }
+.ui-table-empty { text-align: center; color: var(--dim); padding: 24px; }
+.ui-table .up { color: var(--up); } .ui-table .down { color: var(--down); }
+
+/* ── ChartCard ── */
+.ui-chart-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--dim); margin-bottom: 6px; }
+.ui-chart-readout .up { color: var(--up); } .ui-chart-readout .down { color: var(--down); } .ui-chart-readout .mo-dim { color: var(--dim); }
+.ui-chart-readout { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text); min-height: 18px; margin-bottom: 6px; }
+

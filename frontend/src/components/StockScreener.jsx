@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getSignalOverview, screenStocks, scanWeeklySurge, scanMaSqueeze, scanWeeklyPullbackMa54, getEma60Watchlist, getEma60Breakouts } from "../api";
 import { hasTodayCloseData } from "../marketHours";
+import { Pill } from "./ui";
 
 // 後端不同掃描來源回傳的交易所欄位有的是原始代碼（TW/TWO），有的已經是中文，統一轉成手機版卡片用的縮寫
 const EXCHANGE_TAG = { TW: "市", TWO: "櫃", "上市": "市", "上櫃": "櫃" };
@@ -560,7 +561,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
           })()}
           <h3>篩選結果（{results.length} 筆）
             {scanDate && (resultMode === "weekly_surge" || resultMode === "bird_beak") && (
-              <span className="ds-pill" style={{ marginLeft: 8 }}>掃描基準：{scanDate} 收盤</span>
+              <Pill style={{ marginLeft: 8 }}>掃描基準：{scanDate} 收盤</Pill>
             )}
           </h3>
           {results.length === 0 ? (

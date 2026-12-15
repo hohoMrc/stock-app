@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTodayFocusSummary } from "../../api";
 import { md, twToday } from "./marketStatus";
+import { Card, Skeleton } from "../ui";
 
 // M2 AI 摘要卡：標題依後端 phase（該份摘要產生時的盤勢階段，A3），不用產生時間猜。
 const TITLE = { pre: "AI 盤前摘要", intraday: "AI 盤中摘要", post: "AI 盤後摘要", closed: "AI 休市日摘要" };
@@ -21,22 +22,14 @@ export default function AiSummaryCard() {
   const atLabel = at ? (at.slice(0, 10) === twToday() ? at.slice(11, 16) : `${md(at.slice(0, 10))} ${at.slice(11, 16)}`) : null;
 
   return (
-    <section className="mo-card mo-ai">
-      <header className="mo-card-head">
-        <h3 className="mo-card-title">🤖 {TITLE[d?.phase] || "AI 摘要"}</h3>
-        {atLabel && <span className="mo-stamp">產生於 {atLabel}</span>}
-      </header>
+    <Card className="mo-ai" title={TITLE[d?.phase] || "AI 摘要"} stamp={atLabel && `產生於 ${atLabel}`}
+      state={state.loading && !d ? "ok" : state.error || !d?.summary ? "error" : "ok"} onRetry={load} errorText="摘要暫時無法產生">
       {state.loading && !d ? (
         <div className="mo-ai-body">
-          <div className="mo-skeleton mo-skel-line" />
-          <div className="mo-skeleton mo-skel-line" />
-          <div className="mo-skeleton mo-skel-line short" />
+          <Skeleton className="mo-skel-line" />
+          <Skeleton className="mo-skel-line" />
+          <Skeleton className="mo-skel-line" width="60%" />
         </div>
-      ) : state.error || !d?.summary ? (
-        <p className="mo-empty">
-          摘要暫時無法產生。
-          <button type="button" className="mo-retry" onClick={load}>重試</button>
-        </p>
       ) : (
         <>
           {d.stale && <p className="mo-ai-stale">摘要暫時無法產生，以下為 {atLabel} 的摘要</p>}
@@ -45,7 +38,7 @@ export default function AiSummaryCard() {
           </div>
         </>
       )}
-      <p className="mo-footnote">AI 摘要由語言模型產生，可能有誤，僅供參考。</p>
-    </section>
+      <p className="ui-footnote">AI 摘要由語言模型產生，可能有誤，僅供參考。</p>
+    </Card>
   );
 }

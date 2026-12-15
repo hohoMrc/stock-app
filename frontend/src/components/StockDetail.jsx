@@ -12,6 +12,7 @@ import { OrderBook, TradeList } from "./TradingTerminal";
 import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
 import { dirClass, roundTo } from "../priceDir";
+import { ChangeText, Pill, StatCell } from "./ui";
 
 const INTERVAL_CONFIG = {
   "15m": { fetchPeriod: "1mo", defaultPeriod: "5d",  periods: ["5d","1mo"] },
@@ -338,11 +339,11 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
 
       {/* D2：Hero（即時報價）＋綜合評分卡並排，窄版上下堆疊 */}
       <div className="sd-top">
-        <section className="ds-card sd-hero" aria-label="即時報價">
+        <section className="ui-card sd-hero" aria-label="即時報價">
           <div className="sd-hero-name">
             <h2>{info.name}</h2>
             <span className="sd-hero-code num">{ticker}</span>
-            {EXCHANGE_LABELS[info.exchange] && <span className="ds-pill">{EXCHANGE_LABELS[info.exchange]}</span>}
+            {EXCHANGE_LABELS[info.exchange] && <Pill>{EXCHANGE_LABELS[info.exchange]}</Pill>}
             {live && <span className="live-dot" title="即時報價自動更新中">●</span>}
           </div>
           <div className="sd-hero-badges">
@@ -369,21 +370,20 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           <div className="sd-hero-price">
             <span className={`sd-price num ${dirClass(info.change)}`}>{info.price ?? "—"}</span>
             {info.change != null && info.change_pct != null && (
-              <span className={`sd-change num ${dirClass(info.change)}`}>
-                {info.change > 0 ? "▲" : info.change < 0 ? "▼" : ""}
-                {Math.abs(info.change)}（{info.change_pct > 0 ? "+" : ""}{info.change_pct}%）
-              </span>
+              <ChangeText className="sd-change" change={info.change} pct={info.change_pct} />
             )}
           </div>
           {/* M8：開高低、昨收、振幅、成交量、量比，數字跟上方即時報價同一份 info */}
           <div className="sd-stats">
-        <div className="ds-stat"><span className="ds-stat-label">開盤</span><b className={`ds-stat-value num ${info.open != null && intradayPrevClose != null ? dirClass(info.open - intradayPrevClose) : ""}`}>{info.open ?? "—"}</b></div>
-        <div className="ds-stat"><span className="ds-stat-label">最高</span><b className={`ds-stat-value num ${info.high != null && intradayPrevClose != null ? dirClass(info.high - intradayPrevClose) : ""}`}>{info.high ?? "—"}</b></div>
-        <div className="ds-stat"><span className="ds-stat-label">最低</span><b className={`ds-stat-value num ${info.low != null && intradayPrevClose != null ? dirClass(info.low - intradayPrevClose) : ""}`}>{info.low ?? "—"}</b></div>
-        <div className="ds-stat"><span className="ds-stat-label">昨收</span><b className="ds-stat-value num">{intradayPrevClose != null ? +intradayPrevClose.toFixed(2) : "—"}</b></div>
-        <div className="ds-stat stat-amplitude"><span className="ds-stat-label">振幅</span><b className="ds-stat-value num">{todayAmplitudePct != null ? `${todayAmplitudePct}%` : "—"}</b></div>
-        <div className="ds-stat"><span className="ds-stat-label">成交量(張)</span><b className="ds-stat-value num">{info.volume_zhang != null ? info.volume_zhang.toLocaleString() : "—"}</b></div>
-        <div className="ds-stat" title="今日累計量 ÷ 前 5 日均量（盤中為累計中）"><span className="ds-stat-label">量比(5日)</span><b className={`ds-stat-value num ${avgVol5 && info.volume_zhang >= avgVol5 ? "up" : ""}`}>{avgVol5 && info.volume_zhang != null ? (info.volume_zhang / avgVol5).toFixed(2) : "—"}</b></div>
+        <StatCell label="開盤" value={info.open} valueClass={info.open != null && intradayPrevClose != null ? dirClass(info.open - intradayPrevClose) : ""} />
+        <StatCell label="最高" value={info.high} valueClass={info.high != null && intradayPrevClose != null ? dirClass(info.high - intradayPrevClose) : ""} />
+        <StatCell label="最低" value={info.low} valueClass={info.low != null && intradayPrevClose != null ? dirClass(info.low - intradayPrevClose) : ""} />
+        <StatCell label="昨收" value={intradayPrevClose != null ? +intradayPrevClose.toFixed(2) : null} />
+        <StatCell label="振幅" className="stat-amplitude" value={todayAmplitudePct != null ? `${todayAmplitudePct}%` : null} />
+        <StatCell label="成交量(張)" value={info.volume_zhang != null ? info.volume_zhang.toLocaleString() : null} />
+        <StatCell label="量比(5日)" title="今日累計量 ÷ 前 5 日均量（盤中為累計中）"
+          valueClass={avgVol5 && info.volume_zhang >= avgVol5 ? "up" : ""}
+          value={avgVol5 && info.volume_zhang != null ? (info.volume_zhang / avgVol5).toFixed(2) : null} />
           </div>
           {/* D4：白話摘要與警示由後端規則組裝（非 AI），以評分基準日收盤計算 */}
           {score.data?.summary && (
@@ -670,7 +670,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         {/* 本益比／淨值比／殖利率、融資融券都是證交所／櫃買中心盤後公布，標出是哪一天的資料 */}
         <DataStamp note={`本益比・淨值比：${info.fundamentals_date ? `資料日期 ${info.fundamentals_date}` : "尚無資料"} · 融資融券：${info.margin_date ? `資料日期 ${info.margin_date}` : "尚無資料"} · 來源 證交所／櫃買中心（盤後公布）`} />
       </div>
-      <section className={`ds-card sd-section tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+      <section className={`ui-card sd-section tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
         <div className="sd-section-head"><h3 className="ds-title">基本面速覽</h3></div>
         <div className="fund-quick-grid">
         <InfoItem label="52週高" value={info.week_52_high ?? "—"} />
@@ -728,7 +728,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               />
               <Bar dataKey="total_net" name="total_net">
                 {instTrades.map((r, i) => (
-                  <Cell key={i} fill={r.total_net >= 0 ? "#f87171" : "#4ade80"} />
+                  <Cell key={i} fill={r.total_net >= 0 ? "var(--up)" : "var(--down)"} />
                 ))}
               </Bar>
             </BarChart>
@@ -773,10 +773,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
 
 export function InfoItem({ label, value }) {
   return (
-    <div className="ds-stat">
-      <span className="ds-stat-label">{label}</span>
-      <span className="ds-stat-value num">{value}</span>
-    </div>
+    <StatCell label={label} value={value} />
   );
 }
 
@@ -849,7 +846,7 @@ function RevenueSection({ rows, active }) {
                 formatter={(v, name) => (name === "月營收" ? [`${v} 億`, name] : [v, name])}
               />
               <Legend />
-              <Bar yAxisId="rev" dataKey="revYi" name="月營收" fill="#4ade80" />
+              <Bar yAxisId="rev" dataKey="revYi" name="月營收" fill="var(--dim)" fillOpacity={0.6} />
               <Line yAxisId="price" dataKey="price" name="月股價" stroke="#f59e0b" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>

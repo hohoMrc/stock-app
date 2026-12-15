@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getPremarketNews } from "../../api";
 import { md, twToday } from "./marketStatus";
+import { Card } from "../ui";
 
 // M5 新聞：最近 10 則，標題、來源、時間＋提及個股 chips（鉅亨編輯標註，B4）。後端已依連結去重。
 export default function NewsCard({ onSelect, onMore }) {
@@ -14,18 +15,10 @@ export default function NewsCard({ onSelect, onMore }) {
 
   const when = (iso) => (iso.slice(0, 10) === twToday() ? iso.slice(11, 16) : `${md(iso.slice(0, 10))} ${iso.slice(11, 16)}`);
   return (
-    <section className="mo-card">
-      <header className="mo-card-head">
-        <h3 className="mo-card-title">新聞</h3>
-        <button type="button" className="mo-link" onClick={onMore}>看更多 →</button>
-      </header>
-      {error ? (
-        <p className="mo-empty">新聞暫時無法載入。<button type="button" className="mo-retry" onClick={load}>重試</button></p>
-      ) : items == null ? (
-        <div className="mo-skeleton mo-chart-skel short" />
-      ) : !items.length ? (
-        <p className="mo-empty">暫無最新新聞</p>
-      ) : items.map((it) => {
+    <Card title="新聞" actions={<button type="button" className="mo-link" onClick={onMore}>看更多 →</button>}
+      state={error ? "error" : items == null ? "loading" : !items.length ? "empty" : "ok"} onRetry={load}
+      errorText="新聞暫時無法載入" emptyText="暫無最新新聞">
+      {(items || []).map((it) => {
         const stocks = it.stocks || [];
         return (
           <div key={it.link} className="mo-news-row">
@@ -42,6 +35,6 @@ export default function NewsCard({ onSelect, onMore }) {
           </div>
         );
       })}
-    </section>
+    </Card>
   );
 }

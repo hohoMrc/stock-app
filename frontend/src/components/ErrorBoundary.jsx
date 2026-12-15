@@ -18,7 +18,7 @@ export default class ErrorBoundary extends Component {
     if (this.state.error) {
       return (
         <div style={{
-          padding: "20px", color: "#f87171",
+          padding: "20px", color: "var(--accent)",
           background: "#1e1e2e", minHeight: "100vh",
           fontFamily: "monospace", whiteSpace: "pre-wrap",
         }}>

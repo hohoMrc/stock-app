@@ -3,6 +3,7 @@ import { ComposedChart, Line, Bar, Cell, XAxis, YAxis, Tooltip, ResponsiveContai
 import { getIntradayChart } from "../../api";
 import { fmtSigned } from "../../priceDir";
 import { fmtNum, md } from "./marketStatus";
+import { ChartCard } from "../ui";
 
 // M3 主欄卡 1：加權指數當日走勢。
 // 著色選擇：高於昨收紅、低於昨收綠（與看盤頁小走勢圖一致）；縱軸只依當日成交高低縮放（同 S1），
@@ -73,27 +74,19 @@ export default function IndexIntradayCard({ prevClose, status, dataDate, dayHigh
     ? (prevClose > domain[1] ? "↑" : prevClose < domain[0] ? "↓" : null) : null;
 
   return (
-    <section className="mo-card">
-      <header className="mo-card-head">
-        <h3 className="mo-card-title">加權指數當日走勢</h3>
-        <span className="mo-stamp">
-          {prevOutside && <span className="num">昨收 {fmtNum(prevClose)}{prevOutside}・</span>}
-          {dataDate ? `${md(dataDate)} · ` : ""}來源 富邦 Fugle
-        </span>
-      </header>
-      {error ? (
-        <p className="mo-empty">走勢暫時無法載入。<button type="button" className="mo-retry" onClick={load}>重試</button></p>
-      ) : points == null ? (
-        <div className="mo-skeleton mo-chart-skel" />
-      ) : !real.length ? (
-        <p className="mo-empty">{status === "closed" ? "今日休市，無當日走勢" : status === "pre" ? "尚未開盤，09:00 後顯示當日走勢" : "暫無走勢資料"}</p>
-      ) : (
+    <ChartCard title="加權指數當日走勢"
+      stamp={<>{prevOutside && <span className="num">昨收 {fmtNum(prevClose)}{prevOutside}・</span>}{dataDate ? `${md(dataDate)} · ` : ""}來源 富邦 Fugle</>}
+      state={error ? "error" : points == null ? "loading" : !real.length ? "empty" : "ok"} onRetry={load}
+      errorText="走勢暫時無法載入"
+      emptyText={status === "closed" ? "今日休市，無當日走勢" : status === "pre" ? "尚未開盤，09:00 後顯示當日走勢" : "暫無走勢資料"}
+      footnote="虛線為昨收；下方為每分鐘成交金額（紅：該分鐘指數上漲或持平，綠：下跌）。"
+      readout={hi && lo && <>
+        {/* 標頭的最高／最低用報價的盤中高低點（與狀態列一致）；圖上的點標在分 K 收盤的最高／最低位置 */}
+        <span>最高 <b className="up">{fmtNum(dayHigh ?? hi.price)}</b> <span className="mo-dim">{hi.time}</span></span>
+        <span>最低 <b className="down">{fmtNum(dayLow ?? lo.price)}</b> <span className="mo-dim">{lo.time}</span></span>
+      </>}>
+      {real.length > 0 && (
         <>
-          {/* 標頭的最高／最低用報價的盤中高低點（與狀態列一致）；圖上的點標在分 K 收盤的最高／最低位置 */}
-          <div className="mo-hilo num">
-            <span>最高 <b className="up">{fmtNum(dayHigh ?? hi.price)}</b> <span className="mo-dim">{hi.time}</span></span>
-            <span>最低 <b className="down">{fmtNum(dayLow ?? lo.price)}</b> <span className="mo-dim">{lo.time}</span></span>
-          </div>
           <ResponsiveContainer width="100%" height={220}>
             <ComposedChart data={data} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} syncId="mo-ix">
               <defs>
@@ -125,9 +118,8 @@ export default function IndexIntradayCard({ prevClose, status, dataDate, dayHigh
               </Bar>
             </ComposedChart>
           </ResponsiveContainer>
-          <p className="mo-footnote">虛線為昨收；下方為每分鐘成交金額（紅：該分鐘指數上漲或持平，綠：下跌）。</p>
         </>
       )}
-    </section>
+    </ChartCard>
   );
 }
