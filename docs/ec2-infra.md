@@ -68,6 +68,7 @@ ssh $STOCK_HOST "free -h; df -h /; nproc"
 | 週六 09:00 | `weekly_scan.py` | 週漲幅急漲掃描（≥20%、日量 ≥1000 張） |
 | 週二～六 05:30 | `night_update.py` | 期貨夜盤資料更新 |
 | 週一～五 07:30 | `news_update.py` | 新聞摘要更新 |
+| 每天 06:00 | `holiday_update.py` | 證交所開休市日存 `market_holidays`（大盤頁休市判斷，見下方「開休市日」） |
 | 每月 1～12 日 13:00、20:00 | `revenue_update.py` | 月營收更新（公布期） |
 | 週一～五 09:00～13:59，每 2 分 | `alert_price_check.py` | 個人化價格提醒檢查 |
 | 週一～五 09:00～13:59，每 2 分 | `stock_conditional_check.py` | 股票條件單檢查 |
@@ -81,6 +82,13 @@ ssh $STOCK_HOST "free -h; df -h /; nproc"
 ```bash
 ssh $STOCK_HOST "crontab -l > ~/crontab.backup.\$(date +%Y%m%d) && crontab ~/stock-app/ops/crontab.txt"
 ```
+
+## 開休市日（B1）
+
+- 來源：證交所 OpenAPI `holidaySchedule`（實測只給下一年度）＋證交所網站年度查詢（補當年度），合併存 `market_holidays`。
+- `holiday_update.py` 每天 06:00 抓；兩個來源都失敗才算 failed（發 Telegram），DB 舊資料照用。
+- DB 沒有某年度的資料時，`is_trading_day` 回 `null`（前端顯示不確定），不會當成平日都開市。
+- 維護：不用手動維護行事曆檔。每年 12 月證交所公告下一年度後會自動抓到；若 1 月初監控頁看到 `holiday_update` 持續失敗或下一年度筆數為 0，要人工確認證交所是否改了網址。
 
 ## 外部監控（Cloudflare Worker）
 

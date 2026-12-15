@@ -94,6 +94,15 @@ def init_db():
             foreign_net  INTEGER, trust_net INTEGER, dealer_net INTEGER
         );
 
+        -- B1：證交所開休市日（含「開始交易日」等開市日註記），is_trading_day 由此判斷
+        CREATE TABLE IF NOT EXISTS market_holidays (
+            date        TEXT PRIMARY KEY,   -- "2026-12-25"
+            name        TEXT,
+            description TEXT,
+            is_closed   INTEGER NOT NULL,   -- 1=休市（含僅辦理結算交割日）、0=開市日註記
+            fetched_at  TEXT
+        );
+
         CREATE TABLE IF NOT EXISTS institutional_trades (
             ticker      TEXT NOT NULL,
             date        TEXT NOT NULL,
@@ -771,6 +780,20 @@ def get_futures_inst_positions(limit: int = 30) -> list[dict]:
         {"date": r["date"], "foreign": r["foreign_net"], "trust": r["trust_net"], "dealer": r["dealer_net"]}
         for r in reversed(rows)
     ]
+
+
+def save_market_holidays(rows: list[tuple]):
+    """rows: (date, name, description, is_closed, fetched_at)"""
+    with _conn() as conn:
+        conn.executemany("INSERT OR REPLACE INTO market_holidays VALUES (?, ?, ?, ?, ?)", rows)
+
+
+def get_market_holidays(year: int) -> list[dict]:
+    with _conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM market_holidays WHERE date LIKE ? ORDER BY date", (f"{year}-%",)
+        ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def get_institutional_market_counts(since: str) -> dict[str, tuple[int, int]]:

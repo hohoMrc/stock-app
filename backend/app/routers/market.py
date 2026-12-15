@@ -8,6 +8,7 @@ from app.services.stock_data import (
     scan_ma_squeeze,
 )
 from app.services.futures_data import get_futures_quote, get_institutional_positions
+from app.services.market_calendar import trading_day_info
 from app.services.news_feed import get_premarket_news, get_today_focus, get_today_focus_summary
 
 router = APIRouter(prefix="/api/market", tags=["market"])
@@ -44,8 +45,16 @@ def _build_overview(force: bool = False) -> dict:
     industry = results.get("industry") or []
     positions = results.get("futures_positions") or []
 
+    # B1：開休市資訊放進 taiex（只新增欄位）；複製一份，不改到報價快取裡的 dict
+    taiex = dict(results.get("taiex") or {})
+    try:
+        taiex.update(trading_day_info())
+    except Exception as e:
+        print(f"[market overview] 開休市判斷失敗: {e}")
+        taiex.update({"is_trading_day": None, "last_trading_day": None})
+
     return {
-        "taiex":         results.get("taiex"),
+        "taiex":         taiex,
         "breadth":       results.get("breadth"),
         "institutional": results.get("institutional"),
         "futures": {
