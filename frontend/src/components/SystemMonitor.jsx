@@ -113,7 +113,7 @@ export default function SystemMonitor() {
   useEffect(() => { load(); }, []);
 
   return (
-    <div className="page">
+    <div className="page ds-page monitor-page">
       <div className="ranking-header">
         <h2>系統監控</h2>
         <button className="refresh-btn" onClick={load} disabled={loading}>
@@ -182,7 +182,7 @@ export default function SystemMonitor() {
             <h3 className="paper-section-title">📊 近14日掃描訊號趨勢</h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={data.daily_scan_counts || []} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="date"
                   tick={{ fontSize: 11 }}

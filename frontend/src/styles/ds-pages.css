@@ -244,3 +244,7 @@
 .admin-page .admin-btn-neutral { background: var(--surface2); color: var(--text); }
 /* 刪除帳號是破壞性操作：維持紅色系警示（不是漲跌語意） */
 .admin-page .admin-btn-danger { background: rgba(240, 82, 79, 0.15); color: var(--up); border-color: rgba(240, 82, 79, 0.4); }
+
+/* ── 系統監控（SystemMonitor）：卡片、表格走共用規則；圖表分類色維持原本調色盤 ── */
+.monitor-page .market-link-count,
+.monitor-page .job-runs-table td:not(:first-child) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
