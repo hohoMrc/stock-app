@@ -1,3 +1,4 @@
+import os
 import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -43,9 +44,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="台股分析工具", version="1.0.0", lifespan=lifespan)
 
+# 1.5：允許來源改由環境變數 CORS_ORIGINS（逗號分隔）設定；正式機不設就只放正式網域，
+# 本機開發在 backend/.env 加上 http://localhost:5173
+_DEFAULT_ORIGINS = "https://stock.holin.cc,https://stock-app-lilac-nine.vercel.app"
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", _DEFAULT_ORIGINS).split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "https://stock-app-lilac-nine.vercel.app", "https://stock.holin.cc"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

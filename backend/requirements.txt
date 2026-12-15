@@ -14,3 +14,6 @@ curl_cffi==0.13.0
 anthropic==0.111.0
 python-jose[cryptography]==3.3.0
 email-validator==2.2.0
+
+# 富邦 SDK（fubon-neo，連帶 fugle-marketdata）不列在這裡：伺服器用官網 wheel 安裝的 2.2.8，PyPI 只有 2.3.1 起，
+# 列進來 pip install -r 會被換版本。本機開發可用 `uv pip install fubon-neo==2.3.1`。
