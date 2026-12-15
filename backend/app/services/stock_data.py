@@ -3050,9 +3050,11 @@ _official_tv_cache: dict = {}
 
 
 def _twse_official_trade_value_yi(day: str) -> float | None:
-    """B2：證交所 FMTQIK 當日集中市場成交金額（總計，元 → 億），收盤後才有；抓到才快取（同一天不會變）。"""
-    if day in _official_tv_cache:
-        return _official_tv_cache[day]
+    """B2：證交所 FMTQIK 當日集中市場成交金額（總計，元 → 億），收盤後才有。
+    官方晚上還會更正（實測 12/15：傍晚 6225.53 億、晚間 6280.26 億），所以快取 30 分鐘就重抓。"""
+    hit = _official_tv_cache.get(day)
+    if hit and time.monotonic() - hit[0] < 1800:
+        return hit[1]
     try:
         resp = requests.get(
             "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK",
@@ -3065,7 +3067,7 @@ def _twse_official_trade_value_yi(day: str) -> float | None:
         for row in data.get("data", []):
             if row[0] == roc:
                 v = round(int(row[2].replace(",", "")) / 1e8, 2)
-                _official_tv_cache[day] = v
+                _official_tv_cache[day] = (time.monotonic(), v)
                 return v
     except Exception as e:
         print(f"[TAIEX] FMTQIK 成交金額抓取失敗: {e}")
