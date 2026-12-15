@@ -3249,3 +3249,10 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .futures-hero { grid-template-columns: 1fr; gap: 12px; }
   .futures-hero .futures-price { font-size: 34px; }
 }
+.futures-hero-stats { align-self: center; }
+.futures-tf-bar button, .futures-tf-bar .futures-tf-btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  /* 週期按鈕一列橫向捲動，不把「日K」擠成直排 */
+  .futures-tf-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .futures-tf-bar button { flex: none; min-width: 44px; min-height: 36px; padding: 0 10px; }
+}
