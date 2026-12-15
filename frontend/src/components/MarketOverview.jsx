@@ -4,6 +4,9 @@ import { hasTodayCloseData, isTradingHours } from "../marketHours";
 import InstitutionalHistory from "./InstitutionalHistory";
 import { fmtSigned as fmtSignedShared, dirClass, roundTo } from "../priceDir";
 import DataStamp from "./DataStamp";
+import HeroStrip from "./market/HeroStrip";
+import { marketStatus } from "./market/marketStatus";
+import "../styles/market-overview.css";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -17,46 +20,13 @@ const upDown = (v) => (v == null ? "" : dirClass(roundTo(v, 3)));   // R3：用�
 // R3：改用共用版本，避免四捨五入後出現「-0」
 const fmtSigned = (v, suffix = "") => fmtSignedShared(v, { digits: 3, suffix });
 
-function TaiexCard({ taiex }) {
-  if (!taiex || taiex.price == null) {
-    return (
-      <div className="futures-quote">
-        <div className="futures-quote-loading">大盤指數暫無資料</div>
-      </div>
-    );
-  }
-  const up = taiex.change > 0;
-  const down = taiex.change < 0;
-  return (
-    <div className="futures-quote">
-      <div className="futures-quote-main">
-        <span className="futures-symbol">加權指數</span>
-        <span className={`futures-price ${up ? "up" : down ? "down" : ""}`}>
-          {taiex.price.toLocaleString()}
-        </span>
-        {taiex.change != null && (
-          <span className={`futures-change ${up ? "up" : down ? "down" : ""}`}>
-            {up ? "▲" : down ? "▼" : ""} {Math.abs(taiex.change)} ({fmtSigned(taiex.change_pct, "%")})
-          </span>
-        )}
-      </div>
-      <div className="futures-quote-detail">
-        <span>昨收 <b>{taiex.prev_close?.toLocaleString() ?? "—"}</b></span>
-        {taiex.live_time && <span className="taiex-live">● 即時 {taiex.live_time}</span>}
-      </div>
-    </div>
-  );
-}
-
-function BreadthAndInstitutional({ breadth, institutional }) {
-  const b = breadth || {};
+function BreadthAndInstitutional({ institutional }) {
   const i = institutional || {};
   // 三大法人金額是證交所／櫃買中心盤後公布（約 15:00），盤中整排是空的要寫明原因，不能只顯示「—」
   const instPublished = ["foreign", "trust", "dealer"].some((k) => i[`${k}_net_yi`] != null);
   return (
     <>
     <div className="data-stamp-row">
-      <DataStamp note={`漲跌家數：${isTradingHours() ? "盤中每分鐘更新" : "最後一筆報價快照"} · 來源 富邦 Fugle`} />
       <DataStamp
         date={instPublished ? i.date : null}
         source={instPublished ? "證交所／櫃買中心" : null}
@@ -64,18 +34,6 @@ function BreadthAndInstitutional({ breadth, institutional }) {
       />
     </div>
     <div className="info-grid">
-      <div className="info-item">
-        <span className="info-label">漲跌家數</span>
-        <span className="info-value">
-          <span className="up"><span className="breadth-tag">漲</span>{b.up ?? "—"}</span>
-          {" / "}
-          <span className="down"><span className="breadth-tag">跌</span>{b.down ?? "—"}</span>
-        </span>
-        <span className="info-label">平盤 {b.flat ?? "—"}</span>
-        <span className="info-label">
-          漲停 <span className="up">{b.limit_up ?? "—"}</span>／跌停 <span className="down">{b.limit_down ?? "—"}</span>
-        </span>
-      </div>
       {[
         { key: "foreign", label: "外資" },
         { key: "trust",   label: "投信" },
@@ -116,10 +74,7 @@ function ScanCountsCard({ scanCounts, onNavigate }) {
 }
 
 function FuturesCard({ futures, onNavigate }) {
-  const q = futures?.quote;
   const pos = futures?.positions_latest;
-  const up = q?.change > 0;
-  const down = q?.change < 0;
   return (
     <div className="stock-card market-panel" onClick={() => onNavigate("futures")} style={{ cursor: "pointer" }}>
       <h3 className="paper-section-title">📈 台指期／法人期貨部位</h3>
@@ -128,16 +83,6 @@ function FuturesCard({ futures, onNavigate }) {
         source="期交所"
         note={pos ? null : "法人期貨部位：期交所盤後公布（約 15:00）"}
       />
-      {q?.price != null ? (
-        <div className="market-link-row">
-          <span>{q.symbol}</span>
-          <span className={up ? "up" : down ? "down" : ""}>
-            {q.price.toLocaleString()} {up ? "▲" : down ? "▼" : ""} {fmtSigned(q.change_pct, "%")}
-          </span>
-        </div>
-      ) : (
-        <p className="no-data">台指期報價暫無資料</p>
-      )}
       {pos ? (
         <>
           <div className="market-link-row"><span>外資淨部位(口)</span><span className={pos.foreign > 0 ? "up" : pos.foreign < 0 ? "down" : ""}>{fmtSigned(pos.foreign)}</span></div>
@@ -431,9 +376,11 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
     return () => { ws.onclose = null; ws.close(); };
   }, [wsKey]);
 
+  const status = marketStatus(data?.taiex?.is_trading_day);
   const taiex = (() => {
     const base = data?.taiex;
-    if (!liveTaiex || !base?.prev_close) return base;
+    // 只有盤中才套 WebSocket 即時點位；盤前／盤後／休市顯示 REST 的收盤資料，不顯示假的跳動
+    if (status !== "intraday" || !liveTaiex || !base?.prev_close) return base;
     const change = Math.round((liveTaiex.price - base.prev_close) * 100) / 100;
     return {
       ...base,
@@ -458,8 +405,9 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
 
       {data && (
         <>
-          <TaiexCard taiex={taiex} />
-          <BreadthAndInstitutional breadth={data.breadth} institutional={data.institutional} />
+          <HeroStrip taiex={taiex} breadth={data.breadth} futuresQuote={data.futures?.quote}
+            status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
+          <BreadthAndInstitutional institutional={data.institutional} />
           <div className="inst-history-toggle-row">
             <button className="inst-history-toggle" onClick={() => setShowInstHistory(true)}>
               📊 法人買賣超歷史

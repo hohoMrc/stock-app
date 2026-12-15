@@ -1,0 +1,27 @@
+// 大盤頁共用：盤勢狀態、台北時間、日期格式。休市判斷以後端 is_trading_day（證交所開休市表，B1）為準，
+// 後端不知道（null）時才退回只看星期。
+export function twNow() {
+  return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+}
+
+export function twToday() {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });   // "2026-12-15"
+}
+
+// "pre" 盤前、"intraday" 盤中、"post" 盤後、"closed" 休市
+export function marketStatus(isTradingDay) {
+  const tw = twNow();
+  const weekend = tw.getDay() === 0 || tw.getDay() === 6;
+  if (isTradingDay === false || (isTradingDay == null && weekend)) return "closed";
+  const mins = tw.getHours() * 60 + tw.getMinutes();
+  if (mins < 9 * 60) return "pre";
+  if (mins <= 13 * 60 + 30) return "intraday";
+  return "post";
+}
+
+export const STATUS_LABEL = { pre: "盤前", intraday: "盤中", post: "盤後", closed: "休市" };
+
+export const md = (iso) => (iso ? `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}` : "");
+
+export const fmtNum = (v, digits = 2) =>
+  v == null ? "—" : Number(v).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });

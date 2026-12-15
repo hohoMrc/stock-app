@@ -1,0 +1,59 @@
+/* 大盤狀態頁（stock-holin-dashboard-design-spec M1～M6）：只用 tokens.css／App.css 的深色 token */
+
+.mo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.mo-dim { color: var(--dim); }
+.mo-pill {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; vertical-align: middle;
+  background: var(--surface2); color: var(--dim);
+}
+.mo-pill-intraday { background: var(--gold-soft); color: var(--gold); }
+.mo-pill-closed   { background: var(--warn-bg); color: var(--gold); }
+.mo-pill-night    { background: var(--surface2); color: var(--text); }
+.mo-skeleton { color: transparent !important; background: var(--surface2); border-radius: 6px; }
+.up-bg   { background: var(--up); }
+.down-bg { background: var(--down); }
+.flat-bg { background: var(--dim); opacity: .55; }
+
+/* ── M1 頂部狀態列 ── */
+.mo-hero { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0; padding: 0; }
+.mo-hero-block {
+  padding: 16px 18px; min-width: 0; text-align: left;
+  border-left: 1px solid var(--border);
+}
+.mo-hero-block:first-child { border-left: none; }
+.mo-hero-label { font-size: 13px; font-weight: 700; color: var(--dim); margin-bottom: 6px; display: flex; align-items: center; }
+.mo-hero-index { font-size: 44px; font-weight: 900; line-height: 1.05; letter-spacing: -0.5px; }
+.mo-hero-change { font-size: 16px; font-weight: 700; margin-top: 4px; }
+.mo-hero-ohlc, .mo-hero-meta, .mo-breadth-limits {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--dim); margin-top: 8px;
+}
+.mo-hero-ohlc b, .mo-hero-meta b, .mo-breadth-limits b { color: var(--text); font-weight: 700; }
+.mo-hero-ohlc b.up, .mo-hero-meta b.up, .mo-breadth-limits b.up { color: var(--up); }
+.mo-hero-ohlc b.down, .mo-hero-meta b.down, .mo-breadth-limits b.down { color: var(--down); }
+.mo-breadth-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface2); margin: 10px 0 8px; }
+.mo-seg { height: 100%; }
+.mo-breadth-counts { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; }
+.mo-hero-futures { background: none; border: none; border-left: 1px solid var(--border); color: inherit; font: inherit; cursor: pointer; }
+.mo-hero-futures:hover { background: var(--surface2); }
+.mo-hero-go { margin-left: auto; color: var(--gold); }
+.mo-hero-fut { font-size: 28px; font-weight: 900; line-height: 1.1; }
+
+@media (max-width: 1023px) {
+  .mo-hero { grid-template-columns: 1fr 1fr; }
+  .mo-hero-index-block { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
+  .mo-hero-block:nth-child(2) { border-left: none; }
+}
+@media (max-width: 639px) {
+  .mo-hero { grid-template-columns: 1fr; }
+  .mo-hero-block, .mo-hero-futures { border-left: none; border-top: 1px solid var(--border); }
+  .mo-hero-block:first-child { border-top: none; border-bottom: none; }
+  .mo-hero-index { font-size: 38px; }
+}
