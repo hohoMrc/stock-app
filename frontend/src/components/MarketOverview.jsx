@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews } from "../api";
 import { hasTodayCloseData, isTradingHours } from "../marketHours";
-import InstitutionalHistory from "./InstitutionalHistory";
 import { fmtSigned as fmtSignedShared, dirClass, roundTo } from "../priceDir";
-import DataStamp from "./DataStamp";
 import HeroStrip from "./market/HeroStrip";
 import AiSummaryCard from "./market/AiSummaryCard";
+import IndexIntradayCard from "./market/IndexIntradayCard";
+import InstitutionalCard from "./market/InstitutionalCard";
 import { marketStatus } from "./market/marketStatus";
 import "../styles/market-overview.css";
 
@@ -16,47 +16,9 @@ const SCAN_LABELS = {
   ma_squeeze:            "⚡ 鳥嘴與分歧",
 };
 
-const upDown = (v) => (v == null ? "" : dirClass(roundTo(v, 3)));   // R3：用顯示的值上色，畫面 0 不會變綠
 
 // R3：改用共用版本，避免四捨五入後出現「-0」
 const fmtSigned = (v, suffix = "") => fmtSignedShared(v, { digits: 3, suffix });
-
-function BreadthAndInstitutional({ institutional }) {
-  const i = institutional || {};
-  // 三大法人金額是證交所／櫃買中心盤後公布（約 15:00），盤中整排是空的要寫明原因，不能只顯示「—」
-  const instPublished = ["foreign", "trust", "dealer"].some((k) => i[`${k}_net_yi`] != null);
-  return (
-    <>
-    <div className="data-stamp-row">
-      <DataStamp
-        date={instPublished ? i.date : null}
-        source={instPublished ? "證交所／櫃買中心" : null}
-        note={instPublished ? null : `三大法人：盤後公布（約 15:00），${i.date ? i.date.slice(5).replace("-", "/") + " " : "今日"}尚未公布`}
-      />
-    </div>
-    <div className="info-grid">
-      {[
-        { key: "foreign", label: "外資" },
-        { key: "trust",   label: "投信" },
-        { key: "dealer",  label: "自營商" },
-      ].map(({ key, label }) => {
-        const v = i[`${key}_net_yi`];
-        const tw = i[`${key}_net_yi_twse`];
-        const tp = i[`${key}_net_yi_tpex`];
-        return (
-          <div className="info-item" key={key}>
-            <span className="info-label">{label}買賣超(億)</span>
-            <span className={`info-value ${v > 0 ? "up" : v < 0 ? "down" : ""}`}>{fmtSigned(v)}</span>
-            <span className="info-label">
-              上市 <span className={upDown(tw)}>{fmtSigned(tw)}</span>／上櫃 <span className={upDown(tp)}>{fmtSigned(tp)}</span>
-            </span>
-          </div>
-        );
-      })}
-    </div>
-    </>
-  );
-}
 
 function ScanCountsCard({ scanCounts, onNavigate }) {
   return (
@@ -70,29 +32,6 @@ function ScanCountsCard({ scanCounts, onNavigate }) {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function FuturesCard({ futures, onNavigate }) {
-  const pos = futures?.positions_latest;
-  return (
-    <div className="stock-card market-panel" onClick={() => onNavigate("futures")} style={{ cursor: "pointer" }}>
-      <h3 className="paper-section-title">📈 台指期／法人期貨部位</h3>
-      <DataStamp
-        date={pos?.date}
-        source="期交所"
-        note={pos ? null : "法人期貨部位：期交所盤後公布（約 15:00）"}
-      />
-      {pos ? (
-        <>
-          <div className="market-link-row"><span>外資淨部位(口)</span><span className={pos.foreign > 0 ? "up" : pos.foreign < 0 ? "down" : ""}>{fmtSigned(pos.foreign)}</span></div>
-          <div className="market-link-row"><span>投信淨部位(口)</span><span className={pos.trust > 0 ? "up" : pos.trust < 0 ? "down" : ""}>{fmtSigned(pos.trust)}</span></div>
-          <div className="market-link-row"><span>自營商淨部位(口)</span><span className={pos.dealer > 0 ? "up" : pos.dealer < 0 ? "down" : ""}>{fmtSigned(pos.dealer)}</span></div>
-        </>
-      ) : (
-        <p className="no-data">法人期貨部位尚無資料（盤後公布）</p>
-      )}
     </div>
   );
 }
@@ -334,7 +273,6 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
-  const [showInstHistory, setShowInstHistory] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -409,17 +347,11 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
           <HeroStrip taiex={taiex} breadth={data.breadth} futuresQuote={data.futures?.quote}
             status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
           <AiSummaryCard />
-          <BreadthAndInstitutional institutional={data.institutional} />
-          <div className="inst-history-toggle-row">
-            <button className="inst-history-toggle" onClick={() => setShowInstHistory(true)}>
-              📊 法人買賣超歷史
-            </button>
-          </div>
-          {showInstHistory && <InstitutionalHistory onClose={() => setShowInstHistory(false)} />}
+          <IndexIntradayCard prevClose={data.taiex?.prev_close} status={status} dataDate={data.taiex?.data_date} />
+          <InstitutionalCard />
 
           <div className="market-overview-cols">
             <ScanCountsCard scanCounts={data.scan_counts} onNavigate={onNavigate} />
-            <FuturesCard futures={data.futures} onNavigate={onNavigate} />
           </div>
 
           <div className="market-overview-cols">

@@ -74,3 +74,31 @@
 /* ── M2 AI 摘要 ── */
 .mo-ai-body p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; color: var(--text); }
 .mo-ai-stale { font-size: 12px; color: var(--gold); background: var(--warn-bg); padding: 6px 10px; border-radius: var(--radius-sm); margin: 0 0 8px; }
+
+/* ── M3 指數走勢、法人 ── */
+.mo-chart-skel { height: 260px; }
+.mo-chart-skel.short { height: 140px; }
+.mo-hilo { display: flex; gap: 16px; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+.mo-hilo b.up { color: var(--up); } .mo-hilo b.down { color: var(--down); }
+.mo-tip { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 12px; color: var(--text); }
+.mo-link { background: none; border: none; color: var(--gold); font-size: 12px; cursor: pointer; padding: 0; }
+.mo-link:hover { text-decoration: underline; }
+.mo-inst-note { display: block; margin: -4px 0 8px; }
+.mo-inst-list { display: flex; flex-direction: column; }
+.mo-inst-row {
+  display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.mo-inst-row.is-total { border-bottom: none; font-weight: 900; }
+.mo-inst-label { color: var(--dim); font-weight: 700; }
+.mo-inst-val { text-align: right; font-weight: 700; font-size: 15px; }
+.mo-minibars { display: inline-flex; gap: 3px; height: 26px; width: 70px; }
+.mo-minibar-slot { flex: 1; display: flex; height: 100%; }
+.mo-minibar { width: 100%; border-radius: 2px; background: var(--dim); }
+.mo-subcard { margin-top: 12px; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); }
+.mo-subcard-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.mo-fut-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mo-fut-grid > div { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.mo-fut-grid b { font-size: 16px; }
+.mo-delta { font-size: 11px; }
+.mo-card .up { color: var(--up); } .mo-card .down { color: var(--down); }
