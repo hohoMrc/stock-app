@@ -280,20 +280,25 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
   })();
   const intradayYDomain = (() => {
     if (!intradayData.length) return ["auto", "auto"];
+    // S1：縱軸只由當日成交價與均價線決定，上下各留 8% 邊距。
+    // 昨收與三關價都不撐軸：跳空或單邊走勢時，昨收離今天價格很遠，納入的話走勢線會被壓到圖的一側。
+    // 不在範圍內的參考價改在標題列標數值與方向；紅漲綠跌的分色仍以昨收為界（超出時整條同色）。
     const values = intradayData.flatMap((d) => [d.price, d.average]).filter((v) => v != null);
-    if (intradayPrevClose != null) values.push(intradayPrevClose);
-    // D2：縱軸只依當日價格（含昨收參考線）縮放；三關價不撐開縱軸，超出範圍的只在標題列標數值。
-    // 以前把三關一起算進範圍，價差大時價格線會被壓成一條平線。
     if (!values.length) return ["auto", "auto"];
     const min = Math.min(...values), max = Math.max(...values);
-    const pad = Math.max((max - min) * 0.08, 0.5);
+    // 整天幾乎不動（例如一價到底）時，邊距至少用股價的 0.2%，避免軸變成一條線
+    const pad = Math.max((max - min) * 0.08, max * 0.002);
     return [min - pad, max + pad];
   })();
-  // 超出縱軸範圍的三關價（recharts 的 ReferenceLine 預設會丟掉範圍外的線）
+  // 超出縱軸範圍的昨收／三關價（recharts 的 ReferenceLine 預設會丟掉範圍外的線）
   const intradayGatesOutside = (() => {
-    if (!intradayGates || intradayYDomain[0] === "auto") return [];
+    if (intradayYDomain[0] === "auto") return [];
     const [min, max] = intradayYDomain;
-    return [["上關", intradayGates.upper], ["中關", intradayGates.mid], ["下關", intradayGates.lower]]
+    const refs = intradayGates
+      ? [["上關", intradayGates.upper], ["中關", intradayGates.mid], ["下關", intradayGates.lower]]
+      : [];
+    if (intradayPrevClose != null) refs.unshift(["昨收", +intradayPrevClose.toFixed(2)]);
+    return refs
       .filter(([, v]) => v > max || v < min)
       .map(([label, value]) => ({ label, value, dir: value > max ? "↑" : "↓" }));
   })();
@@ -431,7 +436,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
             </span>
           )}
           {intradayGatesOutside.length > 0 && (
-            <span className="gates-outside num" title="這些三關價超出今日走勢範圍，圖上不畫線">
+            <span className="gates-outside num" title="這些參考價超出今日走勢範圍，圖上不畫線">
               {intradayGatesOutside.map((g) => `${g.label} ${g.value}${g.dir}`).join("　")}
             </span>
           )}
