@@ -488,48 +488,41 @@ def get_futures_candles(symbol: str | None = None, timeframe: str = "60") -> lis
 
 
 def get_institutional_positions() -> list:
-    """TAIFEX openapi 三大法人台指期未沖銷部位（近 30 天）"""
+    """三大法人台指期未沖銷淨口數（近 30 天）。
+
+    期交所舊端點 /v1/FutContractsDate 已下架（302 轉址、內容空白），改用
+    「期貨市場三大法人－區分各期貨契約－依日期」。新端點只回最新一個交易日，
+    所以每次抓到就存進 DB，歷史從 DB 讀；抓不到時照樣回 DB 裡已有的天數。
+    """
+    from app import db
+
     try:
         resp = requests.get(
-            "https://openapi.taifex.com.tw/v1/FutContractsDate",
+            "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate",
             timeout=10,
             headers={"Accept": "application/json"},
         )
         resp.raise_for_status()
         rows = resp.json()
+        role_map = {"外資": "foreign", "外資及陸資": "foreign", "投信": "trust", "自營商": "dealer"}
+        by_date: dict[str, dict] = {}
+        for r in rows:
+            if r.get("ContractCode") not in ("臺股期貨", "TX"):
+                continue
+            key = role_map.get((r.get("Item") or "").strip())
+            raw_date = (r.get("Date") or "").strip()
+            if not key or len(raw_date) != 8:
+                continue
+            day = f"{raw_date[:4]}-{raw_date[4:6]}-{raw_date[6:]}"
+            by_date.setdefault(day, {})[key] = int(str(r.get("OpenInterest(Net)", "0")).replace(",", ""))
+        for day, v in by_date.items():
+            # 三種身份都有才存，避免存到半套資料
+            if {"foreign", "trust", "dealer"} <= v.keys():
+                db.save_futures_inst_positions(day, v["foreign"], v["trust"], v["dealer"])
     except Exception as e:
         print(f"[TAIFEX] 法人資料失敗: {e}")
-        return []
 
-    # 只取 TX（台指期），整理成前端易用格式
-    result: dict[str, dict] = {}
-    for r in rows:
-        if r.get("ContractCode") != "TX" and r.get("商品代號") != "TX":
-            code = r.get("ContractCode") or r.get("商品代號") or ""
-            if "TX" not in code:
-                continue
-        d    = r.get("Date") or r.get("日期", "")
-        role = r.get("IdentityType") or r.get("身份別", "")
-        if not d or not role:
-            continue
-        if d not in result:
-            result[d] = {"date": d}
-        net = 0
-        try:
-            net = int(r.get("NetOpenInterestVolume") or r.get("多空淨額未沖銷口數", 0))
-        except Exception:
-            pass
-        role_map = {
-            "Dealers":             "dealer",
-            "Investment Trust":    "trust",
-            "Foreign Investors":   "foreign",
-            "自營商": "dealer", "投信": "trust", "外資": "foreign",
-        }
-        key = role_map.get(role)
-        if key:
-            result[d][key] = net
-
-    return sorted(result.values(), key=lambda x: x["date"])[-30:]
+    return db.get_futures_inst_positions(30)
 
 # ── WebSocket 即時訂閱管理 ───────────────────────────────
 import asyncio

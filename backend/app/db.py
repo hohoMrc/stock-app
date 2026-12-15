@@ -88,6 +88,12 @@ def init_db():
             foreign_tpex  REAL, trust_tpex REAL, dealer_tpex REAL
         );
 
+        -- 期交所三大法人台指期未沖銷淨口數。新版 openapi 只給最新一天，每天存下來才有歷史可畫
+        CREATE TABLE IF NOT EXISTS futures_inst_positions (
+            date         TEXT PRIMARY KEY,   -- "2026-12-14"
+            foreign_net  INTEGER, trust_net INTEGER, dealer_net INTEGER
+        );
+
         CREATE TABLE IF NOT EXISTS institutional_trades (
             ticker      TEXT NOT NULL,
             date        TEXT NOT NULL,
@@ -745,6 +751,26 @@ def get_market_institutional_rows(since: str) -> list[dict]:
             "SELECT * FROM market_institutional WHERE date>=? ORDER BY date", (since,)
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def save_futures_inst_positions(day: str, foreign: int, trust: int, dealer: int):
+    with _conn() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO futures_inst_positions VALUES (?, ?, ?, ?)",
+            (day, foreign, trust, dealer),
+        )
+
+
+def get_futures_inst_positions(limit: int = 30) -> list[dict]:
+    """最近 limit 天，日期由舊到新。"""
+    with _conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM futures_inst_positions ORDER BY date DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [
+        {"date": r["date"], "foreign": r["foreign_net"], "trust": r["trust_net"], "dealer": r["dealer_net"]}
+        for r in reversed(rows)
+    ]
 
 
 def get_institutional_market_counts(since: str) -> dict[str, tuple[int, int]]:
