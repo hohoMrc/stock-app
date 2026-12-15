@@ -130,3 +130,26 @@
   font-weight: 700; font-size: 14px; padding: 2px 6px 4px; cursor: pointer;
 }
 .mo-tabs button.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── M5 行事曆、新聞 ── */
+.mo-cal-day { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.mo-cal-day:last-of-type { border-bottom: none; }
+.mo-cal-date { font-size: 13px; font-weight: 700; color: var(--dim); margin-bottom: 4px; display: flex; align-items: center; }
+.mo-cal-item { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; min-width: 0; }
+.mo-cal-pill { margin-left: 0; flex: none; }
+.mo-cal-pill.cat-div { background: var(--surface2); color: var(--text); }
+.mo-cal-pill.cat-report { background: var(--warn-bg); color: var(--gold); }
+.mo-cal-stock { background: none; border: none; color: var(--text); font: inherit; padding: 0; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-cal-stock:hover { color: var(--gold); }
+.mo-cal-etf { display: block; margin: 2px 0; }
+.mo-news-row { padding: 9px 0; border-bottom: 1px solid var(--border); }
+.mo-news-row:last-child { border-bottom: none; }
+.mo-news-title { color: var(--text); text-decoration: none; font-size: 14px; line-height: 1.5; }
+.mo-news-title:hover { color: var(--gold); }
+.mo-news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
+.mo-chip {
+  border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+  border-radius: 999px; padding: 1px 8px; font-size: 11px; cursor: pointer;
+}
+.mo-chip:hover { border-color: var(--gold); color: var(--gold); }
+.mo-chip-more { font-size: 11px; }

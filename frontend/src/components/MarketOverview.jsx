@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getMarketOverview, getMarketBreadth, getWeeklyCalendar, getPremarketNews } from "../api";
+import { getMarketOverview, getMarketBreadth } from "../api";
 import { isTradingHours } from "../marketHours";
 import HeroStrip from "./market/HeroStrip";
 import AiSummaryCard from "./market/AiSummaryCard";
@@ -8,139 +8,13 @@ import InstitutionalCard from "./market/InstitutionalCard";
 import IndustryCard from "./market/IndustryCard";
 import HighlightsCard from "./market/HighlightsCard";
 import MoversCard from "./market/MoversCard";
+import CalendarCard from "./market/CalendarCard";
+import NewsCard from "./market/NewsCard";
 import { marketStatus } from "./market/marketStatus";
 import "../styles/market-overview.css";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
-
-// ETF 代號都是 00 開頭（例：台新永續高息中小(00936) 除息）
-const isEtfEvent = (item) => /\((00\w+)\)/.test(item.title);
-
-function CalendarDay({ day }) {
-  const [showEtf, setShowEtf] = useState(false);
-  const stocks = day.items.filter((it) => !isEtfEvent(it));
-  const etfs = day.items.filter(isEtfEvent);
-  return (
-    <div className="calendar-day">
-      <div className="calendar-day-header">
-        {day.date.slice(5).replace("-", "/")}（週{day.weekday}{day.is_today ? "．今天" : ""}）
-      </div>
-      {stocks.map((item, i) => (
-        <div key={i} className="calendar-item">
-          <span className="calendar-tag">{item.category}</span>
-          <span>{item.title}</span>
-        </div>
-      ))}
-      {etfs.length > 0 && (
-        <>
-          <button type="button" className="calendar-etf-toggle" onClick={() => setShowEtf((v) => !v)}>
-            ETF 除息 {etfs.length} 檔 {showEtf ? "▾" : "▸"}
-          </button>
-          {showEtf && etfs.map((item, i) => (
-            <div key={`etf-${i}`} className="calendar-item calendar-item-etf">
-              <span className="calendar-tag">ETF</span>
-              <span>{item.title}</span>
-            </div>
-          ))}
-        </>
-      )}
-    </div>
-  );
-}
-
-// M5：預設只顯示今天＋明天（下一個有事件的日子），其餘可展開；ETF 事件每天收合，不淹沒個股事件
-function WeeklyCalendar() {
-  const [days, setDays] = useState(null);
-  const [showAll, setShowAll] = useState(false);
-
-  useEffect(() => {
-    getWeeklyCalendar(8)
-      .then((res) => setDays(res.data.days))
-      .catch(() => setDays([]));
-  }, []);
-
-  const visible = days ? (showAll ? days : days.slice(0, 2)) : [];
-  return (
-    <div className="stock-card market-panel">
-      <h3 className="paper-section-title">📅 本週行事曆</h3>
-      {days == null ? (
-        <p className="no-data">載入中...</p>
-      ) : !days.length ? (
-        <p className="no-data">近期無除權息事件</p>
-      ) : (
-        <>
-          {visible.map((day) => <CalendarDay key={day.date} day={day} />)}
-          {days.length > 2 && (
-            <button type="button" className="calendar-etf-toggle calendar-more" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? "收合，只看今明兩天 ▴" : `顯示之後 ${days.length - 2} 天 ▾`}
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function NewsList({ title, icon, fetcher, emptyText, summaryFetcher }) {
-  const [items, setItems] = useState(null);
-  const [summary, setSummary] = useState(null);
-
-  useEffect(() => {
-    fetcher()
-      .then((res) => setItems(res.data.items))
-      .catch(() => setItems([]));
-  }, [fetcher]);
-
-  useEffect(() => {
-    if (!summaryFetcher) return;
-    summaryFetcher()
-      .then((res) => setSummary(res.data.summary ? { text: res.data.summary, at: res.data.generated_at } : null))
-      .catch(() => setSummary(null));
-  }, [summaryFetcher]);
-
-  return (
-    <div className="stock-card market-panel">
-      <h3 className="paper-section-title">{icon} {title}</h3>
-      {summaryFetcher && summary && (
-        <div className="news-ai-summary">
-          {/* S5：標示產生時間，讓人知道摘要是盤中還是盤後產的 */}
-          <div className="news-ai-summary-label">
-            🤖 AI 摘要{summary.at && <span className="news-ai-summary-time">・產生於 {summary.at.slice(5).replace("-", "/")}</span>}
-          </div>
-          {summary.text.split("\n").filter(Boolean).map((line, i) => (
-            <div key={i} className="news-ai-summary-line">{line}</div>
-          ))}
-        </div>
-      )}
-      {items == null ? (
-        <p className="no-data">載入中...</p>
-      ) : !items.length ? (
-        <p className="no-data">{emptyText}</p>
-      ) : (
-        items.map((it, i) => (
-          <a
-            key={i}
-            href={it.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="market-link-row market-link-clickable news-row"
-          >
-            <span className="news-title">
-              <span className="calendar-tag">{it.category}</span>
-              {it.title}
-            </span>
-            <span className="news-time">
-              {it.published_at.slice(0, 10) === new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" })
-                ? it.published_at.slice(11, 16)
-                : `${it.published_at.slice(5, 10).replace("-", "/")} ${it.published_at.slice(11, 16)}`}
-            </span>
-          </a>
-        ))
-      )}
-    </div>
-  );
-}
 
 export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate }) {
   const [data, setData]       = useState(null);
@@ -230,11 +104,8 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
           <HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} />
           <MoversCard up={data.movers_up_top5} down={data.movers_down_top5} onSelect={onSelect} stamp={liveStamp} />
 
-          <WeeklyCalendar />
-
-          {/* M5：原本「盤前快訊」「今日焦點」是同一批新聞重複列兩次，合併成一區；
-              用最新新聞清單（盤前還沒有今天新聞時也不會空白），非今天的新聞會標日期 */}
-          <NewsList title="新聞焦點" icon="📰" fetcher={getPremarketNews} emptyText="暫無最新新聞" />
+          <CalendarCard onSelect={onSelect} />
+          <NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} />
         </>
       )}
     </div>
