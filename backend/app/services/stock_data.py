@@ -30,10 +30,13 @@ def _init_fugle():
     _fugle_retry_at = None
     pid      = os.environ.get("FUBON_PERSONAL_ID")
     api_key  = os.environ.get("FUBON_API_KEY")
+    # 1.2：憑證改放 repo 外（~/.config/stock-app/，權限 600），用 FUBON_APIKEY_CERT_PATH 指定檔案；
+    # 舊的 FUBON_CERT_B64（憑證內容整包放在 .env）保留為備援，兩個都沒有才略過。
+    cert_file = os.environ.get("FUBON_APIKEY_CERT_PATH")
     cert_b64 = os.environ.get("FUBON_CERT_B64")
     cert_pw  = os.environ.get("FUBON_CERT_PASS")
 
-    if not all([pid, api_key, cert_b64, cert_pw]):
+    if not all([pid, api_key, cert_pw]) or not (cert_file or cert_b64):
         print("[Fubon] 環境變數未設定，略過 Fugle 初始化")
         _fugle_available = False
         return
@@ -41,18 +44,22 @@ def _init_fugle():
     try:
         from fubon_neo.sdk import FubonSDK
 
-        cert_data = base64.b64decode(cert_b64)
-        fd, cert_path = tempfile.mkstemp(suffix=".p12")
-        try:
-            os.write(fd, cert_data)
-            os.close(fd)
+        if cert_file:
             sdk = FubonSDK()
-            result = sdk.apikey_login(pid, api_key, cert_path, cert_pw)
-        finally:
+            result = sdk.apikey_login(pid, api_key, cert_file, cert_pw)
+        else:
+            cert_data = base64.b64decode(cert_b64)
+            fd, cert_path = tempfile.mkstemp(suffix=".p12")
             try:
-                os.unlink(cert_path)
-            except Exception:
-                pass
+                os.write(fd, cert_data)
+                os.close(fd)
+                sdk = FubonSDK()
+                result = sdk.apikey_login(pid, api_key, cert_path, cert_pw)
+            finally:
+                try:
+                    os.unlink(cert_path)
+                except Exception:
+                    pass
 
         if not result.is_success:
             print(f"[Fubon] 登入失敗: {result.message}")
