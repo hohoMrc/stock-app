@@ -68,6 +68,7 @@ ssh $STOCK_HOST "free -h; df -h /; nproc"
 | 週六 09:00 | `weekly_scan.py` | 週漲幅急漲掃描（≥20%、日量 ≥1000 張） |
 | 週二～六 05:30 | `night_update.py` | 期貨夜盤資料更新 |
 | 週一～五 07:30 | `news_update.py` | 新聞摘要更新 |
+| 週一～五 15:45、17:30 | `futures_inst_update.py` | 期交所三大法人台指期淨部位存 `futures_inst_positions`（抓近 7 天，最近交易日沒進 DB 就 failed 告警；`--days 45` 可回填） |
 | 每天 06:00 | `holiday_update.py` | 證交所開休市日存 `market_holidays`（大盤頁休市判斷，見下方「開休市日」） |
 | 每月 1～12 日 13:00、20:00 | `revenue_update.py` | 月營收更新（公布期） |
 | 週一～五 09:00～13:59，每 2 分 | `alert_price_check.py` | 個人化價格提醒檢查 |

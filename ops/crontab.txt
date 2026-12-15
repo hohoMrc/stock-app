@@ -12,6 +12,9 @@ SHELL=/bin/bash
 30 7 * * 1-5   $HOME/stock-app/ops/run_job.sh news_update.py    >> $HOME/logs/news_update.log 2>&1
 # B1：證交所開休市日（每日 06:00；失敗沿用 DB 舊資料並由 job_runner 發告警）
 0 6 * * *      $HOME/stock-app/ops/run_job.sh holiday_update.py  >> $HOME/logs/holiday_update.log 2>&1
+# A1／B5：期交所法人台指期部位（15:00 公布；17:30 再補一次，漏抓會 failed 發告警）
+45 15 * * 1-5  $HOME/stock-app/ops/run_job.sh futures_inst_update.py >> $HOME/logs/futures_inst_update.log 2>&1
+30 17 * * 1-5  $HOME/stock-app/ops/run_job.sh futures_inst_update.py >> $HOME/logs/futures_inst_update.log 2>&1
 # 月營收公布期（每月 1～12 日）
 0 13 1-12 * *  $HOME/stock-app/ops/run_job.sh revenue_update.py >> $HOME/logs/revenue_update.log 2>&1
 0 20 1-12 * *  $HOME/stock-app/ops/run_job.sh revenue_update.py >> $HOME/logs/revenue_update.log 2>&1

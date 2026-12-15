@@ -487,42 +487,99 @@ def get_futures_candles(symbol: str | None = None, timeframe: str = "60") -> lis
     return _merge_closing_tick_bars(hist + today_candles)
 
 
-def get_institutional_positions() -> list:
-    """三大法人台指期未沖銷淨口數（近 30 天）。
+_INST_ROLE = {"外資": "foreign", "外資及陸資": "foreign", "投信": "trust", "自營商": "dealer"}
 
-    期交所舊端點 /v1/FutContractsDate 已下架（302 轉址、內容空白），改用
-    「期貨市場三大法人－區分各期貨契約－依日期」。新端點只回最新一個交易日，
-    所以每次抓到就存進 DB，歷史從 DB 讀；抓不到時照樣回 DB 裡已有的天數。
-    """
+
+def _fetch_inst_positions_csv(start: date, end: date) -> dict[str, dict]:
+    """期交所網站「三大法人－區分各期貨契約」CSV 下載（官方，可指定日期區間，當天約 15:00 後就有）。"""
+    resp = requests.post(
+        "https://www.taifex.com.tw/cht/3/futContractsDateDown",
+        data={"queryStartDate": start.strftime("%Y/%m/%d"), "queryEndDate": end.strftime("%Y/%m/%d"),
+              "commodityId": "TXF"},
+        timeout=20, headers={"User-Agent": "Mozilla/5.0"},
+    )
+    resp.raise_for_status()
+    text = resp.content.decode("cp950", errors="replace")
+    out: dict[str, dict] = {}
+    for line in text.splitlines()[1:]:
+        cols = line.split(",")
+        if len(cols) < 14 or cols[1].strip() != "臺股期貨":
+            continue
+        key = _INST_ROLE.get(cols[2].strip())
+        if not key:
+            continue
+        day = cols[0].strip().replace("/", "-")
+        out.setdefault(day, {})[key] = int(cols[13])   # 多空未平倉口數淨額
+    return out
+
+
+def _fetch_inst_positions_openapi() -> dict[str, dict]:
+    """期交所 OpenAPI（只給最新一天，且比 CSV 晚更新）：CSV 失敗時的備援。"""
+    resp = requests.get(
+        "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate",
+        timeout=10, headers={"Accept": "application/json"},
+    )
+    resp.raise_for_status()
+    out: dict[str, dict] = {}
+    for r in resp.json():
+        if r.get("ContractCode") not in ("臺股期貨", "TX"):
+            continue
+        key = _INST_ROLE.get((r.get("Item") or "").strip())
+        raw = (r.get("Date") or "").strip()
+        if key and len(raw) == 8:
+            out.setdefault(f"{raw[:4]}-{raw[4:6]}-{raw[6:]}", {})[key] = int(str(r.get("OpenInterest(Net)", "0")).replace(",", ""))
+    return out
+
+
+def sync_institutional_positions(days: int = 7) -> int:
+    """抓近 days 天的法人台指期淨部位存 DB，回傳存入天數；CSV、OpenAPI 都失敗才丟例外。"""
     from app import db
-
+    end = date.today()
+    errors = []
     try:
-        resp = requests.get(
-            "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate",
-            timeout=10,
-            headers={"Accept": "application/json"},
-        )
-        resp.raise_for_status()
-        rows = resp.json()
-        role_map = {"外資": "foreign", "外資及陸資": "foreign", "投信": "trust", "自營商": "dealer"}
-        by_date: dict[str, dict] = {}
-        for r in rows:
-            if r.get("ContractCode") not in ("臺股期貨", "TX"):
-                continue
-            key = role_map.get((r.get("Item") or "").strip())
-            raw_date = (r.get("Date") or "").strip()
-            if not key or len(raw_date) != 8:
-                continue
-            day = f"{raw_date[:4]}-{raw_date[4:6]}-{raw_date[6:]}"
-            by_date.setdefault(day, {})[key] = int(str(r.get("OpenInterest(Net)", "0")).replace(",", ""))
-        for day, v in by_date.items():
-            # 三種身份都有才存，避免存到半套資料
-            if {"foreign", "trust", "dealer"} <= v.keys():
-                db.save_futures_inst_positions(day, v["foreign"], v["trust"], v["dealer"])
+        data = _fetch_inst_positions_csv(end - timedelta(days=days), end)
     except Exception as e:
-        print(f"[TAIFEX] 法人資料失敗: {e}")
+        errors.append(f"csv: {e}")
+        data = {}
+    if not data:
+        try:
+            data = _fetch_inst_positions_openapi()
+        except Exception as e:
+            errors.append(f"openapi: {e}")
+    if not data and errors:
+        raise RuntimeError("期交所法人部位抓取失敗：" + "；".join(errors))
+    n = 0
+    for day, v in data.items():
+        if {"foreign", "trust", "dealer"} <= v.keys():   # 三種身份都有才存，避免半套
+            db.save_futures_inst_positions(day, v["foreign"], v["trust"], v["dealer"])
+            n += 1
+    return n
 
-    return db.get_futures_inst_positions(30)
+
+_inst_sync_at = 0.0
+
+
+def get_institutional_positions() -> list:
+    """三大法人台指期未沖銷淨口數（近 30 天，從 DB 讀）。
+
+    期交所舊 OpenAPI /v1/FutContractsDate 已下架；資料由排程 futures_inst_update.py 每個交易日盤後寫入。
+    頁面請求只在 DB 最新一天落後最近交易日時補抓，且 30 分鐘內最多一次，不會每次請求都打期交所。
+    """
+    global _inst_sync_at
+    from app import db
+    from app.services.market_calendar import last_trading_day
+
+    rows = db.get_futures_inst_positions(30)
+    ltd = last_trading_day(date.today())
+    latest = rows[-1]["date"] if rows else None
+    if (latest is None or (ltd and latest < ltd.isoformat())) and time.monotonic() - _inst_sync_at > 1800:
+        _inst_sync_at = time.monotonic()
+        try:
+            if sync_institutional_positions():
+                rows = db.get_futures_inst_positions(30)
+        except Exception as e:
+            print(f"[TAIFEX] {e}")
+    return rows
 
 # ── WebSocket 即時訂閱管理 ───────────────────────────────
 import asyncio
