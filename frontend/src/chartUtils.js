@@ -3,6 +3,7 @@
 
 // 日K：把最後一根棒校正成即時值（開高低收用今天的報價，收盤價用最新成交價）。
 export function mergeLiveBar(historyArr, info, interval) {
+  if (interval === "1wk" || interval === "1mo") return mergePeriodLiveBar(historyArr, info);
   if (interval !== "1d" || !info?.quote_date || !info.open || !info.price) return historyArr;
   if (!historyArr || historyArr.length === 0) return historyArr;
   const newBar = {
@@ -23,4 +24,21 @@ export function mergeIntradayBars(historyArr, todayCandles) {
   const cutoff = todayCandles[0].date;
   const past = (historyArr || []).filter((r) => r.date < cutoff);
   return [...past, ...todayCandles];
+}
+
+// L9：週 K／月 K 的棒以「期間結束日」標日期（例：週五、月底），最後一根是進行中的週／月。
+// 今天的報價落在最後一根的期間內，就用即時價更新收盤，並把今天的高低納入；
+// 成交量沿用快照（API 回傳的期間量已含今天部分成交，即時量無法精確拆分，不硬加）。
+function mergePeriodLiveBar(historyArr, info) {
+  if (!info?.quote_date || !info.price || !historyArr?.length) return historyArr;
+  const last = historyArr[historyArr.length - 1];
+  const prev = historyArr[historyArr.length - 2];
+  if (info.quote_date > last.date || (prev && info.quote_date <= prev.date)) return historyArr;
+  const updated = {
+    ...last,
+    close: info.price,
+    high: Math.max(last.high, info.high ?? info.price),
+    low: Math.min(last.low, info.low ?? info.price),
+  };
+  return [...historyArr.slice(0, -1), updated];
 }

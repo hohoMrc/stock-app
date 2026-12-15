@@ -303,7 +303,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
         const histRes = await getHistory(selected.ticker, cfg.fetchPeriod, chartInterval);
         if (!alive) return;
         let hist = histRes.data.data;
-        if (chartInterval === "1d") {
+        if (["1d", "1wk", "1mo"].includes(chartInterval)) {
           const quoteRes = await getStockLiveQuote(selected.ticker);
           if (!alive) return;
           hist = mergeLiveBar(hist, quoteRes.data, chartInterval);
@@ -328,7 +328,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
     chartPollRef.current = setInterval(async () => {
       if (!isTradingHours()) return;
       try {
-        if (chartInterval === "1d") {
+        if (["1d", "1wk", "1mo"].includes(chartInterval)) {
           const res = await getStockLiveQuote(selected.ticker);
           setChartData((prev) => mergeLiveBar(prev, res.data, chartInterval));
         } else if (intradayTimeframe) {

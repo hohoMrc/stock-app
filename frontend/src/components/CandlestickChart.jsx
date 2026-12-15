@@ -145,8 +145,25 @@ function fmtVol(v) {
   return String(v);
 }
 
-function fmtTime(t, isUnix) {
+// L9：週K／月K 的日期是期間結束日（週五／月底），最後一根會出現未來日期；
+// 改成週K 標起始日（週一）、月K 標年月，進行中的期間加註「本週／本月」
+function fmtPeriod(t, interval) {
+  const s = String(t);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
+  if (interval === "1mo") {
+    return `${s.slice(0, 7)} 月${today.slice(0, 7) === s.slice(0, 7) ? "（本月）" : ""}`;
+  }
+  const end = new Date(`${s}T00:00:00`);
+  const start = new Date(end);
+  start.setDate(end.getDate() - ((end.getDay() + 6) % 7));   // 回推到該週週一
+  const pad = (n) => String(n).padStart(2, "0");
+  const startStr = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+  return `${startStr} 週${today >= startStr && today <= s ? "（本週）" : ""}`;
+}
+
+function fmtTime(t, isUnix, interval) {
   if (t == null) return "—";
+  if (!isUnix && (interval === "1wk" || interval === "1mo")) return fmtPeriod(t, interval);
   if (isUnix && typeof t === "number") {
     const d   = new Date(t * 1000);
     const pad = (n) => String(n).padStart(2, "0");
@@ -606,7 +623,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
           {bar ? (
             <>
               <span className="ci-label">時間:</span>
-              <span>{fmtTime(bar.time, isUnix)}</span>
+              <span>{fmtTime(bar.time, isUnix, interval)}</span>
               <span className="ci-label">開:</span><span>{bar.open}</span>
               <span className="ci-label">高:</span><span>{bar.high}</span>
               <span className="ci-label">低:</span><span>{bar.low}</span>

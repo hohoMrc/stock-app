@@ -92,6 +92,10 @@ function QuoteSidePanel({ ticker }) {
 const fmtZhang = (v) => (v == null ? "—" : Math.round(v).toLocaleString());
 const fmtZhangAxis = (v) => (Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)}萬` : Math.round(v).toLocaleString());
 
+// 這幾種週期的最後一根要接即時價（L9：週K／月K 原本停在載入時的快照）
+const LIVE_BAR_INTERVALS = ["1d", "1wk", "1mo"];
+const INTERVAL_LABEL = { "1d": "日K", "1wk": "週K", "1mo": "月K", "15m": "15分K", "60m": "60分K" };
+
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
   const [showAlertModal, setShowAlertModal] = useState(false);
@@ -181,7 +185,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         const histRes = await getHistory(ticker, cfg.fetchPeriod, interval);
         if (!alive) return;
         let hist = histRes.data.data;
-        if (interval === "1d") {
+        if (LIVE_BAR_INTERVALS.includes(interval)) {
           hist = mergeLiveBar(hist, currentInfo, interval);
         } else if (intradayTimeframe) {
           try {
@@ -211,7 +215,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         // info，PE/殖利率/注意處置旗標這些輕量版沒有的欄位維持原本的值不會被蓋掉。
         const res = await getStockLiveQuote(ticker);
         setInfo((prev) => ({ ...prev, ...res.data }));
-        if (interval === "1d") {
+        if (LIVE_BAR_INTERVALS.includes(interval)) {
           setHistory((prev) => mergeLiveBar(prev, res.data, interval));
         } else if (intradayTimeframe) {
           const candleRes = await getIntradayCandles(ticker, intradayTimeframe);
@@ -565,7 +569,10 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           </div>
         </div>
 
-        <div className="kline-body" style={{ opacity: chartLoading ? 0.5 : 1, transition: "opacity 0.15s" }}>
+        <div className="kline-body" style={{ position: "relative" }}>
+        {/* L9：切換週期時舊圖表淡化＋文字，避免新按鈕狀態配舊圖表被誤讀 */}
+        {chartLoading && <div className="kline-loading-mask">載入{INTERVAL_LABEL[interval] ?? ""}中…</div>}
+        <div className="kline-body-inner" style={{ opacity: chartLoading ? 0.35 : 1, transition: "opacity 0.15s" }}>
         {history.length > 0 ? (
           chartType === "candle" ? (
             <CandlestickChart data={history} period={period} interval={interval} height={320} defaultMA={SCAN_DEFAULT_MA[scanContext] ?? null} fill={klineFull} />
@@ -602,6 +609,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         ) : (
           <p className="no-data">無股價資料</p>
         )}
+        </div>
         </div>
       </div>
 
