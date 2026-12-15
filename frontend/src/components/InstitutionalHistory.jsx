@@ -120,7 +120,7 @@ export default function InstitutionalHistory({ onClose }) {
               <YAxis yAxisId="cum" orientation="right" tick={{ fontSize: 11, fill: CUM_COLOR }} width={60} />
               <Tooltip
                 formatter={(v, name) => [`${fmt(v)} 億`, name]}
-                contentStyle={{ background: "#111827", border: "1px solid #333" }}
+                contentStyle={{ background: "#131a22", border: "1px solid #333" }}
               />
               <ReferenceLine yAxisId="day" y={0} stroke="#666" />
               {WHO.map(({ key, label, color }) => (

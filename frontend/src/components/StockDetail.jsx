@@ -842,7 +842,7 @@ function RevenueSection({ rows, active }) {
               <YAxis yAxisId="rev" orientation="right" tick={{ fontSize: 11 }} width={44} tickFormatter={(v) => `${v}億`} />
               {/* L6：預設白底 tooltip 在深色主題下對比太低，改深底 */}
               <Tooltip
-                contentStyle={{ background: "#111827", border: "1px solid #334155", borderRadius: 6 }}
+                contentStyle={{ background: "#131a22", border: "1px solid #334155", borderRadius: 6 }}
                 labelStyle={{ color: "#e2e8f0" }}
                 itemStyle={{ color: "#e2e8f0" }}
                 labelFormatter={(l) => l.replace("-", "/")}

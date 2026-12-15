@@ -272,17 +272,17 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
       // panes.enableResize: false — 各子圖高度已用 setStretchFactor 固定好，
       // 不需要讓使用者手動拖曳分隔線調整（手機上容易誤觸），分隔線顏色也融入背景避免擋到文字。
       layout: {
-        background: { color: "#111827" },
+        background: { color: "#131a22" },
         textColor: "#7a94b0",
-        panes: { enableResize: false, separatorColor: "#111827" },
+        panes: { enableResize: false, separatorColor: "#131a22" },
       },
       grid:   { vertLines: { color: "#1a2235" }, horzLines: { color: "#1a2235" } },
       rightPriceScale: { borderColor: "#1e3a5f", autoScale: true },
       // fixRightEdge：最新一根K棒已經在最右邊時，不能再往右滑出空白區域，滑到底就是底。
       timeScale:       { borderColor: "#1e3a5f", timeVisible: false, fixRightEdge: true, rightOffset: 0 },
       crosshair: {
-        vertLine: { color: "rgba(6,182,212,0.4)", style: 0 },
-        horzLine: { color: "rgba(6,182,212,0.4)", style: 0 },
+        vertLine: { color: "rgba(245,181,68,0.4)", style: 0 },
+        horzLine: { color: "rgba(245,181,68,0.4)", style: 0 },
       },
       // 價格軸（右側刻度）不給手動拖曳縮放，固定自動依可視範圍內的K棒縮放，
       // 不然手指划到價格軸容易不小心拖動、要再手動拉回正確比例才看得到完整K棒。
