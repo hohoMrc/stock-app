@@ -398,6 +398,16 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
       <div className={`chart-section intraday-section tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
         <div className="chart-header">
           <h3>當日走勢</h3>
+          {intradayGates && (
+            <span
+              className="gates-help"
+              tabIndex={0}
+              title={`三關價（以前一交易日高 ${info.prev_high}／低 ${info.prev_low} 計算）：\n上關＝昨高＋（昨高−昨低）×0.382\n中關＝（昨高＋昨低）÷2\n下關＝昨低−（昨高−昨低）×0.382\n常用來當盤中壓力／支撐參考，非買賣訊號`}
+              aria-label="三關價計算方式說明"
+            >
+              ⓘ 三關
+            </span>
+          )}
           <div className="intraday-header-stats">
             {info.volume_zhang != null && (
               <span className="intraday-avg" title="盤中為目前累計量，跟前 5 日完整一天的均量比">

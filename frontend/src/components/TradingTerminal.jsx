@@ -522,6 +522,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
               else if (activeTab !== "watch") loadList(activeTab);
             }}
             title="重新整理"
+            aria-label="重新整理清單"
           >
             ↻
           </button>
@@ -568,6 +569,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
                         className={`tl-star ${watchlist.includes(s.ticker) ? "tl-star--on" : ""}`}
                         onClick={(e) => { e.stopPropagation(); onToggleWatch(s.ticker); }}
                         title={watchlist.includes(s.ticker) ? "移除自選" : "加入自選"}
+                        role="button"
+                        aria-label={watchlist.includes(s.ticker) ? `將 ${s.ticker} 移除自選` : `將 ${s.ticker} 加入自選`}
                       >
                         {watchlist.includes(s.ticker) ? "★" : "☆"}
                       </span>

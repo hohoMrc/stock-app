@@ -74,7 +74,7 @@ export default function PaperOrderModal({
             <span className="ticker-badge">{ticker}</span>
             <span className="pom-name">{name}</span>
           </div>
-          <button className="pom-close" onClick={onClose}>✕</button>
+          <button className="pom-close" onClick={onClose} title="關閉" aria-label="關閉下單視窗">✕</button>
         </div>
 
         <div className="paper-side-tabs">

@@ -70,7 +70,7 @@ export default function NewsPage({ onSelectStock }) {
         <h2>台股新聞</h2>
         <div className="news-header-right">
           {updatedAt && <span className="news-updated">更新 {updatedAt}</span>}
-          <button className="tl-refresh" onClick={load} title="重新整理">↻</button>
+          <button className="tl-refresh" onClick={load} title="重新整理" aria-label="重新整理新聞">↻</button>
         </div>
       </div>
 

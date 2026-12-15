@@ -205,6 +205,7 @@ export default function StockSearch({ onSelect, onFail }) {
                   type="button"
                   className="sug-history-remove"
                   title="從紀錄移除"
+                  aria-label={`從搜尋紀錄移除 ${h.ticker}`}
                   onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); removeHistory(h.ticker); }}
                 >
                   ×

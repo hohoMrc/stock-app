@@ -3085,3 +3085,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 /* M10：月營收低基期註記、載入更多 */
 .rev-lowbase { margin-left: 4px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 500; color: var(--text-muted); border: 1px solid var(--border); vertical-align: middle; }
 .rev-more { display: block; margin: 12px auto 0; }
+
+/* L3：三關價說明 */
+.gates-help { font-size: 11px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 10px; padding: 0 6px; cursor: help; margin-left: 6px; }
+.gates-help:hover, .gates-help:focus { color: var(--text-primary); }

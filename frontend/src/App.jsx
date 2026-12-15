@@ -779,7 +779,7 @@ export default function App() {
                 onClick={quickViewPrev}
                 disabled={quickViewIndex <= 0}
               >‹ 上一檔</button>
-              <button className="quickview-close" onClick={closeQuickView} title="關閉">✕</button>
+              <button className="quickview-close" onClick={closeQuickView} title="關閉" aria-label="關閉快速查看">✕</button>
               <button
                 className="quickview-nav-btn"
                 onClick={quickViewNext}
