@@ -41,3 +41,25 @@
 .market-overview-page .market-link-row:hover { background: var(--gold-soft); border-radius: 6px; }
 .market-overview-page .news-ai-summary { background: var(--surface2); border-color: var(--border); border-radius: var(--radius-sm); }
 .market-overview-page .calendar-tag { border-radius: 999px; background: var(--surface2); border-color: var(--border); }
+
+/* ── 看盤（TradingTerminal）：密集型版面，維持分欄結構，只換色票、字型與數字等寬 ── */
+.terminal-wrap .terminal-left,
+.terminal-wrap .terminal-stock-header { background: var(--surface); }
+.terminal-wrap .tl-price,
+.terminal-wrap .tl-num,
+.terminal-wrap .tl-col-code,
+.terminal-wrap .ob-price,
+.terminal-wrap .ob-qty,
+.terminal-wrap .tsh-price,
+.terminal-wrap .tsh-change,
+.terminal-wrap .tsh-pct,
+.terminal-wrap .tradelist-row { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.terminal-wrap .tsh-ticker { color: var(--text); font-weight: 900; }
+.terminal-wrap .tsh-price { font-weight: 900; }
+/* 漲停／跌停底色跟全站漲跌色同一份 */
+.terminal-wrap .tl-price.limit-up   { background: var(--up); }
+.terminal-wrap .tl-price.limit-down { background: var(--down); }
+.terminal-wrap .tl-star:hover,
+.terminal-wrap .tl-star--on { color: var(--gold); }
+.terminal-wrap .tcc-select { border-radius: var(--radius-sm); }
+.terminal-wrap .terminal-list-tabs button { font-weight: 700; }
