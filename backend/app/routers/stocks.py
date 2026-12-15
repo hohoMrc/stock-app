@@ -199,6 +199,17 @@ async def get_stock(ticker: str):
     return info
 
 
+@router.get("/{ticker}/score")
+async def get_score(ticker: str):
+    """D5：個股綜合評分（規則式，非 AI）。獨立端點：評分失敗不影響即時報價；
+    結果以「最近已收盤交易日」為基準、一天算一次並快取。Fugle 為同步呼叫，丟到 threadpool 不阻塞 event loop。"""
+    from app.services.stock_score import get_stock_score
+    result = await run_in_threadpool(get_stock_score, ticker)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"{ticker} 沒有足夠的日 K 資料可以評分")
+    return result
+
+
 @router.get("/{ticker}/live-quote")
 async def get_live_quote(ticker: str):
     """輕量版即時報價（不像 /api/stocks/{ticker} 快取5分鐘），
