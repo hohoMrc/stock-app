@@ -3191,6 +3191,14 @@ def get_institutional_summary() -> dict:
         result[f"{who}_net_yi"]      = yi(tw + tp) if tw is not None and tp is not None else None
         result[f"{who}_net_yi_twse"] = yi(tw) if tw is not None else None
         result[f"{who}_net_yi_tpex"] = yi(tp) if tp is not None else None
+    # 證交所／櫃買盤後公布後還可能更正；DB 只在 daily_update 存一次會留著舊數字（12/15 投信 -213.99 vs 官方 -198.70）。
+    # 兩邊都拿到就覆寫當天那筆，讓「法人歷史」與大盤即時統計一致
+    if markets["twse"] and markets["tpex"]:
+        try:
+            from app.db import save_market_institutional
+            save_market_institutional(result["date"], markets["twse"], markets["tpex"])
+        except Exception as e:
+            print(f"[三大法人金額] 寫回 DB 失敗: {e}")
     _cache_set(_ranking_cache, "institutional_summary", result)
     return result
 
