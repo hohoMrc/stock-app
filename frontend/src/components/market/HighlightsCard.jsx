@@ -17,13 +17,16 @@ export default function HighlightsCard({ onSelect, onOpenScorecard }) {
 
   const items = data?.items || [];
   const strategies = data?.strategies || [];
-  const scanDate = items[0]?.scan_date || strategies.map((s) => s.scan_date).filter(Boolean).sort().pop();
+  // T4：base_date＝這次掃描依據的收盤日；items 的 scan_date 是訊號命中日，策略當天沒命中時會比較早
+  const baseDate = data?.base_date;
+  const hitDate = items[0]?.scan_date;
+  const isToday = !!(baseDate && hitDate === baseDate);
 
   return (
     <section className="mo-card">
       <header className="mo-card-head">
-        <h3 className="mo-card-title">今日掃描亮點</h3>
-        {scanDate && <span className="mo-stamp">掃描基準：{scanDate} 收盤</span>}
+        <h3 className="mo-card-title">掃描亮點</h3>
+        {baseDate && <span className="mo-stamp">掃描基準：{baseDate} 收盤</span>}
       </header>
       {error ? (
         <p className="mo-empty">亮點暫時無法載入。<button type="button" className="mo-retry" onClick={load}>重試</button></p>
@@ -31,9 +34,14 @@ export default function HighlightsCard({ onSelect, onOpenScorecard }) {
         <div className="mo-skeleton mo-chart-skel short" />
       ) : (
         <>
-          {!items.length ? (
-            <p className="mo-empty">今日無符合有效策略的訊號</p>
-          ) : items.map((it) => (
+          {data.stale && (
+            <p className="mo-warn">每日掃描落後：應有 {data.expected_date} 收盤資料，目前只到 {baseDate}。</p>
+          )}
+          {!isToday && (
+            <p className="mo-empty">{baseDate ? `${baseDate.slice(5).replace("-", "/")} 收盤` : "最新一次"}掃描無符合有效策略的訊號</p>
+          )}
+          {items.length > 0 && !isToday && <p className="mo-stamp mo-hl-sub">最近一次訊號：{hitDate}</p>}
+          {items.map((it) => (
             <button type="button" key={`${it.scan_type}-${it.ticker}`} className="mo-hl-row" onClick={() => onSelect(it.ticker)}>
               <span className="mo-hl-name"><b className="num">{it.ticker}</b> {it.name}</span>
               <span className={`num ${dirClass(it.change_pct)}`}>{fmtSigned(it.change_pct, { digits: 2, suffix: "%" })}</span>

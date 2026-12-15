@@ -495,5 +495,15 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"[futures] shutdown_sdk 失敗: {e}")
 
+    # T4：日 K 沒更新到今天（Fugle 異常等），掃描其實是用舊資料跑的；標成子步驟失敗（監控頁顯示 warning）並發 TG
+    try:
+        from app.db import get_latest_candle_date
+        latest = get_latest_candle_date()
+        if latest != date.today().isoformat():
+            STEP_ERRORS.append("日K未更新到今日")
+            _tg_notify(f"⚠️ [股票更新] 日 K 最新只到 {latest}，今日掃描依據的不是今天收盤")
+    except Exception as e:
+        print(f"[日K檢查] 失敗: {e}")
+
     # 給 ops/job_runner.py 解析的結果行：rows＝成功更新的股票數；個股失敗或子步驟失敗會被標成 warning
     print(f"JOB_RESULT rows={ok} failed={fail} steps_failed={','.join(STEP_ERRORS) or '-'}")

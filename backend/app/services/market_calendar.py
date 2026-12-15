@@ -98,6 +98,14 @@ def last_trading_day(d: date) -> date | None:
     return None
 
 
+def expected_close_day(ready_minutes: int, now: datetime | None = None) -> date | None:
+    """盤後資料「應該已有」的最新交易日：今天是交易日且已過 ready_minutes（台北時間、當日分鐘數）就是今天，
+    否則是前一個交易日。休市表沒有該年度時回 None（呼叫端不要據此判斷落後）。"""
+    now = now or datetime.now(TZ)
+    ref = now.date() if now.hour * 60 + now.minute >= ready_minutes else now.date() - timedelta(days=1)
+    return last_trading_day(ref)
+
+
 def trading_day_info(now: datetime | None = None) -> dict:
     today = (now or datetime.now(TZ)).date()
     ltd = last_trading_day(today)

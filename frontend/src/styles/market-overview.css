@@ -173,3 +173,7 @@
   .mo-minibars { width: 54px; }
   .mo-fut-grid b { font-size: 14px; }
 }
+
+/* T4 亮點卡：落後警示、最近訊號小標 */
+.mo-warn { background: var(--warn-bg); color: var(--gold); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 12px; margin: 0 0 8px; }
+.mo-hl-sub { display: block; margin: 4px 0 2px; }

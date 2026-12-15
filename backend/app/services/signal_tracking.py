@@ -561,6 +561,15 @@ def get_market_highlights(limit: int = 5) -> dict:
     # 有效排在普通前面；同判定依訊號日新到舊
     items.sort(key=lambda x: (x["verdict"] != "有效", x["scan_date"] or ""), reverse=False)
     items.sort(key=lambda x: x["scan_date"] or "", reverse=True)
-    result = {"strategies": strategies, "items": items[:limit]}
+    # T4：base_date＝這次掃描依據的收盤日（DB 最新日 K），和「最近一次有命中的訊號日」分開；
+    # 策略當天沒命中時 items 會是更早的訊號，前端要標成「最近訊號」而不是「今日」。
+    # 每日更新 15:30 開始、約 1 小時跑完，17:00 後還沒有今天的日 K 就算落後
+    from app.db import get_latest_candle_date
+    from app.services.market_calendar import expected_close_day
+    base_date = get_latest_candle_date()
+    expected = expected_close_day(17 * 60)
+    stale = bool(expected and base_date and base_date < expected.isoformat())
+    result = {"strategies": strategies, "items": items[:limit], "base_date": base_date,
+              "expected_date": expected.isoformat() if expected else None, "stale": stale}
     _highlights_cache["v"] = (time.monotonic(), result)
     return result

@@ -64,6 +64,8 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
   // 策略成績單判定 {scan_type: {verdict, excess_20d}}；null = 還在載入
   const [verdicts, setVerdicts] = useState(null);
   const [autoDefaultDone, setAutoDefaultDone] = useState(false);
+  // T4：DB 日 K 掃描（週漲幅、鳥嘴）回傳的掃描基準日（DB 最新收盤日），顯示在結果標題
+  const [scanDate, setScanDate] = useState(null);
 
   useEffect(() => {
     getSignalOverview(180)
@@ -80,12 +82,14 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
 
   const handleWeeklySurge = async () => {
     setResultMode("weekly_surge");
+    setScanDate(null);
     setLoading(true);
     setError(null);
     setResults([]);
     try {
       const res = await scanWeeklySurge({ min_weekly_change: 20, min_volume: 1000, min_capital: 2 });
       setResults(res.data.stocks);
+      setScanDate(res.data.scan_date || null);
       setSearched(true);
     } catch (e) {
       console.error(e);
@@ -156,12 +160,14 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
     // 鳥嘴與分歧：直接掃全市場 DB，不透過 screenStocks
     if (pattern === "bird_beak" && !newFilters.custom_tickers) {
       setResultMode("bird_beak");
+      setScanDate(null);
       setLoading(true);
       setError(null);
       setResults([]);
       try {
         const res = await scanMaSqueeze(200);
         setResults(res.data.stocks);
+        setScanDate(res.data.scan_date || null);
         setSearched(true);
       } catch (e) {
         setError(e?.response?.data?.detail || e.message || "掃描失敗");
@@ -552,7 +558,11 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
               </p>
             );
           })()}
-          <h3>篩選結果（{results.length} 筆）</h3>
+          <h3>篩選結果（{results.length} 筆）
+            {scanDate && (resultMode === "weekly_surge" || resultMode === "bird_beak") && (
+              <span className="ds-pill" style={{ marginLeft: 8 }}>掃描基準：{scanDate} 收盤</span>
+            )}
+          </h3>
           {results.length === 0 ? (
             <p className="no-data">沒有符合條件的股票</p>
           ) : (
