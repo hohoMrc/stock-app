@@ -1,0 +1,114 @@
+/* D1 設計 token：映射到既有主題變數，不整包覆蓋。
+ * - 目前全站只有深色；淺色值先定義在 [data-theme="light"]，D6 推廣全站時再決定啟用方式（prefers-color-scheme）。
+ * - 漲跌色沿用 App.css 的 --up／--down（全站唯一一份，買賣力道條也用同一組），這裡不重複定義。
+ * - --gold 是評分相關元素的強調色（評分環、進度條、個股頁選中態）；全站主色 --accent 仍是青色，D6 再決定是否替換。
+ */
+:root {
+  --surface:  var(--bg-card);
+  --surface2: var(--bg-elevated);
+  --text:     var(--text-primary);
+  --dim:      var(--text-secondary);
+  --gold:      #f5b544;
+  --gold-soft: rgba(245, 181, 68, 0.14);
+  --gold-ink:  #1a1206;          /* 琥珀底上的文字 */
+  --warn-bg:   rgba(245, 181, 68, 0.10);
+
+  /* 均線色：K 線圖（canvas）用 getComputedStyle 讀這三個，跟 CSS 只維護一份 */
+  --ma5:  #f0a43a;
+  --ma20: #5b8def;
+  --ma60: #a07ad6;
+
+  --radius:    14px;
+  --radius-sm: 10px;
+  --touch-min: 2.25rem;
+
+  --font-ui:  "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* 淺色（尚未啟用，D6 用） */
+:root[data-theme="light"] {
+  --surface:  #ffffff;
+  --surface2: #f3f6f9;
+  --text:     #10161d;
+  --dim:      #5c6b7a;
+  --gold:     #b7791f;
+  --gold-soft: rgba(183, 121, 31, 0.12);
+  --gold-ink: #ffffff;
+  --warn-bg:  rgba(183, 121, 31, 0.10);
+  --ma5:  #d98a1f;
+  --ma20: #2f6fb4;
+  --ma60: #8a5fc0;
+}
+
+/* ── 元件語彙（個股頁先套，class 前綴 ds-）── */
+
+/* 等寬數字：跳動時不位移 */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.ds-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+/* 卡內小數據格 */
+.ds-stat {
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ds-stat-label { font-size: 11px; color: var(--dim); }
+.ds-stat-value { font-weight: 700; font-size: 15px; color: var(--text); }
+
+.ds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--surface2);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+/* 選中態：琥珀邊框；未選中：surface2 底 dim 字 */
+.ds-choice {
+  min-height: var(--touch-min);
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--surface2);
+  color: var(--dim);
+  cursor: pointer;
+}
+.ds-choice.is-active { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+
+/* 進度條：8px 高、琥珀填充、surface2 軌道 */
+.ds-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface2);
+  overflow: hidden;
+}
+.ds-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.3s;
+}
+
+.ds-title { font-weight: 900; color: var(--text); }

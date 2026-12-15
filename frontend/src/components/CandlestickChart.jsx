@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createChart, CandlestickSeries, LineSeries, HistogramSeries } from "lightweight-charts";
 
+// D1：MA5／20／60 顏色讀 CSS token（tokens.css 的 --ma5/--ma20/--ma60），canvas 不能直接用 var()，
+// 模組載入時讀一次即可（主題不會在執行中切換）。其餘均線改色避開跟新的 MA 色撞色。
+const cssVar = (name, fallback) => {
+  if (typeof document === "undefined") return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+};
+
 const MA_CONFIG = [
-  { key: "ma5",   period: 5,  label: "MA5",   color: "#f59e0b" },
+  { key: "ma5",   period: 5,  label: "MA5",   color: cssVar("--ma5", "#f0a43a") },
   { key: "ma10",  period: 10, label: "MA10",  color: "#38bdf8" },
-  { key: "ma20",  period: 20, label: "MA20",  color: "#facc15" },
-  { key: "ma30",  period: 30, label: "MA30",  color: "#a78bfa" },
-  { key: "ma60",  period: 60, label: "MA60",  color: "#34d399" },
-  { key: "ema10", period: 10, label: "EMA10", color: "#fb923c", ema: true },
+  { key: "ma20",  period: 20, label: "MA20",  color: cssVar("--ma20", "#5b8def") },
+  { key: "ma30",  period: 30, label: "MA30",  color: "#94a3b8" },
+  { key: "ma60",  period: 60, label: "MA60",  color: cssVar("--ma60", "#a07ad6") },
+  { key: "ema10", period: 10, label: "EMA10", color: "#fde047", ema: true },
   { key: "ema60", period: 60, label: "EMA60", color: "#ef4444", ema: true },
   // 只在週K顯示（搭配 MA10 看週線 10/18/54 排列）
   { key: "ma18",  period: 18, label: "MA18",  color: "#f472b6", only: "1wk" },
