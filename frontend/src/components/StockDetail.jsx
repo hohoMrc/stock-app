@@ -7,6 +7,7 @@ import { getStock, getStockLiveQuote, getHistory, analyzeStock, getInstitutional
 import { OrderBook, TradeList } from "./TradingTerminal";
 import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
+import { dirClass } from "../priceDir";
 
 const INTERVAL_CONFIG = {
   "15m": { fetchPeriod: "1mo", defaultPeriod: "5d",  periods: ["5d","1mo"] },
@@ -296,9 +297,9 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
         <div>
           <div className="stock-name-row">
             <h2>{info.name}</h2>
-            <span className="price">{info.price} 元</span>
+            <span className={`price ${dirClass(info.change)}`}>{info.price} 元</span>
             {info.change != null && info.change_pct != null && (
-              <span className={`price-change ${info.change > 0 ? "up" : info.change < 0 ? "down" : ""}`}>
+              <span className={`price-change ${dirClass(info.change)}`}>
                 {info.change > 0 ? "▲" : info.change < 0 ? "▼" : ""}
                 {Math.abs(info.change)}（{info.change_pct > 0 ? "+" : ""}{info.change_pct}%）
               </span>
@@ -363,9 +364,9 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
       </div>
 
       <div className="mobile-stat-row">
-        <div><span>開盤</span><b>{info.open ?? "—"}</b></div>
-        <div><span>最高</span><b className="up">{info.high ?? "—"}</b></div>
-        <div><span>最低</span><b className="down">{info.low ?? "—"}</b></div>
+        <div><span>開盤</span><b className={info.open != null && intradayPrevClose != null ? dirClass(info.open - intradayPrevClose) : ""}>{info.open ?? "—"}</b></div>
+        <div><span>最高</span><b className={info.high != null && intradayPrevClose != null ? dirClass(info.high - intradayPrevClose) : ""}>{info.high ?? "—"}</b></div>
+        <div><span>最低</span><b className={info.low != null && intradayPrevClose != null ? dirClass(info.low - intradayPrevClose) : ""}>{info.low ?? "—"}</b></div>
         <div><span>振幅</span><b>{todayAmplitudePct != null ? `${todayAmplitudePct}%` : "—"}</b></div>
         <div><span>成交量(張)</span><b>{info.volume_zhang != null ? info.volume_zhang.toLocaleString() : "—"}</b></div>
       </div>

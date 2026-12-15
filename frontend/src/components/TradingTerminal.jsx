@@ -4,6 +4,7 @@ import CandlestickChart from "./CandlestickChart";
 import { getTradeValueRanking, getTurnoverRanking, getHistory, getOrderbook, getTrades, getPaperPositions, getWatchlistQuotes, getIntradayChart, getStockLiveQuote, getIntradayCandles } from "../api";
 import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
+import { dirClass } from "../priceDir";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -544,14 +545,13 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
             <tbody>
               {stocks.map((s) => {
                 const up      = s.change > 0;
-                const down    = s.change < 0;
                 const sign    = up ? "+" : "";
                 const limitUp = s.is_limit_up;
                 const limitDown = s.is_limit_down;
                 const vol     = s.trade_volume_zhang;
                 const isBuy   = s.last_trade_dir === "buy";
                 const isSell  = s.last_trade_dir === "sell";
-                const dir     = up ? "up" : down ? "down" : "";
+                const dir     = dirClass(s.change);
                 return (
                   <tr
                     key={s.ticker}

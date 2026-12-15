@@ -324,15 +324,15 @@
   color: #c7d2fe;
 }
 
-.price-block .price,
 .stock-name-row .price {
   font-size: 30px;
   font-weight: 800;
-  color: var(--up);
+  color: var(--text-primary);   /* 平盤中性色；漲跌色由 .up/.down 決定，不可寫死紅色 */
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 20px var(--red-glow);
   white-space: nowrap;
 }
+.stock-name-row .price.up   { color: var(--up);   text-shadow: 0 0 20px var(--red-glow); }
+.stock-name-row .price.down { color: var(--down); text-shadow: 0 0 20px var(--green-glow); }
 
 .price-change {
   font-size: 16px;
