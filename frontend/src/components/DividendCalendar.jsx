@@ -3,9 +3,10 @@ import { getUpcomingDividends } from "../api";
 
 const TYPE_LABEL = { "息": "除息", "權": "除權", "權息": "除權息" };
 
+// 除權息日期補年份（跨年時「1/5」看不出是哪一年）
 function formatDate(d) {
-  const [, m, day] = d.split("-");
-  return `${parseInt(m)}/${parseInt(day)}`;
+  const [y, m, day] = d.split("-");
+  return `${y}/${parseInt(m)}/${parseInt(day)}`;
 }
 
 export default function DividendCalendar({ onSelect }) {
@@ -40,7 +41,7 @@ export default function DividendCalendar({ onSelect }) {
         </div>
       </div>
 
-      <p className="ranking-hint">近 60 天全市場即將除權息股票，依日期由近到遠排序。快取 5 分鐘。</p>
+      <p className="ranking-hint">近 60 天全市場即將除權息股票，依日期由近到遠排序。來源：富邦 Fugle 股利資料，快取 5 分鐘。</p>
 
       {error && <p className="error">❌ {error}</p>}
       {!loading && !error && rows.length === 0 && (

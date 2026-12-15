@@ -797,7 +797,7 @@ def get_latest_fundamentals(ticker: str) -> dict | None:
     """取單一股票最新一筆基本面資料，供個股頁用。"""
     with _conn() as conn:
         row = conn.execute(
-            "SELECT pe_ratio, dividend_yield, pb_ratio FROM fundamentals "
+            "SELECT date, pe_ratio, dividend_yield, pb_ratio FROM fundamentals "
             "WHERE ticker=? ORDER BY date DESC LIMIT 1",
             (ticker,)
         ).fetchone()
@@ -826,7 +826,7 @@ def get_latest_margin_trading(ticker: str) -> dict | None:
     """取單一股票最新一筆融資融券資料，供個股頁用。"""
     with _conn() as conn:
         row = conn.execute(
-            "SELECT margin_balance, margin_quota, short_balance, short_quota FROM margin_trading "
+            "SELECT date, margin_balance, margin_quota, short_balance, short_quota FROM margin_trading "
             "WHERE ticker=? ORDER BY date DESC LIMIT 1",
             (ticker,)
         ).fetchone()

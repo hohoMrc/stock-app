@@ -637,7 +637,7 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
 });
 
 function InstitutionalChart({ data }) {
-  if (!data.length) return <div className="futures-inst-empty">暫無法人資料</div>;
+  if (!data.length) return <div className="futures-inst-empty">三大法人未沖銷部位尚無資料（期交所盤後約 15:00 公布）</div>;
 
   const latest = data[data.length - 1];
   const roles  = ["foreign", "trust", "dealer"];
@@ -648,7 +648,7 @@ function InstitutionalChart({ data }) {
 
       {/* 今日數字 */}
       <div className="inst-today">
-        <span className="inst-date">{latest.date}</span>
+        <span className="inst-date">資料日期 {latest.date} · 來源 期交所（盤後公布）</span>
         {roles.map(r => {
           const val = latest[r] ?? 0;
           return (

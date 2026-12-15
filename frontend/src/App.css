@@ -3033,3 +3033,9 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .terminal-divider { display: none !important; }
   .terminal-right { width: 100% !important; min-width: 0 !important; height: 560px; }
 }
+
+/* M2：資料日期／更新時間／來源小字（全站統一） */
+.data-stamp { display: inline-block; font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+.data-stamp-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin: 4px 0 6px; }
+.market-panel > .data-stamp { display: block; text-align: right; margin: -6px 0 6px; }
+.institutional-section > .data-stamp { display: block; text-align: right; margin: -6px 0 8px; }

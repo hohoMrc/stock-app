@@ -3,6 +3,7 @@ import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, Tooltip, Responsive
 import CandlestickChart from "./CandlestickChart";
 import AlertModal from "./AlertModal";
 import FullscreenIcon from "./FullscreenIcon";
+import DataStamp from "./DataStamp";
 import { getStock, getStockLiveQuote, getHistory, analyzeStock, getInstitutionalTrades, getIntradayChart, getIntradayCandles, getTickerRevenue, getOrderbook, getTrades } from "../api";
 import { OrderBook, TradeList } from "./TradingTerminal";
 import { isTradingHours } from "../marketHours";
@@ -582,6 +583,10 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
         </div>
       </div>
 
+      <div className={`data-stamp-row tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+        {/* 本益比／淨值比／殖利率、融資融券都是證交所／櫃買中心盤後公布，標出是哪一天的資料 */}
+        <DataStamp note={`本益比・淨值比：${info.fundamentals_date ? `資料日期 ${info.fundamentals_date}` : "尚無資料"} · 融資融券：${info.margin_date ? `資料日期 ${info.margin_date}` : "尚無資料"} · 來源 證交所／櫃買中心（盤後公布）`} />
+      </div>
       <div className={`info-grid tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
         <InfoItem label="52週高" value={info.week_52_high ?? "—"} />
         <InfoItem label="52週低" value={info.week_52_low ?? "—"} />
@@ -611,6 +616,7 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
       {!instLoading && instTrades.length > 0 && (
         <div className={`institutional-section tab-inst ${mobileTab === "inst" ? "mobile-active" : ""}`}>
           <h3>三大法人買賣超（近{instTrades.length}個交易日，張）</h3>
+          <DataStamp date={instTrades[instTrades.length - 1]?.date} source="證交所／櫃買中心（盤後公布）" />
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={instTrades} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />

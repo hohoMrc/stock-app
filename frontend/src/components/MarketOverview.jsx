@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews, getTodayFocus, getTodayFocusSummary } from "../api";
 import { hasTodayCloseData, isTradingHours } from "../marketHours";
 import InstitutionalHistory from "./InstitutionalHistory";
+import DataStamp from "./DataStamp";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -52,7 +53,18 @@ function TaiexCard({ taiex }) {
 function BreadthAndInstitutional({ breadth, institutional }) {
   const b = breadth || {};
   const i = institutional || {};
+  // 三大法人金額是證交所／櫃買中心盤後公布（約 15:00），盤中整排是空的要寫明原因，不能只顯示「—」
+  const instPublished = ["foreign", "trust", "dealer"].some((k) => i[`${k}_net_yi`] != null);
   return (
+    <>
+    <div className="data-stamp-row">
+      <DataStamp note={`漲跌家數：${isTradingHours() ? "盤中每分鐘更新" : "最後一筆報價快照"} · 來源 富邦 Fugle`} />
+      <DataStamp
+        date={instPublished ? i.date : null}
+        source={instPublished ? "證交所／櫃買中心" : null}
+        note={instPublished ? null : `三大法人：盤後公布（約 15:00），${i.date ? i.date.slice(5).replace("-", "/") + " " : "今日"}尚未公布`}
+      />
+    </div>
     <div className="info-grid">
       <div className="info-item">
         <span className="info-label">漲跌家數</span>
@@ -85,6 +97,7 @@ function BreadthAndInstitutional({ breadth, institutional }) {
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -112,6 +125,11 @@ function FuturesCard({ futures, onNavigate }) {
   return (
     <div className="stock-card market-panel" onClick={() => onNavigate("futures")} style={{ cursor: "pointer" }}>
       <h3 className="paper-section-title">📈 台指期／法人期貨部位</h3>
+      <DataStamp
+        date={pos?.date}
+        source="期交所"
+        note={pos ? null : "法人期貨部位：期交所盤後公布（約 15:00）"}
+      />
       {q?.price != null ? (
         <div className="market-link-row">
           <span>{q.symbol}</span>
@@ -129,7 +147,7 @@ function FuturesCard({ futures, onNavigate }) {
           <div className="market-link-row"><span>自營商淨部位(口)</span><span className={pos.dealer > 0 ? "up" : pos.dealer < 0 ? "down" : ""}>{fmtSigned(pos.dealer)}</span></div>
         </>
       ) : (
-        <p className="no-data">法人期貨部位暫無資料</p>
+        <p className="no-data">法人期貨部位尚無資料（盤後公布）</p>
       )}
     </div>
   );

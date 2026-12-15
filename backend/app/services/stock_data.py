@@ -822,6 +822,9 @@ def get_stock_info(ticker: str) -> dict:
         "next_ex_dividend_cash": next_ex_dividend_cash,
         "pe_ratio":       pe_ratio,
         "pb_ratio":       pb_ratio,
+        # 資料日期（M2）：本益比/淨值比/殖利率與融資融券都是盤後公布，前端要標示是哪一天的
+        "fundamentals_date": fund.get("date"),
+        "margin_date":       margin.get("date"),
         "margin_balance": margin.get("margin_balance"),
         "margin_quota":   margin.get("margin_quota"),
         "short_balance":  margin.get("short_balance"),
