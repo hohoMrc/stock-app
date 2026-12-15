@@ -18,7 +18,8 @@ function saveHistory(list) {
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* 無痕模式等情況寫不進去就算了 */ }
 }
 
-export default function StockSearch({ onSelect }) {
+// onFail：查詢失敗時通知外層清掉上一檔的結果，避免舊資料看起來像這次查詢的結果
+export default function StockSearch({ onSelect, onFail }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -115,6 +116,7 @@ export default function StockSearch({ onSelect }) {
   };
 
   const handleSelect = (ticker, name) => {
+    setError("");   // 新查詢成功選到股票，舊的錯誤橫幅不能殘留
     addHistory(ticker, name);
     setInput(ticker);
     setSuggestions([]);
@@ -146,7 +148,8 @@ export default function StockSearch({ onSelect }) {
       addHistory(res.data.ticker, res.data.name);
       onSelect(res.data.ticker);
     } catch (e) {
-      setError(e.response?.data?.detail || "查詢失敗，請確認股票代號");
+      setError(e.response?.status === 404 ? (e.response.data?.detail || `找不到股票 ${ticker}`) : "查詢失敗，請稍後再試");
+      onFail?.();
     } finally {
       setLoading(false);
     }

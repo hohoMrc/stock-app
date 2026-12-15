@@ -151,7 +151,14 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
       try {
         let currentInfo = info;
         if (tickerChanged) {
-          const infoRes = await getStock(ticker);
+          let infoRes;
+          try {
+            infoRes = await getStock(ticker);
+          } catch (_) {
+            // 新股票查不到：清掉上一檔的報價／K 線，不能讓舊資料看起來像這一檔的
+            if (alive) { setInfo(null); setHistory([]); }
+            return;
+          }
           if (!alive) return;
           currentInfo = infoRes.data;
           setInfo(currentInfo);

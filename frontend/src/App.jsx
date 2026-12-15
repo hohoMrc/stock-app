@@ -609,7 +609,7 @@ export default function App() {
         )}
         {activePage === "search" && (
           <>
-            <StockSearch onSelect={(t) => setSearchPageTicker(t)} />
+            <StockSearch onSelect={(t) => setSearchPageTicker(t)} onFail={() => setSearchPageTicker(null)} />
             {searchPageTicker && (
               <StockDetail
                 ticker={searchPageTicker}
