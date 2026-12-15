@@ -87,8 +87,9 @@ async def market_today_focus(limit: int = Query(default=10, le=50), force: bool 
 
 @router.get("/news/today-summary")
 async def market_today_focus_summary(force: bool = Query(default=False)):
-    summary = await run_in_threadpool(get_today_focus_summary, force)
-    return {"summary": summary}
+    result = await run_in_threadpool(get_today_focus_summary, force)
+    return {"summary": result["text"] if result else None,
+            "generated_at": result["generated_at"] if result else None}
 
 
 @router.get("/breadth")

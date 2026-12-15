@@ -136,17 +136,23 @@ def get_today_focus(limit: int = 10, force: bool = False) -> list:
     return [{k: v for k, v in it.items() if k != "_dt"} for it in todays[:limit]]
 
 
-def get_today_focus_summary(force: bool = False) -> str | None:
+def get_today_focus_summary(force: bool = False) -> dict | None:
     """用 Groq（跟每天早上 TG 熱門新聞同一套 summarize_news()）把今天的新聞
     標題整理成幾點重點，顯示在「今日焦點」最上面。跟新聞清單用同一個10分鐘
     快取週期；AI 摘要本身另外多留一層快取，避免 Groq 掛掉/無額度時每次都要
     重打一次才知道失敗（直接沿用上一次成功的摘要，過期也沒差，就是給個大概）。
+
+    S5：回傳 {"text", "generated_at"}；盤勢階段變了（例如 13:30 收盤）快取立即作廢，
+    盤後第一次請求就用收盤數字重產，不會沿用盤中那份。
     """
+    from app.services.news_summary import _market_phase
     cache_key = "today_summary"
+    now = datetime.now(TW_TZ)
+    phase = _market_phase(now)
     if not force:
         cached = _cache_get(cache_key, NEWS_TTL)
-        if cached is not None:
-            return cached
+        if cached is not None and cached.get("phase") == phase:
+            return {k: cached[k] for k in ("text", "generated_at")}
 
     items = get_today_focus(limit=30, force=force)
     if not items:
@@ -157,7 +163,8 @@ def get_today_focus_summary(force: bool = False) -> str | None:
     except Exception as e:
         print(f"[news] AI 摘要失敗: {e}")
         stale = _news_cache.get(cache_key)
-        return stale[1] if stale else None
+        return {k: stale[1][k] for k in ("text", "generated_at")} if stale else None
 
-    _cache_set(cache_key, summary)
-    return summary
+    entry = {"text": summary, "generated_at": now.strftime("%Y-%m-%d %H:%M"), "phase": phase}
+    _cache_set(cache_key, entry)
+    return {k: entry[k] for k in ("text", "generated_at")}

@@ -2505,6 +2505,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   margin-bottom: 10px;
 }
 .news-ai-summary-label { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+.news-ai-summary-time { font-weight: 400; color: var(--text-secondary); }
 .news-ai-summary-line { font-size: 13px; color: var(--text-primary); line-height: 1.6; }
 
 @media (max-width: 640px) {

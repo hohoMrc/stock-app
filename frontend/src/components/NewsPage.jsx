@@ -78,7 +78,12 @@ export default function NewsPage({ onSelectStock }) {
         <div className="analysis-section">
           <div className="analysis-header">
             <h3>今日新聞重點</h3>
-            <span className="news-updated">{summary.date}</span>
+            {/* S5：每日新聞重點是早上排程產生的，標出產生時間避免誤以為是盤後最新 */}
+            <span className="news-updated">
+              {summary.created_at
+                ? `產生於 ${new Date(summary.created_at * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}`
+                : summary.date}
+            </span>
           </div>
           <div className="analysis-content">
             {summary.summary.split("\n").map((line, i) => (

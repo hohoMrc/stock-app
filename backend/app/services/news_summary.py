@@ -65,6 +65,50 @@ def build_stock_watch(news_items: list[dict], limit: int = 15) -> list[dict]:
     return watch
 
 
+def _close_facts() -> dict | None:
+    """S5：盤後摘要用的收盤數據（加權指數、台積電），抓不到就回 None（照舊只靠新聞）。"""
+    try:
+        from app.services.stock_data import get_taiex_quote, get_stock_live_quote
+        ix = get_taiex_quote()
+        tsmc = get_stock_live_quote("2330")
+        if not ix.get("price") or not tsmc.get("price"):
+            return None
+        return {"taiex": float(ix["price"]), "taiex_change": ix.get("change"),
+                "tsmc": float(tsmc["price"]), "tsmc_change": tsmc.get("change")}
+    except Exception as e:
+        print(f"[news] 取收盤數據失敗: {e}")
+        return None
+
+
+# 「36,071 點」「36071.5點」：萬點以上才當成加權指數點位（漲跌點數都是三四位數，不會誤判）
+_INDEX_PTS = re.compile(r"(\d{2},?\d{3}(?:\.\d+)?)\s*點")
+# 「台積電…2000 元」：台積電後面 12 個字內出現的價格
+_TSMC_PRICE = re.compile(r"台積電[^\n。；]{0,12}?(\d{3,4}(?:\.\d+)?)\s*元")
+
+
+def _bad_number_lines(text: str, facts: dict) -> list[int]:
+    """回傳數字跟收盤數據對不上的行號：指數差超過 0.02%（約 7 點）、台積電差超過 0.5%。"""
+    bad = []
+    for i, line in enumerate(text.split("\n")):
+        for m in _INDEX_PTS.finditer(line):
+            v = float(m.group(1).replace(",", ""))
+            if v >= 10000 and abs(v - facts["taiex"]) / facts["taiex"] > 0.0002:
+                bad.append(i)
+                break
+        else:
+            for m in _TSMC_PRICE.finditer(line):
+                if abs(float(m.group(1)) - facts["tsmc"]) / facts["tsmc"] > 0.005:
+                    bad.append(i)
+                    break
+    return bad
+
+
+def _fmt_change(v) -> str:
+    if v is None:
+        return ""
+    return f"，{'上漲' if v > 0 else '下跌' if v < 0 else '平盤'} {abs(v):g}"
+
+
 def summarize_news(news_items: list[dict]) -> str:
     """用 Groq (gpt-oss) 整理今日財經新聞重點（純文字摘要）。
     個股清單改用 build_stock_watch() 直接從新聞自帶的關聯個股欄位產生，不用AI猜，
@@ -83,12 +127,23 @@ def summarize_news(news_items: list[dict]) -> str:
         lines.append(f"{i + 1}. {stamp}{n['title']}")
     titles = "\n".join(lines)
 
+    # S5：盤後把收盤數字當成權威資料給 AI，新聞標題裡的盤中點位不能寫成收盤
+    facts = _close_facts() if phase == "盤後" else None
+    facts_block = ""
+    if facts:
+        facts_block = f"""
+## 今日收盤數據（權威來源，優先於新聞標題）
+- 加權指數收 {facts['taiex']:g} 點{_fmt_change(facts['taiex_change'])} 點
+- 台積電收 {facts['tsmc']:g} 元{_fmt_change(facts['tsmc_change'])} 元
+提到加權指數點位或台積電股價時，一律使用上面的收盤數字；新聞標題中的盤中點位、盤中價格不要引用。
+"""
+
     prompt = f"""你是一位台股投資分析師，請根據以下台股新聞標題，整理重點，
 讓沒時間細讀每則新聞的人也能快速掌握狀況。
 
 ## 現在時間與盤勢狀態
 台北時間 {now:%Y/%m/%d %H:%M}（{phase}）。{_PHASE_RULES[phase]}
-
+{facts_block}
 ## 台股新聞標題（[ ] 內為發布時間）
 {titles}
 
@@ -122,6 +177,16 @@ def summarize_news(news_items: list[dict]) -> str:
         if _CLOSE_WORDS.search(text):
             print("[news] 盤中摘要仍含收盤用語，已自動替換")
             text = text.replace("收於", "目前在").replace("收盤", "盤中")
+    if facts and _bad_number_lines(text, facts):
+        # 數字跟收盤對不上：再要求一次；還是對不上就拿掉那幾行，不讓錯的數字上線
+        text = _ask(f"\n\n再次提醒：加權指數收盤是 {facts['taiex']:g} 點、台積電收盤是 {facts['tsmc']:g} 元，"
+                    "其他點位或價格一律不要寫。")
+        bad = set(_bad_number_lines(text, facts))
+        if bad:
+            print(f"[news] 盤後摘要仍有 {len(bad)} 行數字與收盤不符，已移除")
+            text = "\n".join(l for i, l in enumerate(text.split("\n")) if i not in bad)
+            if not text.strip():
+                text = "今日新聞重點整理暫時無法提供，請直接參考下方新聞列表。"
     return _fix_stale_today(text, today)
 
 

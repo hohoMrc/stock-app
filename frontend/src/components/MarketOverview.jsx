@@ -337,7 +337,7 @@ function NewsList({ title, icon, fetcher, emptyText, summaryFetcher }) {
   useEffect(() => {
     if (!summaryFetcher) return;
     summaryFetcher()
-      .then((res) => setSummary(res.data.summary))
+      .then((res) => setSummary(res.data.summary ? { text: res.data.summary, at: res.data.generated_at } : null))
       .catch(() => setSummary(null));
   }, [summaryFetcher]);
 
@@ -346,8 +346,11 @@ function NewsList({ title, icon, fetcher, emptyText, summaryFetcher }) {
       <h3 className="paper-section-title">{icon} {title}</h3>
       {summaryFetcher && summary && (
         <div className="news-ai-summary">
-          <div className="news-ai-summary-label">🤖 AI 摘要</div>
-          {summary.split("\n").filter(Boolean).map((line, i) => (
+          {/* S5：標示產生時間，讓人知道摘要是盤中還是盤後產的 */}
+          <div className="news-ai-summary-label">
+            🤖 AI 摘要{summary.at && <span className="news-ai-summary-time">・產生於 {summary.at.slice(5).replace("-", "/")}</span>}
+          </div>
+          {summary.text.split("\n").filter(Boolean).map((line, i) => (
             <div key={i} className="news-ai-summary-line">{line}</div>
           ))}
         </div>
