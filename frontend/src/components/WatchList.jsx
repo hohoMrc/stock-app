@@ -82,7 +82,7 @@ export default function WatchList({
     : stocks.filter((s) => (watchGroupByTicker[s.ticker] || 1) === activeGroup);
 
   return (
-    <div className="page">
+    <div className="page ds-page watchlist-page">
       <div className="watchlist-header-row">
         <h2>自選清單</h2>
         {live && <span className="live-dot" title="即時自動更新中">● 即時</span>}
