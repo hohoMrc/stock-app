@@ -3268,7 +3268,10 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .limit-up-chip { background: color-mix(in srgb, var(--up) 30%, transparent); border-radius: 4px; padding: 2px 6px; }
 .limit-down-chip { background: color-mix(in srgb, var(--down) 25%, transparent); border-radius: 4px; padding: 2px 6px; }
 @media (max-width: 640px) {
-  .rank-stock { flex-wrap: wrap; gap: 0 6px; max-width: 120px; white-space: normal; }
-  .rank-stock .rank-code { width: 100%; padding-left: calc(1.6em + 6px); }
+  /* 名次一欄、股名／代號上下兩行，不讓名次自己掉一行 */
+  .rank-stock { display: grid; grid-template-columns: 1.6em minmax(0, 6.5em); column-gap: 6px; align-items: baseline; white-space: normal; }
+  .rank-stock .rank-num { grid-row: 1 / span 2; align-self: center; }
+  .rank-stock .rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-stock .rank-code { grid-column: 2; }
   .ranking-pills { overflow-x: auto; flex-wrap: nowrap; }
 }
