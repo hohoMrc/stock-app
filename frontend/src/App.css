@@ -3124,3 +3124,78 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   box-shadow: 1px 0 0 var(--border);
 }
 .signal-overview-page .result-table thead th:first-child { z-index: 2; }
+
+/* ── U2 導覽：桌機主要頁＋更多（分組）＋全站搜尋；<1100px 底部導覽列＋更多面板 ── */
+.mobile-only { display: none; }
+.header { gap: 20px; }
+.header nav button { padding: 7px 12px; display: inline-flex; align-items: center; gap: 4px; }
+.header nav button.active { color: var(--accent); background: var(--accent-glow); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.header-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.header-user { display: flex; align-items: center; gap: 8px; }
+
+.nav-more-grouped { min-width: 200px; padding: 8px; gap: 6px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-group + .nav-group { border-top: 1px solid var(--border); padding-top: 6px; }
+.nav-group-title { font-size: 11px; color: var(--dim); padding: 4px 10px 2px; letter-spacing: .05em; }
+.nav-more-grouped button.active { color: var(--accent); background: var(--accent-glow); }
+
+.global-search { position: relative; }
+.global-search input {
+  width: 190px; height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px;
+}
+.global-search input:focus { outline: none; border-color: var(--accent); }
+.global-search-list {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 240px; z-index: 400;
+  list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0,0,0,.45);
+}
+.global-search-list li { display: flex; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text); }
+.global-search-list li .num { color: var(--accent); min-width: 3.5em; }
+.global-search-list li.is-cursor { background: var(--accent-glow); }
+.icon-btn {
+  min-width: 36px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-size: 16px; cursor: pointer;
+}
+
+.nav-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 250; }
+.nav-sheet {
+  position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 56px - 56px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border-top: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0;
+  padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.nav-sheet button {
+  min-height: 44px; text-align: left; padding: 0 14px; border-radius: var(--radius-sm); border: none;
+  background: transparent; color: var(--text); font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+}
+.nav-sheet button.active { background: var(--accent-glow); color: var(--accent); font-weight: 700; }
+.nav-sheet-user { font-size: 13px; color: var(--dim); padding: 4px 14px; }
+.nav-sheet-login { color: var(--accent) !important; }
+
+@media (max-width: 1100px) {
+  .mobile-only { display: inline-flex; align-items: center; justify-content: center; }
+  .header { gap: 12px; }
+  .mobile-search-row {
+    position: absolute; top: 100%; left: 0; right: 0; padding: 8px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--border); display: block;
+  }
+  .mobile-search-row .global-search input { width: 100%; height: 44px; font-size: 16px; }
+  /* 底部導覽列：手機與平板都用（原本只在 ≤640 顯示，641–1100 靠漢堡選單） */
+  .bottom-nav {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+    height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface); border-top: 1px solid var(--border); z-index: 260;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+  }
+  .bottom-nav button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: transparent; border: none; color: var(--dim); cursor: pointer; padding: 6px 0; min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav button.active { color: var(--accent); }
+  .bottom-nav-icon { font-size: 20px; line-height: 1; }
+  .bottom-nav-label { font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 3px; }
+  .main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .site-footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Footer } from "./components/ui";
+import AppNav from "./components/AppNav";
 import StockSearch from "./components/StockSearch";
 import StockDetail from "./components/StockDetail";
 import StockScreener from "./components/StockScreener";
@@ -215,9 +216,6 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [authExpired, setAuthExpired] = useState(false); // 是否是因為token過期才自動彈出登入視窗
   const [pendingWatch, setPendingWatch] = useState(null); // 等待填備注的 ticker
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const moreMenuRef = useRef(null);
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -266,14 +264,6 @@ export default function App() {
       localStorage.setItem("watchlist", JSON.stringify(watchlist));
     }
   }, [username]);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) setMoreMenuOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
 
   const handleUpdateNote = async (ticker, note) => {
     setWatchNotes((prev) => ({ ...prev, [ticker]: note }));
@@ -412,228 +402,17 @@ export default function App() {
       <header className="header">
         <h1 onClick={() => goPage("dashboard")}>台股分析工具</h1>
 
-        {/* 桌機版：帳號區 + 導覽 */}
-        <div className="header-right desktop-only">
-          {username ? (
-            <div className="user-info">
-              <span className="user-email">{username}</span>
-              <button className="logout-btn" onClick={logout}>登出</button>
-            </div>
-          ) : (
-            <button className="login-btn" onClick={() => setShowAuth(true)}>登入 / 註冊</button>
-          )}
-        </div>
-        <nav className="top-nav desktop-only">
-          <button
-            className={activePage === "dashboard" ? "active" : ""}
-            data-open-tab onClick={() => goPage("dashboard")}
-          >
-            大盤狀態
-          </button>
-          <button
-            className={activePage === "terminal" ? "active" : ""}
-            data-open-tab onClick={() => goPage("terminal")}
-          >
-            看盤
-          </button>
-          <button
-            className={activePage === "futures" ? "active" : ""}
-            data-open-tab onClick={() => goPage("futures")}
-          >
-            台指期
-          </button>
-          <button
-            className={activePage === "ranking" ? "active" : ""}
-            data-open-tab onClick={() => goPage("ranking")}
-          >
-            排行榜
-          </button>
-          <button
-            className={["search", "detail", "industry"].includes(activePage) ? "active" : ""}
-            data-open-tab onClick={() => goPage("search")}
-          >
-            個股查詢
-          </button>
-          <button
-            className={activePage === "screener" ? "active" : ""}
-            data-open-tab onClick={() => goPage("screener")}
-          >
-            選股篩選
-          </button>
-          <button
-            className={activePage === "watchlist" ? "active" : ""}
-            data-open-tab onClick={() => goPage("watchlist")}
-          >
-            自選清單
-            {watchlist.length > 0 && (
-              <span className="watch-count">{watchlist.length}</span>
-            )}
-          </button>
-          <button
-            className={activePage === "paper" ? "active" : ""}
-            data-open-tab onClick={() => goToPaperTrading()}
-          >
-            模擬下單
-          </button>
-          <div className="nav-more-wrap" ref={moreMenuRef}>
-            <button
-              className={`nav-more-btn ${["alerts", "dividends", "news", "claude-trader", "signal-overview"].includes(activePage) ? "active" : ""}`}
-              onClick={() => setMoreMenuOpen((v) => !v)}
-            >
-              更多 ▾
-            </button>
-            {moreMenuOpen && (
-              <div className="nav-more-menu">
-                <button
-                  className={activePage === "alerts" ? "active" : ""}
-                  data-open-tab onClick={() => { goPage("alerts"); setMoreMenuOpen(false); }}
-                >
-                  提醒
-                </button>
-                <button
-                  className={activePage === "dividends" ? "active" : ""}
-                  data-open-tab onClick={() => { goPage("dividends"); setMoreMenuOpen(false); }}
-                >
-                  除權息
-                </button>
-                <button
-                  className={activePage === "news" ? "active" : ""}
-                  data-open-tab onClick={() => { goPage("news"); setMoreMenuOpen(false); }}
-                >
-                  新聞
-                </button>
-                <button
-                  className={activePage === "claude-trader" ? "active" : ""}
-                  data-open-tab onClick={() => { goPage("claude-trader"); setMoreMenuOpen(false); }}
-                >
-                  Claude自動交易
-                </button>
-                <button
-                  className={activePage === "signal-overview" ? "active" : ""}
-                  data-open-tab onClick={() => { goPage("signal-overview"); setMoreMenuOpen(false); }}
-                >
-                  策略成績單
-                </button>
-                <button
-                  className={activePage === "revenue" ? "active" : ""}
-                  data-open-tab onClick={() => { goPage("revenue"); setMoreMenuOpen(false); }}
-                >
-                  月營收佈告欄
-                </button>
-              </div>
-            )}
-          </div>
-          {username === ADMIN_USERNAME && (
-            <button
-              className={activePage === "admin" ? "active" : ""}
-              data-open-tab onClick={() => goPage("admin")}
-            >
-              管理
-            </button>
-          )}
-          {username === ADMIN_USERNAME && (
-            <button
-              className={activePage === "monitor" ? "active" : ""}
-              data-open-tab onClick={() => goPage("monitor")}
-            >
-              監控
-            </button>
-          )}
-        </nav>
-
-        {/* 手機版：漢堡按鈕 */}
-        <button
-          className="hamburger-btn mobile-only"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label="選單"
-        >
-          {menuOpen ? "✕" : "☰"}
-        </button>
-
-        {/* 手機版：展開選單 */}
-        {menuOpen && (
-          <div className="mobile-menu" onClick={() => setMenuOpen(false)}>
-            <button
-              className={activePage === "dashboard" ? "active" : ""}
-              onClick={() => setActivePage("dashboard")}
-            >大盤狀態</button>
-            <button
-              className={activePage === "terminal" ? "active" : ""}
-              onClick={() => setActivePage("terminal")}
-            >看盤</button>
-            <button
-              className={["search", "detail", "industry"].includes(activePage) ? "active" : ""}
-              onClick={() => setActivePage("search")}
-            >個股查詢</button>
-            <button
-              className={activePage === "screener" ? "active" : ""}
-              onClick={() => setActivePage("screener")}
-            >選股篩選</button>
-            <button
-              className={activePage === "news" ? "active" : ""}
-              onClick={() => setActivePage("news")}
-            >新聞</button>
-            <button
-              className={activePage === "watchlist" ? "active" : ""}
-              onClick={() => setActivePage("watchlist")}
-            >
-              自選清單{watchlist.length > 0 && <span className="watch-count">{watchlist.length}</span>}
-            </button>
-            <button
-              className={activePage === "ranking" ? "active" : ""}
-              onClick={() => setActivePage("ranking")}
-            >成交值排行</button>
-            <button
-              className={activePage === "futures" ? "active" : ""}
-              onClick={() => setActivePage("futures")}
-            >台指期</button>
-            <button
-              className={activePage === "paper" ? "active" : ""}
-              onClick={() => goToPaperTrading()}
-            >模擬下單</button>
-            <button
-              className={activePage === "alerts" ? "active" : ""}
-              onClick={() => setActivePage("alerts")}
-            >提醒</button>
-            <button
-              className={activePage === "dividends" ? "active" : ""}
-              onClick={() => setActivePage("dividends")}
-            >除權息</button>
-            <button
-              className={activePage === "claude-trader" ? "active" : ""}
-              onClick={() => setActivePage("claude-trader")}
-            >Claude自動交易</button>
-            <button
-              className={activePage === "signal-overview" ? "active" : ""}
-              onClick={() => setActivePage("signal-overview")}
-            >策略成績單</button>
-            <button
-              className={activePage === "revenue" ? "active" : ""}
-              onClick={() => setActivePage("revenue")}
-            >月營收佈告欄</button>
-            {username === ADMIN_USERNAME && (
-              <button
-                className={activePage === "admin" ? "active" : ""}
-                onClick={() => setActivePage("admin")}
-              >管理</button>
-            )}
-            {username === ADMIN_USERNAME && (
-              <button
-                className={activePage === "monitor" ? "active" : ""}
-                onClick={() => setActivePage("monitor")}
-              >監控</button>
-            )}
-            <div className="mobile-menu-divider" />
-            {username ? (
-              <>
-                <span className="mobile-menu-user">{username}</span>
-                <button className="mobile-menu-logout" onClick={logout}>登出</button>
-              </>
-            ) : (
-              <button className="mobile-menu-login" onClick={() => setShowAuth(true)}>登入 / 註冊</button>
-            )}
-          </div>
-        )}
+        {/* U2：導覽（桌機主要頁＋更多、全站搜尋、帳號；手機底部列＋更多面板），設定在 components/AppNav.jsx */}
+        <AppNav
+          activePage={activePage}
+          onGo={(page) => (page === "paper" ? goToPaperTrading() : goPage(page))}
+          isAdmin={username === ADMIN_USERNAME}
+          username={username}
+          onLogin={() => setShowAuth(true)}
+          onLogout={logout}
+          watchCount={watchlist.length}
+          onSelectStock={(t) => handleSelectStock(t)}
+        />
       </header>
 
       <main className={`main${activePage === "terminal" ? " main-terminal" : ""}${activePage === "futures" ? " main-wide" : ""}`}>
@@ -826,53 +605,6 @@ export default function App() {
         />
       )}
 
-      {/* 手機底部導覽列 */}
-      <nav className="bottom-nav">
-        <button
-          className={activePage === "terminal" ? "active" : ""}
-          onClick={() => setActivePage("terminal")}
-        >
-          <span className="bottom-nav-icon">📺</span>
-          <span className="bottom-nav-label">看盤</span>
-        </button>
-        <button
-          className={activePage === "ranking" ? "active" : ""}
-          onClick={() => setActivePage("ranking")}
-        >
-          <span className="bottom-nav-icon">🏆</span>
-          <span className="bottom-nav-label">排行</span>
-        </button>
-        <button
-          className={["search", "detail", "industry"].includes(activePage) ? "active" : ""}
-          onClick={() => setActivePage("search")}
-        >
-          <span className="bottom-nav-icon">🔍</span>
-          <span className="bottom-nav-label">個股</span>
-        </button>
-        <button
-          className={activePage === "screener" ? "active" : ""}
-          onClick={() => setActivePage("screener")}
-        >
-          <span className="bottom-nav-icon">📊</span>
-          <span className="bottom-nav-label">篩選</span>
-        </button>
-        <button
-          className={activePage === "watchlist" ? "active" : ""}
-          onClick={() => setActivePage("watchlist")}
-        >
-          <span className="bottom-nav-icon">⭐</span>
-          <span className="bottom-nav-label">
-            自選{watchlist.length > 0 && <span className="watch-count">{watchlist.length}</span>}
-          </span>
-        </button>
-        <button
-          className={activePage === "paper" ? "active" : ""}
-          onClick={() => goToPaperTrading()}
-        >
-          <span className="bottom-nav-icon">💰</span>
-          <span className="bottom-nav-label">下單</span>
-        </button>
-      </nav>
     </div>
   );
 }
