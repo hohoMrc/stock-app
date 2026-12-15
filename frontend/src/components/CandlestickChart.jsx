@@ -107,7 +107,8 @@ function calcMACD(data, fast = 12, slow = 26, signal = 9) {
     difArr.push({ time: data[i].date, value: parseFloat(dif[i].toFixed(4)) });
     if (dea[i] !== null) {
       deaArr.push({ time: data[i].date, value: parseFloat(dea[i].toFixed(4)) });
-      const h = (dif[i] - dea[i]) * 2;
+      // S3：柱 = DIF − DEA（不乘 2），跟後端評分、技術指標格同一定義
+      const h = dif[i] - dea[i];
       histArr.push({
         time:  data[i].date,
         value: parseFloat(h.toFixed(4)),
