@@ -1,23 +1,7 @@
 // D3：個股綜合評分卡、技術指標格、評分說明。
 // 評分是後端規則式計算（backend/app/services/stock_score.py），不是 AI；這裡只負責顯示。
 // 說明裡的分段門檻要跟後端一致，後端改門檻時這裡一起改。
-import { useEffect, useState } from "react";
-import { getStockScore } from "../api";
 import { dirClass } from "../priceDir";
-
-// 切換股票時立刻清掉上一檔的評分（H3：舊資料不能看起來像新這一檔的）
-export function useStockScore(ticker) {
-  const [state, setState] = useState({ loading: true, data: null, error: false });
-  useEffect(() => {
-    let alive = true;
-    setState({ loading: true, data: null, error: false });
-    getStockScore(ticker)
-      .then((res) => { if (alive) setState({ loading: false, data: res.data, error: false }); })
-      .catch(() => { if (alive) setState({ loading: false, data: null, error: true }); });
-    return () => { alive = false; };
-  }, [ticker]);
-  return state;
-}
 
 function ScoreRing({ value }) {
   const r = 34, stroke = 9, size = (r + stroke) * 2;

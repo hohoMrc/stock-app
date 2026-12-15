@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine, ReferenceDot, ComposedChart, Legend } from "recharts";
 import CandlestickChart from "./CandlestickChart";
+import { ScoreCard, IndicatorGrid, ScoreMethod } from "./StockScore";
+import useStockScore from "../useStockScore";
+import "../styles/stock-detail.css";
 import AlertModal from "./AlertModal";
 import FullscreenIcon from "./FullscreenIcon";
 import DataStamp from "./DataStamp";
@@ -98,8 +101,11 @@ const INTERVAL_LABEL = { "1d": "日K", "1wk": "週K", "1mo": "月K", "15m": "15�
 
 const INTRADAY_X_TICKS = ["09:00", "10:00", "11:00", "12:00", "13:00", "13:30"];
 
+const EXCHANGE_LABELS = { TW: "上市・證交所", TWO: "上櫃・櫃買中心" };
+
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
+  const score = useStockScore(ticker);   // D3：評分獨立載入，失敗不影響其他區塊
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [mobileTab, setMobileTab] = useState("quote"); // 手機版分頁："quote"|"kline"|"inst"|"rev"，桌面版不生效
   const [chartOptionsExpanded, setChartOptionsExpanded] = useState(false); // 手機版K線週期「更多」收合，桌面版不生效
@@ -255,6 +261,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
   if (loading) return <div className="page"><p>載入中...</p></div>;
   if (!info) return <div className="page"><p>無法載入資料</p></div>;
 
+  const naText = ticker.startsWith("00") ? "不適用" : "—";
   // Y軸範圍要涵蓋昨收，不然股價跳空時參考線會被裁到圖外，看不出跟昨收的落差
   const intradayPrevClose = info.price != null && info.change != null ? info.price - info.change : null;
   // 今日振幅%，手機版行情分頁的簡易統計列用
@@ -298,21 +305,71 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
   const intradayLowPoint  = intradayData.reduce((a, d) => (d.price != null && (!a || d.price < a.price) ? d : a), null);
 
   return (
-    <div className="page">
+    <div className="page sd-page">
       {onBack && <button className="back-btn" onClick={onBack}>← 返回</button>}
 
-      <div className="stock-header">
-        <div>
-          <div className="stock-name-row">
+      {/* D2：Hero（即時報價）＋綜合評分卡並排，窄版上下堆疊 */}
+      <div className="sd-top">
+        <section className="ds-card sd-hero" aria-label="即時報價">
+          <div className="sd-hero-name">
             <h2>{info.name}</h2>
-            <span className={`price ${dirClass(info.change)}`}>{info.price} 元</span>
+            <span className="sd-hero-code num">{ticker}</span>
+            {EXCHANGE_LABELS[info.exchange] && <span className="ds-pill">{EXCHANGE_LABELS[info.exchange]}</span>}
+            {live && <span className="live-dot" title="即時報價自動更新中">●</span>}
+          </div>
+          <div className="sd-hero-badges">
+            {info.source && (
+              <span className="source-badge" title="資料來源">
+                {{ fugle: "富邦 Fugle", twse: "TWSE", yfinance: "Yahoo Finance" }[info.source] ?? info.source}
+              </span>
+            )}
+            {info.is_attention             && <span className="warn-badge attention-badge"   title="注意股">注意股</span>}
+            {info.is_disposition           && <span className="warn-badge disposition-badge" title="處置股">處置股</span>}
+            {info.is_unusually_recommended && <span className="warn-badge attention-badge"   title="異常推介股">異常推介</span>}
+            {info.is_specific_abnormally   && <span className="warn-badge disposition-badge" title="特定異常股">特定異常</span>}
+            {info.is_halted                && <span className="warn-badge halted-badge"       title="暫停交易">暫停交易</span>}
+            {info.industry && (
+              <span
+                className="industry-badge clickable"
+                onClick={() => onIndustry && onIndustry(info.industry, ticker)}
+                title="點擊查看同產業個股"
+              >
+                {info.industry}
+              </span>
+            )}
+          </div>
+          <div className="sd-hero-price">
+            <span className={`sd-price num ${dirClass(info.change)}`}>{info.price ?? "—"}</span>
             {info.change != null && info.change_pct != null && (
-              <span className={`price-change ${dirClass(info.change)}`}>
+              <span className={`sd-change num ${dirClass(info.change)}`}>
                 {info.change > 0 ? "▲" : info.change < 0 ? "▼" : ""}
                 {Math.abs(info.change)}（{info.change_pct > 0 ? "+" : ""}{info.change_pct}%）
               </span>
             )}
-            {live && <span className="live-dot" title="即時報價自動更新中">●</span>}
+          </div>
+          {/* M8：開高低、昨收、振幅、成交量、量比，數字跟上方即時報價同一份 info */}
+          <div className="sd-stats">
+        <div className="ds-stat"><span className="ds-stat-label">開盤</span><b className={`ds-stat-value num ${info.open != null && intradayPrevClose != null ? dirClass(info.open - intradayPrevClose) : ""}`}>{info.open ?? "—"}</b></div>
+        <div className="ds-stat"><span className="ds-stat-label">最高</span><b className={`ds-stat-value num ${info.high != null && intradayPrevClose != null ? dirClass(info.high - intradayPrevClose) : ""}`}>{info.high ?? "—"}</b></div>
+        <div className="ds-stat"><span className="ds-stat-label">最低</span><b className={`ds-stat-value num ${info.low != null && intradayPrevClose != null ? dirClass(info.low - intradayPrevClose) : ""}`}>{info.low ?? "—"}</b></div>
+        <div className="ds-stat"><span className="ds-stat-label">昨收</span><b className="ds-stat-value num">{intradayPrevClose != null ? +intradayPrevClose.toFixed(2) : "—"}</b></div>
+        <div className="ds-stat stat-amplitude"><span className="ds-stat-label">振幅</span><b className="ds-stat-value num">{todayAmplitudePct != null ? `${todayAmplitudePct}%` : "—"}</b></div>
+        <div className="ds-stat"><span className="ds-stat-label">成交量(張)</span><b className="ds-stat-value num">{info.volume_zhang != null ? info.volume_zhang.toLocaleString() : "—"}</b></div>
+        <div className="ds-stat" title="今日累計量 ÷ 前 5 日均量（盤中為累計中）"><span className="ds-stat-label">量比(5日)</span><b className={`ds-stat-value num ${avgVol5 && info.volume_zhang >= avgVol5 ? "up" : ""}`}>{avgVol5 && info.volume_zhang != null ? (info.volume_zhang / avgVol5).toFixed(2) : "—"}</b></div>
+          </div>
+          {/* D4：白話摘要與警示由後端規則組裝（非 AI），以評分基準日收盤計算 */}
+          {score.data?.summary && (
+            <p className="sd-summary">
+              <b>{score.data.score.basisDate} 收盤</b>：{score.data.summary}
+            </p>
+          )}
+          {score.data?.warnings?.length > 0 && (
+            <ul className="sd-warnings" aria-label="警示">
+              {score.data.warnings.map((w) => <li key={w}>⚠ {w}</li>)}
+            </ul>
+          )}
+          <DataStamp note={`報價${info.quote_date ? ` ${info.quote_date}` : ""}・${live ? "盤中即時更新" : "最近收盤"}・評分以已收盤日 K 計算`} />
+          <div className="sd-hero-actions">
             {onToggleWatch && (
               <button
                 className={`watch-btn ${watchlist.includes(ticker) ? "watched" : ""}`}
@@ -334,27 +391,8 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               🔔 設定提醒
             </button>
           </div>
-          <span className="ticker-badge">{ticker}</span>
-          {info.source && (
-            <span className="source-badge" title="資料來源">
-              {{ fugle: "富邦 Fugle", twse: "TWSE", yfinance: "Yahoo Finance" }[info.source] ?? info.source}
-            </span>
-          )}
-          {info.is_attention             && <span className="warn-badge attention-badge"   title="注意股">注意股</span>}
-          {info.is_disposition           && <span className="warn-badge disposition-badge" title="處置股">處置股</span>}
-          {info.is_unusually_recommended && <span className="warn-badge attention-badge"   title="異常推介股">異常推介</span>}
-          {info.is_specific_abnormally   && <span className="warn-badge disposition-badge" title="特定異常股">特定異常</span>}
-          {info.is_halted                && <span className="warn-badge halted-badge"       title="暫停交易">暫停交易</span>}
-          {info.industry && (
-            <span
-              className="industry-badge clickable"
-              onClick={() => onIndustry && onIndustry(info.industry, ticker)}
-              title="點擊查看同產業個股"
-            >
-              {info.industry}
-            </span>
-          )}
-        </div>
+        </section>
+        <ScoreCard state={score} />
       </div>
 
       <div className="mobile-detail-tabs">
@@ -368,17 +406,6 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
             {label}
           </button>
         ))}
-      </div>
-
-      {/* M8：標題下的摘要列（原本只在手機顯示，桌面也要能直接讀到），數字跟標題即時報價同一份 info */}
-      <div className="mobile-stat-row stock-summary-row">
-        <div><span>開盤</span><b className={info.open != null && intradayPrevClose != null ? dirClass(info.open - intradayPrevClose) : ""}>{info.open ?? "—"}</b></div>
-        <div><span>最高</span><b className={info.high != null && intradayPrevClose != null ? dirClass(info.high - intradayPrevClose) : ""}>{info.high ?? "—"}</b></div>
-        <div><span>最低</span><b className={info.low != null && intradayPrevClose != null ? dirClass(info.low - intradayPrevClose) : ""}>{info.low ?? "—"}</b></div>
-        <div><span>昨收</span><b>{intradayPrevClose != null ? +intradayPrevClose.toFixed(2) : "—"}</b></div>
-        <div className="stat-amplitude"><span>振幅</span><b>{todayAmplitudePct != null ? `${todayAmplitudePct}%` : "—"}</b></div>
-        <div><span>成交量(張)</span><b>{info.volume_zhang != null ? info.volume_zhang.toLocaleString() : "—"}</b></div>
-        <div title="今日累計量 ÷ 前 5 日均量（盤中為累計中）"><span>量比</span><b className={avgVol5 && info.volume_zhang >= avgVol5 ? "up" : ""}>{avgVol5 && info.volume_zhang != null ? (info.volume_zhang / avgVol5).toFixed(2) : "—"}</b></div>
       </div>
 
       <div className={`chart-section intraday-section tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
@@ -592,16 +619,22 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         </div>
       </div>
 
+      <div className={`tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+        <IndicatorGrid state={score} />
+      </div>
+
       <div className={`data-stamp-row tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
         {/* 本益比／淨值比／殖利率、融資融券都是證交所／櫃買中心盤後公布，標出是哪一天的資料 */}
         <DataStamp note={`本益比・淨值比：${info.fundamentals_date ? `資料日期 ${info.fundamentals_date}` : "尚無資料"} · 融資融券：${info.margin_date ? `資料日期 ${info.margin_date}` : "尚無資料"} · 來源 證交所／櫃買中心（盤後公布）`} />
       </div>
-      <div className={`info-grid fund-grid tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+      <section className={`ds-card sd-section tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+        <div className="sd-section-head"><h3 className="ds-title">基本面速覽</h3></div>
+        <div className="fund-quick-grid">
         <InfoItem label="52週高" value={info.week_52_high ?? "—"} />
         <InfoItem label="52週低" value={info.week_52_low ?? "—"} />
-        <InfoItem label="本益比" value={info.pe_ratio ?? "—"} />
-        <InfoItem label="股價淨值比" value={info.pb_ratio ?? "—"} />
-        <InfoItem label="殖利率" value={info.dividend_yield != null ? `${info.dividend_yield}%` : "—"} />
+        <InfoItem label="本益比" value={info.pe_ratio ?? naText} />
+        <InfoItem label="股價淨值比" value={info.pb_ratio ?? naText} />
+        <InfoItem label="殖利率" value={info.dividend_yield != null ? `${info.dividend_yield}%` : naText} />
         <InfoItem
           label="資券使用率"
           value={
@@ -620,7 +653,8 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               : "—"
           }
         />
-      </div>
+        </div>
+      </section>
 
       {!instLoading && instTrades.length > 0 && (
         <div className={`institutional-section tab-inst ${mobileTab === "inst" ? "mobile-active" : ""}`}>
@@ -679,6 +713,10 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
 
       <RevenueSection rows={revenue} active={mobileTab === "rev"} />
 
+      <div className={`tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+        <ScoreMethod />
+      </div>
+
       {showAlertModal && (
         <AlertModal
           ticker={ticker}
@@ -692,9 +730,9 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
 
 export function InfoItem({ label, value }) {
   return (
-    <div className="info-item">
-      <span className="info-label">{label}</span>
-      <span className="info-value">{value}</span>
+    <div className="ds-stat">
+      <span className="ds-stat-label">{label}</span>
+      <span className="ds-stat-value num">{value}</span>
     </div>
   );
 }

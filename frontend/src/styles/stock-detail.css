@@ -3,6 +3,9 @@
 /* 用 container query：個股頁也會出現在選股的「快速查看」面板裡，寬度跟視窗不同 */
 .sd-page { font-family: var(--font-ui); container-type: inline-size; }
 .sd-page h2, .sd-page h3 { font-weight: 900; }
+/* 漲紅跌綠：沿用全站唯一的 --up/--down（H1） */
+.sd-page .up { color: var(--up); }
+.sd-page .down { color: var(--down); }
 .sd-page button { min-height: var(--touch-min); }
 
 /* Hero + 評分卡並排；手機上下堆疊 */
