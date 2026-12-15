@@ -181,7 +181,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
   const ymLabel = ym ? `${ym.slice(0, 4)} 年 ${parseInt(ym.slice(5), 10)} 月` : "";
 
   return (
-    <div className="page revenue-page">
+    <div className="page ds-page revenue-page">
       <div className="revenue-header">
         <h2>📈 {ymLabel} 營收</h2>
         {board.months.length > 0 && (

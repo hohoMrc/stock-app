@@ -154,3 +154,17 @@
 /* 報酬率欄原本有 up/down class 但沒有對應顏色，補上漲紅跌綠 */
 .signal-overview-page .result-table td.up   { color: var(--up); }
 .signal-overview-page .result-table td.down { color: var(--down); }
+
+/* ── 月營收（RevenuePage）── */
+.revenue-page .rev-kpi { background: var(--surface2); border-color: transparent; border-radius: var(--radius-sm); }
+.revenue-page .rev-kpi-label { color: var(--dim); }
+.revenue-page .rev-kpi-value { font-family: var(--font-num); font-weight: 900; }
+.revenue-page .rev-card { background: var(--surface); border-color: var(--border); border-radius: var(--radius-sm); }
+.revenue-page .rev-card:hover { border-color: var(--gold); }
+.revenue-page .rev-metric-val,
+.revenue-page .rev-heat-val,
+.revenue-page .rev-rank,
+.revenue-page .rev-dist-legend { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.revenue-page .rev-yoy-track,
+.revenue-page .rev-heat-track { background: var(--surface2); }
+.revenue-page .revenue-month-pills button:not(.active) { background: var(--surface2); }
