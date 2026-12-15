@@ -63,3 +63,25 @@
 .terminal-wrap .tl-star--on { color: var(--gold); }
 .terminal-wrap .tcc-select { border-radius: var(--radius-sm); }
 .terminal-wrap .terminal-list-tabs button { font-weight: 700; }
+
+/* ── 台指期（FuturesPage）── */
+/* 原本的卡片用了未定義的 var(--card)（實際是透明底），這裡補成 token 卡片 */
+.futures-page .futures-quote,
+.futures-page .futures-institutional,
+.futures-page .futures-chart-loading,
+.futures-page .futures-chart-empty {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.futures-page .futures-price { font-family: var(--font-num); font-weight: 900; }
+.futures-page .futures-change,
+.futures-page .inst-value,
+.futures-page .chart-info-line { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.futures-page .futures-section-title { font-weight: 900; }
+.futures-page .futures-symbol { color: var(--dim); font-weight: 700; }
+/* 選中態：商品切換跟週期切換一致用琥珀 */
+.futures-page .futures-product-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.futures-page .futures-product-btn:hover:not(.active),
+.futures-page .futures-tf-btn:hover:not(.active),
+.futures-page .futures-ma-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }

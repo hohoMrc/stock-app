@@ -7,10 +7,19 @@ import {
 } from "../api";
 import { isFuturesTradingHours } from "../marketHours";
 
+// D6：顏色從 CSS 變數讀，跟全站 token 只維護一份
+function cssVar(name, fallback) {
+  if (typeof window === "undefined") return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+const UP   = cssVar("--up", "#f0524f");
+const DOWN = cssVar("--down", "#2fb37c");
+
 const MA_LINES = [
-  { key: "ma5",   period: 5,  label: "MA5",   color: "#f59e0b" },
-  { key: "ma20",  period: 20, label: "MA20",  color: "#facc15" },
-  { key: "ma60",  period: 60, label: "MA60",  color: "#34d399" },
+  { key: "ma5",   period: 5,  label: "MA5",   color: cssVar("--ma5", "#f0a43a") },
+  { key: "ma20",  period: 20, label: "MA20",  color: cssVar("--ma20", "#5b8def") },
+  { key: "ma60",  period: 60, label: "MA60",  color: cssVar("--ma60", "#a07ad6") },
   { key: "ema5",  period: 5,  label: "EMA5",  color: "#a78bfa", ema: true },
   { key: "ema10", period: 10, label: "EMA10", color: "#fb923c", ema: true },
   { key: "ema20", period: 20, label: "EMA20", color: "#38bdf8", ema: true },
@@ -312,7 +321,7 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
         volSeriesRef.current.update({
           time:  nextBar.time,
           value: lastBarVolumeRef.current,
-          color: nextBar.close >= nextBar.open ? "#ef4444aa" : "#22c55eaa",
+          color: nextBar.close >= nextBar.open ? `${UP}aa` : `${DOWN}aa`,
         });
       }
 
@@ -390,8 +399,9 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
       width:  containerRef.current.clientWidth,
       // 全螢幕中切週期/指標會重建圖表，直接用容器高度，避免先閃一下預設高度
       height: containerRef.current.closest(".is-fullscreen") ? containerRef.current.clientHeight : defaultChartHeight(),
-      layout: { background: { color: "#1a1a2e" }, textColor: "#ccc" },
-      grid:   { vertLines: { color: "#2a2a3e" }, horzLines: { color: "#2a2a3e" } },
+      // D6：底色、格線對齊全站 --surface／--surface2（原本是偏紫的 #1a1a2e）
+      layout: { background: { color: cssVar("--surface", "#131a22") }, textColor: "#ccc" },
+      grid:   { vertLines: { color: cssVar("--surface2", "#1a232d") }, horzLines: { color: cssVar("--surface2", "#1a232d") } },
       timeScale: {
         timeVisible:    timeframe !== "D",
         secondsVisible: false,
@@ -401,12 +411,13 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor:   "#ef4444",
-      downColor: "#22c55e",
-      borderUpColor:   "#ef4444",
-      borderDownColor: "#22c55e",
-      wickUpColor:   "#ef4444",
-      wickDownColor: "#22c55e",
+      // 漲紅跌綠用全站同一份 --up／--down
+      upColor:   UP,
+      downColor: DOWN,
+      borderUpColor:   UP,
+      borderDownColor: DOWN,
+      wickUpColor:   UP,
+      wickDownColor: DOWN,
     });
 
     const volSeries = chart.addSeries(HistogramSeries, {
@@ -430,7 +441,7 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
     volSeries.setData(shifted.map(c => ({
       time:  c.time,
       value: c.volume,
-      color: c.close >= c.open ? "#ef4444aa" : "#22c55eaa",
+      color: c.close >= c.open ? `${UP}aa` : `${DOWN}aa`,
     })));
 
     candleSeriesRef.current  = candleSeries;
@@ -591,7 +602,7 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
   }, [candles, timeframe, activeMA, showKD, showUtBot, showSuperTrend]);
 
   const bar  = hoveredBar ?? lastBar;
-  const clrC = bar?.change > 0 ? "#ef4444" : bar?.change < 0 ? "#22c55e" : "#94a3b8";
+  const clrC = bar?.change > 0 ? UP : bar?.change < 0 ? DOWN : "#94a3b8";
   const sign = (v) => v > 0 ? "+" : "";
   const activeMaEntries = MA_LINES.filter(({ key }) => activeMA[key]);
   const barMA = bar ? maValueMapRef.current.get(String(bar.time)) : null;
@@ -992,7 +1003,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
   }, [timeframe, product]);
 
   return (
-    <div className="page futures-page">
+    <div className="page ds-page futures-page">
       {/* 商品切換 */}
       <div className="futures-product-bar">
         {PRODUCTS.map(p => (
