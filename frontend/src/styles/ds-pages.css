@@ -215,3 +215,8 @@
 .paper-page .paper-side-tabs button { border-radius: var(--radius-sm); }
 .paper-page .paper-order-preview,
 .paper-page .result-table td:not(.col-name) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* ── 提醒（AlertsPage）── */
+.alerts-page .result-table td:first-child { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.alerts-page .remove-btn { border-color: var(--border); color: var(--dim); }
+.alerts-page .remove-btn:hover { border-color: var(--up); color: var(--up); }

@@ -58,7 +58,7 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
   }
 
   return (
-    <div className="page">
+    <div className="page ds-page alerts-page">
       <div className="watchlist-header-row">
         <h2>提醒</h2>
       </div>
