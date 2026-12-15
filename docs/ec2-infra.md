@@ -27,6 +27,8 @@ ssh $STOCK_HOST "free -h; df -h /; nproc"
 - `backend/stock_cache.db` 約 270MB，是線上服務用的資料庫。
 - `backend/backtest_cache.db` 約 780MB，只給離線回測腳本使用。
 
+**富邦憑證**（1.2，2026-12-15 起）：放在 repo 外的 `~/.config/stock-app/`（目錄 700、檔案 600），`.env` 以 `FUBON_APIKEY_CERT_PATH`（行情登入）、`FUBON_CERT_PATH`（期貨登入）指向；`.env` 本身也是 600。不要再把憑證放進 `backend/`。
+
 **共用主機**：跟 stock-app 無關的 `invoice-bot`（LINE 發票機器人）也跑在同一台，兩個服務共用 RAM。
 
 ## 對外網路路徑
