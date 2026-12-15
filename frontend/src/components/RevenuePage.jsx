@@ -34,19 +34,33 @@ const MARKETS = [
   { id: "O",   label: "只看上櫃" },
 ];
 
-// 千元 → 人類可讀（兆 / 億 / 萬）
+// 千元 → 億元。M10：單位統一用「億」（原本 1 億以上用億、以下用萬，掃讀時會看錯量級）
 function fmtRev(thousand) {
   if (thousand == null) return "—";
   const yi = thousand / 100000; // 千元 → 億
-  if (yi >= 10000) return (yi / 10000).toFixed(2) + " 兆";
-  if (yi >= 1) return yi.toFixed(yi >= 100 ? 0 : 1) + " 億";
-  return (thousand / 1000).toFixed(0) + " 萬";
+  const digits = yi >= 100 ? 0 : yi >= 1 ? 1 : 2;
+  return yi.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + " 億";
 }
 
 function fmtPct(v) {
   if (v == null) return "—";
   return (v > 0 ? "+" : "") + v.toFixed(1) + "%";
 }
+
+// M10：成長率超過 ±1000% 多半是基期太小（去年同期營收極低），封頂顯示並加註「低基期」
+const EXTREME_PCT = 1000;
+function PctCell({ v, className = "" }) {
+  if (v == null || Math.abs(v) < EXTREME_PCT) return <span className={className}>{fmtPct(v)}</span>;
+  return (
+    <span className={className} title={`實際 ${fmtPct(v)}，基期營收過低，成長率失真`}>
+      {v > 0 ? ">+1,000%" : "<-1,000%"}
+      <span className="rev-lowbase">低基期</span>
+    </span>
+  );
+}
+
+// M10：全市場近 2,000 檔一次渲染會卡，先顯示前 100 檔，按鈕再載入
+const PAGE_SIZE = 100;
 
 // 台股慣例：漲/增用紅、跌/減用綠（對應 App 既有 --up / --down）
 function pctClass(v) {
@@ -68,6 +82,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
   const [industry, setIndustry] = useState("all");
   const [query, setQuery] = useState("");
   const [showIndustryBoard, setShowIndustryBoard] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     setLoading(true);
@@ -148,6 +163,9 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
     });
     return list;
   }, [board.rows, market, scale, industry, query, rankDef, watchSet]);
+
+  // 換榜單／篩選就回到前 100 檔
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [rows]);
 
   // 年增率長條的刻度：用清單中 |yoy| 的 95 百分位當滿格，避免極端值壓扁其他
   const yoyScale = useMemo(() => {
@@ -295,9 +313,9 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
 
       {!loading && rows.length > 0 && (
         <>
-          <p className="revenue-count">共 {rows.length} 檔</p>
+          <p className="revenue-count">共 {rows.length} 檔{rows.length > visibleCount ? `，顯示前 ${visibleCount} 檔` : ""}・金額單位：億元</p>
           <div className="rev-cards">
-            {rows.map((r, idx) => (
+            {rows.slice(0, visibleCount).map((r, idx) => (
               <div key={r.ticker} className="rev-card" onClick={() => onSelect && onSelect(r.ticker)}>
                 <div className="rev-rank">{idx + 1}</div>
                 <div className="rev-card-body">
@@ -323,16 +341,16 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
                             style={{ width: `${Math.min(Math.abs(r.yoy_pct ?? 0) / yoyScale * 100, 100)}%` }}
                           />
                         </span>
-                        <span className={`rev-metric-val ${pctClass(r.yoy_pct)}`}>{fmtPct(r.yoy_pct)}</span>
+                        <PctCell v={r.yoy_pct} className={`rev-metric-val ${pctClass(r.yoy_pct)}`} />
                       </div>
                       <div className="rev-metric-lbl">年增率</div>
                     </div>
                     <div className="rev-metric">
-                      <div className={`rev-metric-val ${pctClass(r.mom_pct)}`}>{fmtPct(r.mom_pct)}</div>
+                      <div className={`rev-metric-val ${pctClass(r.mom_pct)}`}><PctCell v={r.mom_pct} /></div>
                       <div className="rev-metric-lbl">月增</div>
                     </div>
                     <div className="rev-metric">
-                      <div className={`rev-metric-val ${pctClass(r.cum_yoy_pct)}`}>{fmtPct(r.cum_yoy_pct)}</div>
+                      <div className={`rev-metric-val ${pctClass(r.cum_yoy_pct)}`}><PctCell v={r.cum_yoy_pct} /></div>
                       <div className="rev-metric-lbl">累計年增</div>
                     </div>
                   </div>
@@ -340,6 +358,11 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
               </div>
             ))}
           </div>
+          {rows.length > visibleCount && (
+            <button className="refresh-btn rev-more" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>
+              再顯示 {Math.min(PAGE_SIZE, rows.length - visibleCount)} 檔（剩 {rows.length - visibleCount} 檔）
+            </button>
+          )}
         </>
       )}
     </div>
