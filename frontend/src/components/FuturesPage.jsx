@@ -652,6 +652,9 @@ function InstitutionalChart({ data }) {
 
   const latest = data[data.length - 1];
   const roles  = ["foreign", "trust", "dealer"];
+  const shown  = data.slice(-15);
+  // 長度依畫面上這幾天的最大絕對值縮放（原本固定除以 5000 口，外資動輒 9 萬口，每條都頂滿看不出變化）
+  const scale  = Math.max(...shown.flatMap(d => roles.map(r => Math.abs(d[r] ?? 0))), 1);
 
   return (
     <div className="futures-institutional">
@@ -659,7 +662,9 @@ function InstitutionalChart({ data }) {
 
       {/* 今日數字 */}
       <div className="inst-today">
-        <span className="inst-date">資料日期 {latest.date} · 來源 期交所（盤後公布）</span>
+        <span className="inst-date">
+          資料日期 {latest.date} · 來源 期交所（盤後公布）· 資料自 {data[0].date} 起累積（{data.length} 個交易日）
+        </span>
         {roles.map(r => {
           const val = latest[r] ?? 0;
           return (
@@ -677,12 +682,12 @@ function InstitutionalChart({ data }) {
 
       {/* 近期趨勢 bar chart */}
       <div className="inst-bars">
-        {data.slice(-15).map(d => (
+        {shown.map(d => (
           <div key={d.date} className="inst-bar-row">
             <span className="inst-bar-date">{d.date?.slice(5)}</span>
             {roles.map(r => {
               const val = d[r] ?? 0;
-              const w   = Math.min(Math.abs(val) / 5000 * 100, 100);
+              const w   = Math.abs(val) / scale * 100;
               return (
                 <div key={r} className="inst-bar-wrap" title={`${IDENTITY_LABEL[r]}: ${val}`}>
                   <div
