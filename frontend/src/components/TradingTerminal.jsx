@@ -790,13 +790,19 @@ export function OrderBook({ data, loading }) {
 function IntradayMiniChart({ data, status = "done", prevClose, openPrice = null, chartHeight = 110 }) {
   const yDomain = (() => {
     if (!data.length) return ["auto", "auto"];
+    // 跟個股頁 S1 同一套：縱軸只由當日成交價與均價線決定，上下各留 8%。
+    // 昨收不撐軸（跳空時會把走勢線壓到圖的一側），超出範圍改在標題旁標數值；開盤價本來就在成交價範圍內。
     const values = data.flatMap((d) => [d.price, d.average]).filter((v) => v != null);
-    if (prevClose != null) values.push(prevClose);
-    if (openPrice != null) values.push(openPrice);
     if (!values.length) return ["auto", "auto"];
     const min = Math.min(...values), max = Math.max(...values);
-    const pad = Math.max((max - min) * 0.08, 0.5);
+    const pad = Math.max((max - min) * 0.08, max * 0.002);
     return [min - pad, max + pad];
+  })();
+  const prevCloseOutside = (() => {
+    if (prevClose == null || yDomain[0] === "auto") return null;
+    if (prevClose > yDomain[1]) return "↑";
+    if (prevClose < yDomain[0]) return "↓";
+    return null;
   })();
   const gradientOffset = (() => {
     if (prevClose == null || yDomain[0] === "auto") return 0.5;
@@ -811,7 +817,14 @@ function IntradayMiniChart({ data, status = "done", prevClose, openPrice = null,
 
   return (
     <div className="intraday-mini-wrap">
-      <div className="ob-title" style={{ marginBottom: 6 }}>當日走勢</div>
+      <div className="ob-title" style={{ marginBottom: 6 }}>
+        當日走勢
+        {prevCloseOutside && (
+          <span className="gates-outside num" style={{ marginLeft: 8 }} title="昨收超出今日走勢範圍，圖上不畫線">
+            昨收 {+prevClose.toFixed(2)}{prevCloseOutside}
+          </span>
+        )}
+      </div>
       {data.length > 0 ? (
         <>
           <ResponsiveContainer width="100%" height={chartHeight}>
