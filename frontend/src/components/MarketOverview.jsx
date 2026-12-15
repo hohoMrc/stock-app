@@ -104,6 +104,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
           <IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
             dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} />
           <InstitutionalCard />
+          <div className="mo-tail"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></div>
         </div>
         <aside className="mo-side">
           <IndustryCard top={data?.industry_top5} bottom={data?.industry_bottom5}
@@ -111,12 +112,8 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
           <HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} />
           <MoversCard up={data?.movers_up_top5} down={data?.movers_down_top5} onSelect={onSelect}
             stamp={liveStamp} loadState={overviewState} onRetry={load} />
+          <div className="mo-tail"><CalendarCard onSelect={onSelect} /></div>
         </aside>
-      </div>
-
-      <div className="mo-grid">
-        <div className="mo-main"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></div>
-        <aside className="mo-side"><CalendarCard onSelect={onSelect} /></aside>
       </div>
     </div>
   );
