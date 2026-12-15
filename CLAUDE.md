@@ -25,21 +25,22 @@
 # 專案背景（台股分析工具）
 
 ## 架構概覽
-- **後端**：Python，跑在家用地端主機（內網 `192.168.10.120`，需 VPN 才連得到 SSH）
+- **後端**：Python，跑在家用地端主機（內網，需 VPN 才連得到 SSH；主機 IP 與帳號不放 repo）
   - 對外網址 `https://stock-api.holin.cc`，走 Cloudflare Tunnel（cloudflared → Caddy `127.0.0.1:8080`）
-  - 舊網址 `hoho-stock.duckdns.org:8443`（FortiGate 轉發）過渡期仍保留
+  - 舊的 DuckDNS 網址（家用防火牆轉發）過渡期仍保留
 - **前端網址**：`https://stock.holin.cc`（Vercel）
-- **前端**：React (Vite)，部署在 Vercel，連到上面的 AWS 後端
-- **Git repo**：`hohoMrc/stock-app`，push 後 Vercel 自動更新前端；後端需 SSH 進 AWS 手動 git pull + restart
+- **前端**：React (Vite)，部署在 Vercel，連到上面的家用主機後端
+- **Git repo**：`hohoMrc/stock-app`，push 後 Vercel 自動更新前端；後端需連 VPN 後 SSH 進家用主機手動 git pull + restart
 
 ## 部署指令（後端）
+`$STOCK_HOST` 為 `帳號@內網IP`（不入版控，此 repo 公開）。
 ```bash
-ssh -i ~/.ssh/stock-key hoholin@192.168.10.120 "cd ~/stock-app && git pull && sudo systemctl restart stock-app"
+ssh $STOCK_HOST "cd ~/stock-app && git pull && sudo systemctl restart stock-app"
 ```
 
-## EC2 主機環境
+## 後端主機環境
 
-機器規格、常駐服務、crontab 排程（未版控，只有這份文件備份）詳見 `docs/ec2-infra.md`。
+家用主機的機器規格、對外網路路徑、常駐服務、crontab 排程（未版控，只有這份文件備份）詳見 `docs/ec2-infra.md`（檔名沿用舊名，內容已改為家用主機）。
 
 ## 主要功能
 - 台股 K 線資料存 SQLite DB，每日定時更新（`daily_update`）
