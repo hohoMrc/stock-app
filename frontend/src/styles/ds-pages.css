@@ -12,35 +12,7 @@
   border-left: 4px solid var(--gold);
   padding-left: 10px;
 }
-.market-overview-page .futures-quote,
-.market-overview-page .stock-card.market-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: none;
-}
-.market-overview-page .futures-symbol { color: var(--dim); font-weight: 700; }
-.market-overview-page .futures-price { font-family: var(--font-num); font-weight: 900; }
-.market-overview-page .futures-quote-detail .taiex-live { color: var(--gold); }
-.market-overview-page .paper-section-title {
-  color: var(--text);
-  font-weight: 900;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-}
-/* 法人、漲跌家數小格：卡內小數據格 */
-.market-overview-page .info-item {
-  background: var(--surface2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-}
-.market-overview-page .info-item:hover { border-color: var(--gold-soft); }
-.market-overview-page .info-value { font-family: var(--font-num); font-weight: 700; }
-.market-overview-page .market-link-value,
-.market-overview-page .market-link-row :is(.up, .down) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
-.market-overview-page .market-link-row:hover { background: var(--gold-soft); border-radius: 6px; }
-.market-overview-page .news-ai-summary { background: var(--surface2); border-color: var(--border); border-radius: var(--radius-sm); }
-.market-overview-page .calendar-tag { border-radius: 999px; background: var(--surface2); border-color: var(--border); }
+/* 其餘大盤頁樣式見 styles/market-overview.css（dashboard-design-spec M1～M6） */
 
 /* ── 看盤（TradingTerminal）：密集型版面，維持分欄結構，只換色票、字型與數字等寬 ── */
 .terminal-wrap .terminal-left,

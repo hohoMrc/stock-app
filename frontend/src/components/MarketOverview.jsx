@@ -63,6 +63,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
   }, [wsKey]);
 
   const status = marketStatus(data?.taiex?.is_trading_day);
+  const overviewState = data ? "ok" : error ? "error" : "loading";
   const liveStamp = status === "intraday" ? "盤中即時 · 富邦 Fugle" : "最後報價快照 · 富邦 Fugle";
   const taiex = (() => {
     const base = data?.taiex;
@@ -87,27 +88,36 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
         </button>
       </div>
 
-      {error && <p className="error">❌ {error}</p>}
-      {loading && !data && <p className="loading-hint">載入中...</p>}
-
-      {data && (
-        <>
-          <HeroStrip taiex={taiex} breadth={data.breadth} futuresQuote={data.futures?.quote}
-            status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
-          <AiSummaryCard />
-          <IndexIntradayCard prevClose={data.taiex?.prev_close} status={status} dataDate={data.taiex?.data_date}
-            dayHigh={data.taiex?.high} dayLow={data.taiex?.low} />
-          <InstitutionalCard />
-
-          <IndustryCard top={data.industry_top5} bottom={data.industry_bottom5}
-            onSelectIndustry={onSelectIndustry} stamp={liveStamp} />
-          <HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} />
-          <MoversCard up={data.movers_up_top5} down={data.movers_down_top5} onSelect={onSelect} stamp={liveStamp} />
-
-          <CalendarCard onSelect={onSelect} />
-          <NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} />
-        </>
+      {/* M6：只有 overview 這一包失敗時，依賴它的卡（狀態列、產業、漲跌幅王）顯示失敗＋重試；
+          AI 摘要、走勢、法人、亮點、行事曆、新聞各自抓資料，互不影響 */}
+      {error && (
+        <p className="mo-card mo-empty">大盤統計暫時無法載入（{error}）。
+          <button type="button" className="mo-retry" onClick={load}>重試</button>
+        </p>
       )}
+      <HeroStrip taiex={taiex} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
+        status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
+      <AiSummaryCard />
+
+      <div className="mo-grid">
+        <div className="mo-main">
+          <IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
+            dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} />
+          <InstitutionalCard />
+        </div>
+        <aside className="mo-side">
+          <IndustryCard top={data?.industry_top5} bottom={data?.industry_bottom5}
+            onSelectIndustry={onSelectIndustry} stamp={liveStamp} loadState={overviewState} onRetry={load} />
+          <HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} />
+          <MoversCard up={data?.movers_up_top5} down={data?.movers_down_top5} onSelect={onSelect}
+            stamp={liveStamp} loadState={overviewState} onRetry={load} />
+        </aside>
+      </div>
+
+      <div className="mo-grid">
+        <div className="mo-main"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></div>
+        <aside className="mo-side"><CalendarCard onSelect={onSelect} /></aside>
+      </div>
     </div>
   );
 }

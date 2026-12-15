@@ -153,3 +153,17 @@
 }
 .mo-chip:hover { border-color: var(--gold); color: var(--gold); }
 .mo-chip-more { font-size: 11px; }
+
+/* ── M6 版面：桌機 主欄 2/3＋側欄 1/3；平板、手機上下堆疊 ── */
+.mo-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mo-main, .mo-side { min-width: 0; }
+.market-overview-page { max-width: 1200px; }
+@media (max-width: 1023px) {
+  .mo-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 639px) {
+  .mo-card { padding: 12px; }
+  .mo-inst-row { grid-template-columns: 3.6em 1fr auto; gap: 6px; }
+  .mo-minibars { width: 54px; }
+  .mo-fut-grid b { font-size: 14px; }
+}

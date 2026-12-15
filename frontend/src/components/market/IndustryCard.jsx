@@ -18,7 +18,7 @@ function Row({ ind, max, onSelectIndustry }) {
   );
 }
 
-export default function IndustryCard({ top, bottom, onSelectIndustry, stamp }) {
+export default function IndustryCard({ top, bottom, onSelectIndustry, stamp, loadState, onRetry }) {
   const all = [...(top || []), ...(bottom || [])];
   const max = Math.max(...all.map((i) => Math.abs(i.avg_change_pct ?? 0)), 0.01);
   return (
@@ -27,7 +27,9 @@ export default function IndustryCard({ top, bottom, onSelectIndustry, stamp }) {
         <h3 className="mo-card-title">產業強弱</h3>
         <span className="mo-stamp">{stamp}</span>
       </header>
-      {!all.length ? <p className="mo-empty">暫無產業資料</p> : (
+      {loadState === "loading" ? <div className="mo-skeleton mo-chart-skel short" />
+        : loadState === "error" ? <p className="mo-empty">暫時無法載入。<button type="button" className="mo-retry" onClick={onRetry}>重試</button></p>
+        : !all.length ? <p className="mo-empty">暫無產業資料</p> : (
         <>
           <div className="mo-sub-title">強勢前 5</div>
           {(top || []).map((ind) => <Row key={ind.industry} ind={ind} max={max} onSelectIndustry={onSelectIndustry} />)}
