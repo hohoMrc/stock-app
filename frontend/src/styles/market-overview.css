@@ -86,11 +86,12 @@
 .mo-inst-note { display: block; margin: -4px 0 8px; }
 .mo-inst-list { display: flex; flex-direction: column; }
 .mo-inst-row {
-  display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
   padding: 8px 0; border-bottom: 1px solid var(--border);
 }
 .mo-inst-row.is-total { border-bottom: none; font-weight: 900; }
-.mo-inst-label { color: var(--dim); font-weight: 700; }
+.mo-inst-label { color: var(--dim); font-weight: 700; display: flex; flex-direction: column; min-width: 0; }
+.mo-inst-split { font-size: 11px; font-weight: 400; white-space: nowrap; }
 .mo-inst-val { text-align: right; font-weight: 700; font-size: 15px; }
 .mo-minibars { display: inline-flex; gap: 3px; height: 26px; width: 70px; }
 .mo-minibar-slot { flex: 1; display: flex; height: 100%; }
@@ -167,7 +168,8 @@
 }
 @media (max-width: 639px) {
   .mo-card { padding: 12px; }
-  .mo-inst-row { grid-template-columns: 3.6em 1fr auto; gap: 6px; }
+  .mo-inst-row { gap: 6px; }
+  .mo-inst-val { font-size: 14px; }
   .mo-minibars { width: 54px; }
   .mo-fut-grid b { font-size: 14px; }
 }

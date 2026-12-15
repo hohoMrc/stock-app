@@ -14,6 +14,13 @@ const ROWS = [
 ];
 
 const val = (r, key) => (key === "total" ? r.total_net_yi : r[`${key}_net_yi`]);
+// T1：上市、上櫃拆分（新聞標題常只寫上市，例如 12/15「投信大砍 213 億」，和卡片合計不同屬正常）
+const part = (r, key, mkt) => {
+  if (key !== "total") return r[`${key}_net_yi_${mkt}`];
+  const xs = ["foreign", "trust", "dealer"].map((k) => r[`${k}_net_yi_${mkt}`]);
+  return xs.some((x) => x == null) ? null : Math.round(xs.reduce((a, b) => a + b, 0) * 100) / 100;
+};
+const fmtPart = (v) => (v == null ? "—" : fmtSigned(v, { digits: 2 }));
 
 function MiniBars({ values }) {
   const max = Math.max(...values.map((v) => Math.abs(v ?? 0)), 1);
@@ -68,22 +75,24 @@ export default function InstitutionalCard() {
         <>
           <p className="mo-stamp mo-inst-note">
             {publishedToday
-              ? `${md(latest.date)} 盤後 · 來源 證交所／櫃買中心`
-              : `今日盤後約 15:00 公布，以下為 ${md(latest.date)} 數字 · 來源 證交所／櫃買中心`}
+              ? `${md(latest.date)} 盤後 · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心`
+              : `今日盤後約 15:00 公布，以下為 ${md(latest.date)} 數字 · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心`}
           </p>
           <div className="mo-inst-list">
             {ROWS.map(({ key, label }) => {
               const v = val(latest, key);
               return (
                 <div key={key} className={`mo-inst-row${key === "total" ? " is-total" : ""}`}>
-                  <span className="mo-inst-label">{label}</span>
+                  <span className="mo-inst-label">{label}
+                    <span className="mo-inst-split num">上市 {fmtPart(part(latest, key, "twse"))}・上櫃 {fmtPart(part(latest, key, "tpex"))}</span>
+                  </span>
                   <span className={`mo-inst-val num ${dirClass(v)}`}>{fmtSigned(v, { digits: 2 })} 億</span>
                   <MiniBars values={series.map((r) => val(r, key))} />
                 </div>
               );
             })}
           </div>
-          <p className="mo-footnote">小長條為近 {series.length} 個交易日（{md(series[0]?.date)}～{md(series[series.length - 1]?.date)}），紅買超、綠賣超。</p>
+          <p className="mo-footnote">小長條為近 {series.length} 個交易日（{md(series[0]?.date)}～{md(series[series.length - 1]?.date)}），紅買超、綠賣超。外資含外資自營商、自營商含自行買賣與避險；交易所盤後可能更正，每 5 分鐘重新核對。</p>
         </>
       )}
 
