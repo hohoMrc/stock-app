@@ -6,7 +6,7 @@ body {
   margin: 0;
   font-family: -apple-system, "system-ui", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   color: #e2e8f0;
-  background: #0a0f1e;
+  background: var(--bg);
 }
 
 #root {
