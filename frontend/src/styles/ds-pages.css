@@ -151,3 +151,6 @@
 .signal-overview-page .exchange-badge { border-radius: 999px; }
 .signal-overview-page .exchange-badge.listed { background: var(--gold-soft); color: var(--gold); }
 .signal-overview-page .exchange-badge.otc    { background: var(--surface2); color: var(--dim); }
+/* 報酬率欄原本有 up/down class 但沒有對應顏色，補上漲紅跌綠 */
+.signal-overview-page .result-table td.up   { color: var(--up); }
+.signal-overview-page .result-table td.down { color: var(--down); }
