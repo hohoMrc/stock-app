@@ -30,7 +30,7 @@ export default function DividendCalendar({ onSelect }) {
   useEffect(() => { load(); }, []);
 
   return (
-    <div className="page">
+    <div className="page ds-page dividend-page">
       <div className="ranking-header">
         <h2>除權息行事曆</h2>
         <div className="ranking-meta">
