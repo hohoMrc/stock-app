@@ -73,6 +73,14 @@ function parseStateFromLocation() {
       paperPrefillTicker: null,
     };
   }
+  // L2：個股查詢頁深連結，重新整理／分享連結都能還原該檔（page=stock 為別名）
+  if (["search", "stock"].includes(params.get("page")) || (!params.get("page") && params.get("symbol"))) {
+    return {
+      activePage: "search", selectedTicker: null, selectedTickerContext: null,
+      selectedIndustry: null, paperPrefillTicker: null,
+      searchPageTicker: params.get("symbol") || null,
+    };
+  }
   if (params.get("page") === "paper" && params.get("paperTicker")) {
     return {
       activePage: "paper", selectedTicker: null, selectedTickerContext: null,
@@ -96,6 +104,9 @@ function buildUrlFromState(s) {
     params.set("industry", s.selectedIndustry.name);
     if (s.selectedIndustry.excludeTicker) params.set("exclude", s.selectedIndustry.excludeTicker);
     if (s.selectedIndustry.useParent) params.set("parent", "1");
+  } else if (s.activePage === "search" && s.searchPageTicker) {
+    params.set("page", "search");
+    params.set("symbol", s.searchPageTicker);
   } else if (s.activePage === "paper" && s.paperPrefillTicker) {
     params.set("page", "paper");
     params.set("paperTicker", s.paperPrefillTicker);
@@ -105,6 +116,14 @@ function buildUrlFromState(s) {
   const qs = params.toString();
   return qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
 }
+
+const SITE_NAME = "台股分析";
+const PAGE_TITLES = {
+  dashboard: "大盤狀態", terminal: "看盤", futures: "台指期", ranking: "成交值排行",
+  search: "個股查詢", screener: "選股篩選", watchlist: "自選清單", paper: "模擬下單",
+  alerts: "提醒", dividends: "除權息", news: "新聞", "claude-trader": "Claude 自動交易",
+  "signal-overview": "策略成績單", revenue: "月營收佈告欄", admin: "管理", monitor: "監控",
+};
 
 // 滑鼠中鍵點股票/產業列時設成 true：handleSelectStock/handleSelectIndustry 看到就改開新分頁，不在原頁跳轉
 let openInNewTabPending = false;
@@ -121,14 +140,14 @@ export default function App() {
   const [selectedTickerContext, setSelectedTickerContext] = useState(initialNavState.selectedTickerContext);
   const [selectedIndustry, setSelectedIndustry] = useState(initialNavState.selectedIndustry);
   // 個股查詢頁：搜尋框跟查詢結果放同一頁，不用跳到「detail」頁再按返回才能查下一檔
-  const [searchPageTicker, setSearchPageTicker] = useState(null);
+  const [searchPageTicker, setSearchPageTicker] = useState(initialNavState.searchPageTicker ?? null);
   const [pageHistory, setPageHistory] = useState([]);
   const [paperPrefillTicker, setPaperPrefillTicker] = useState(initialNavState.paperPrefillTicker);
 
   // 每次切頁狀態變動就同步進網址（第一次進頁時只 replace，不佔用一筆歷史記錄）
   const isFirstNavSync = useRef(true);
   useEffect(() => {
-    const navState = { activePage, selectedTicker, selectedTickerContext, selectedIndustry, paperPrefillTicker };
+    const navState = { activePage, selectedTicker, selectedTickerContext, selectedIndustry, paperPrefillTicker, searchPageTicker };
     const url = buildUrlFromState(navState);
     if (isFirstNavSync.current) {
       isFirstNavSync.current = false;
@@ -138,7 +157,15 @@ export default function App() {
     if (url !== window.location.pathname + window.location.search) {
       window.history.pushState(navState, "", url);
     }
-  }, [activePage, selectedTicker, selectedTickerContext, selectedIndustry, paperPrefillTicker]);
+  }, [activePage, selectedTicker, selectedTickerContext, selectedIndustry, paperPrefillTicker, searchPageTicker]);
+
+  // L1：分頁標題。個股頁先放代號，StockDetail 載入股名後改成「台積電 2330｜台股分析」
+  useEffect(() => {
+    const t = activePage === "detail" ? selectedTicker : activePage === "search" ? searchPageTicker : null;
+    if (t) { document.title = `${t}｜${SITE_NAME}`; return; }
+    const name = activePage === "industry" && selectedIndustry ? `${selectedIndustry.name} 產業` : PAGE_TITLES[activePage];
+    document.title = name ? `${name}｜${SITE_NAME}` : SITE_NAME;
+  }, [activePage, selectedTicker, searchPageTicker, selectedIndustry]);
 
   // 瀏覽器上一頁/下一頁：從 history state 還原（沒有 state 代表更早的紀錄，退回用網址自己解析）
   useEffect(() => {
@@ -149,6 +176,8 @@ export default function App() {
       setSelectedTickerContext(s.selectedTickerContext ?? null);
       setSelectedIndustry(s.selectedIndustry ?? null);
       setPaperPrefillTicker(s.paperPrefillTicker ?? null);
+      // 本機還原行為：回到沒帶 symbol 的查詢頁時保留上一檔，不清空
+      if (s.searchPageTicker) setSearchPageTicker(s.searchPageTicker);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -617,6 +646,7 @@ export default function App() {
             <StockSearch onSelect={(t) => setSearchPageTicker(t)} onFail={() => setSearchPageTicker(null)} />
             {searchPageTicker && (
               <StockDetail
+                setDocTitle
                 ticker={searchPageTicker}
                 scanContext={null}
                 onBack={null}
@@ -632,6 +662,7 @@ export default function App() {
         )}
         {activePage === "detail" && selectedTicker && (
           <StockDetail
+            setDocTitle
             ticker={selectedTicker}
             scanContext={selectedTickerContext}
             onBack={goBack}

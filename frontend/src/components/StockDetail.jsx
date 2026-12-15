@@ -88,7 +88,7 @@ function QuoteSidePanel({ ticker }) {
   );
 }
 
-export default function StockDetail({ ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
+export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [mobileTab, setMobileTab] = useState("quote"); // 手機版分頁："quote"|"kline"|"inst"|"ai"，桌面版不生效
@@ -101,6 +101,11 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState(false);
   // 換股票時清掉上一檔的 AI 分析結果與錯誤，不能殘留在新股票頁面
+  // L1：主頁面的個股頁把分頁標題換成「股名 代號｜台股分析」（快速查看面板不改）
+  useEffect(() => {
+    if (setDocTitle && info?.name && info?.ticker === ticker) document.title = `${info.name} ${ticker}｜台股分析`;
+  }, [setDocTitle, info, ticker]);
+
   useEffect(() => { setAnalysis(""); setAnalysisError(false); }, [ticker]);
   const tickerRef = useRef(ticker);   // 分析回來時比對「現在」的股票，避免舊股票結果蓋到新頁面
   tickerRef.current = ticker;
