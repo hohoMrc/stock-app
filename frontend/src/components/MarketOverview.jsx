@@ -1,145 +1,18 @@
 import { useState, useEffect } from "react";
-import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews } from "../api";
-import { hasTodayCloseData, isTradingHours } from "../marketHours";
-import { fmtSigned as fmtSignedShared, dirClass, roundTo } from "../priceDir";
+import { getMarketOverview, getMarketBreadth, getWeeklyCalendar, getPremarketNews } from "../api";
+import { isTradingHours } from "../marketHours";
 import HeroStrip from "./market/HeroStrip";
 import AiSummaryCard from "./market/AiSummaryCard";
 import IndexIntradayCard from "./market/IndexIntradayCard";
 import InstitutionalCard from "./market/InstitutionalCard";
+import IndustryCard from "./market/IndustryCard";
+import HighlightsCard from "./market/HighlightsCard";
+import MoversCard from "./market/MoversCard";
 import { marketStatus } from "./market/marketStatus";
 import "../styles/market-overview.css";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
-
-const SCAN_LABELS = {
-  ma_squeeze:            "⚡ 鳥嘴與分歧",
-};
-
-
-// R3：改用共用版本，避免四捨五入後出現「-0」
-const fmtSigned = (v, suffix = "") => fmtSignedShared(v, { digits: 3, suffix });
-
-function ScanCountsCard({ scanCounts, onNavigate }) {
-  return (
-    <div className="stock-card market-panel">
-      <h3 className="paper-section-title">📋 {hasTodayCloseData() ? "今日訊號" : "昨日訊號"}</h3>
-      <div className="market-link-list">
-        {Object.entries(SCAN_LABELS).map(([key, label]) => (
-          <div key={key} className="market-link-row" onClick={() => onNavigate("screener", key)}>
-            <span>{label}</span>
-            <span className="market-link-count">{scanCounts?.[key] ?? "—"} 支 →</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function IndustryList({ title, industries, onSelectIndustry, onSelect, direction = "up" }) {
-  const [expanded, setExpanded] = useState(null);
-  const [moversMap, setMoversMap] = useState({});
-  const [loadingKey, setLoadingKey] = useState(null);
-
-  const toggle = (industry) => {
-    if (expanded === industry) {
-      setExpanded(null);
-      return;
-    }
-    setExpanded(industry);
-    if (!moversMap[industry]) {
-      setLoadingKey(industry);
-      getIndustryTopMovers(industry, 5, direction)
-        .then((res) => setMoversMap((m) => ({ ...m, [industry]: res.data.stocks })))
-        .catch(() => setMoversMap((m) => ({ ...m, [industry]: [] })))
-        .finally(() => setLoadingKey(null));
-    }
-  };
-
-  return (
-    <div className="stock-card market-panel">
-      <h3 className="paper-section-title">{title}</h3>
-      {!industries?.length ? (
-        <p className="no-data">暫無資料</p>
-      ) : (
-        industries.map((ind) => {
-          const isOpen = expanded === ind.industry;
-          const movers = moversMap[ind.industry];
-          return (
-            <div key={ind.industry} className="market-industry-group">
-              <div
-                className="market-link-row market-link-clickable"
-                onClick={() => toggle(ind.industry)}
-              >
-                <span>{ind.industry}</span>
-                <span className="market-link-value">
-                  <span className={ind.avg_change_pct > 0 ? "up" : ind.avg_change_pct < 0 ? "down" : ""}>
-                    {fmtSigned(ind.avg_change_pct, "%")}
-                  </span>
-                  <span className={`market-caret ${isOpen ? "open" : ""}`}>▾</span>
-                </span>
-              </div>
-              {isOpen && (
-                <div className="market-industry-movers">
-                  {loadingKey === ind.industry ? (
-                    <p className="no-data">載入中...</p>
-                  ) : !movers?.length ? (
-                    <p className="no-data">暫無個股資料</p>
-                  ) : (
-                    <>
-                      {movers.map((s) => (
-                        <div
-                          key={s.ticker}
-                          className="market-link-row market-link-clickable"
-                          onClick={(e) => { e.stopPropagation(); onSelect(s.ticker); }}
-                        >
-                          <span>{s.ticker} {s.name}</span>
-                          <span className={s.change_pct > 0 ? "up" : s.change_pct < 0 ? "down" : ""}>
-                            {fmtSigned(s.change_pct, "%")}
-                          </span>
-                        </div>
-                      ))}
-                      <div
-                        className="market-industry-more"
-                        onClick={(e) => { e.stopPropagation(); onSelectIndustry(ind.industry); }}
-                      >
-                        看該產業全部個股 →
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })
-      )}
-    </div>
-  );
-}
-
-function MoversList({ title, stocks, onSelect }) {
-  return (
-    <div className="stock-card market-panel">
-      <h3 className="paper-section-title">{title}</h3>
-      {!stocks?.length ? (
-        <p className="no-data">暫無資料</p>
-      ) : (
-        stocks.map((s) => (
-          <div
-            key={s.ticker}
-            className="market-link-row market-link-clickable"
-            onClick={() => onSelect(s.ticker)}
-          >
-            <span>{s.ticker} {s.name}</span>
-            <span className={s.change_pct > 0 ? "up" : s.change_pct < 0 ? "down" : ""}>
-              {fmtSigned(s.change_pct, "%")}
-            </span>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
 
 // ETF 代號都是 00 開頭（例：台新永續高息中小(00936) 除息）
 const isEtfEvent = (item) => /\((00\w+)\)/.test(item.title);
@@ -316,6 +189,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
   }, [wsKey]);
 
   const status = marketStatus(data?.taiex?.is_trading_day);
+  const liveStamp = status === "intraday" ? "盤中即時 · 富邦 Fugle" : "最後報價快照 · 富邦 Fugle";
   const taiex = (() => {
     const base = data?.taiex;
     // 只有盤中才套 WebSocket 即時點位；盤前／盤後／休市顯示 REST 的收盤資料，不顯示假的跳動
@@ -351,19 +225,10 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
             dayHigh={data.taiex?.high} dayLow={data.taiex?.low} />
           <InstitutionalCard />
 
-          <div className="market-overview-cols">
-            <ScanCountsCard scanCounts={data.scan_counts} onNavigate={onNavigate} />
-          </div>
-
-          <div className="market-overview-cols">
-            <IndustryList title="🔥 今日強勢產業 Top5" industries={data.industry_top5} onSelectIndustry={onSelectIndustry} onSelect={onSelect} direction="up" />
-            <IndustryList title="❄️ 今日弱勢產業 Top5" industries={data.industry_bottom5} onSelectIndustry={onSelectIndustry} onSelect={onSelect} direction="down" />
-          </div>
-
-          <div className="market-overview-cols">
-            <MoversList title="📈 漲幅王 Top5" stocks={data.movers_up_top5} onSelect={onSelect} />
-            <MoversList title="📉 跌幅王 Top5" stocks={data.movers_down_top5} onSelect={onSelect} />
-          </div>
+          <IndustryCard top={data.industry_top5} bottom={data.industry_bottom5}
+            onSelectIndustry={onSelectIndustry} stamp={liveStamp} />
+          <HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} />
+          <MoversCard up={data.movers_up_top5} down={data.movers_down_top5} onSelect={onSelect} stamp={liveStamp} />
 
           <WeeklyCalendar />
 
