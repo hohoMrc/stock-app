@@ -282,11 +282,20 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
     if (!intradayData.length) return ["auto", "auto"];
     const values = intradayData.flatMap((d) => [d.price, d.average]).filter((v) => v != null);
     if (intradayPrevClose != null) values.push(intradayPrevClose);
-    if (intradayGates) values.push(intradayGates.upper, intradayGates.mid, intradayGates.lower);
+    // D2：縱軸只依當日價格（含昨收參考線）縮放；三關價不撐開縱軸，超出範圍的只在標題列標數值。
+    // 以前把三關一起算進範圍，價差大時價格線會被壓成一條平線。
     if (!values.length) return ["auto", "auto"];
     const min = Math.min(...values), max = Math.max(...values);
     const pad = Math.max((max - min) * 0.08, 0.5);
     return [min - pad, max + pad];
+  })();
+  // 超出縱軸範圍的三關價（recharts 的 ReferenceLine 預設會丟掉範圍外的線）
+  const intradayGatesOutside = (() => {
+    if (!intradayGates || intradayYDomain[0] === "auto") return [];
+    const [min, max] = intradayYDomain;
+    return [["上關", intradayGates.upper], ["中關", intradayGates.mid], ["下關", intradayGates.lower]]
+      .filter(([, v]) => v > max || v < min)
+      .map(([label, value]) => ({ label, value, dir: value > max ? "↑" : "↓" }));
   })();
   // 價格線紅漲綠跌：用漸層在昨收的 Y 座標分色，不用逐點判斷
   const intradayGradientOffset = (() => {
@@ -419,6 +428,11 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               aria-label="三關價計算方式說明"
             >
               ⓘ 三關
+            </span>
+          )}
+          {intradayGatesOutside.length > 0 && (
+            <span className="gates-outside num" title="這些三關價超出今日走勢範圍，圖上不畫線">
+              {intradayGatesOutside.map((g) => `${g.label} ${g.value}${g.dir}`).join("　")}
             </span>
           )}
           <div className="intraday-header-stats">

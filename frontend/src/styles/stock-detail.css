@@ -21,7 +21,7 @@
 }
 
 /* ── Hero ── */
-.sd-hero { display: flex; flex-direction: column; gap: 12px; }
+.sd-hero { display: flex; flex-direction: column; gap: 12px; container: sd-hero / inline-size; }
 .sd-hero-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .sd-hero-name h2 { margin: 0; font-size: 22px; color: var(--text); }
 .sd-hero-code { color: var(--dim); font-size: 15px; }
@@ -35,7 +35,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
-@container (min-width: 560px) { .sd-stats { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+/* 摘要數字格依 Hero 卡自己的寬度決定欄數：並排時 Hero 只有半寬，7 格會擠到標籤換行 */
+@container sd-hero (min-width: 680px) { .sd-stats { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .sd-summary { margin: 0; color: var(--text); font-size: 14px; line-height: 1.6; }
 .sd-summary b { color: var(--gold); }
 .sd-warnings {
@@ -106,3 +107,6 @@
   .sd-hero-price .sd-price { font-size: 36px; }
   .ds-card { padding: 14px; }
 }
+
+/* 超出走勢圖範圍的三關價 */
+.gates-outside { font-size: 11px; color: var(--dim); }
