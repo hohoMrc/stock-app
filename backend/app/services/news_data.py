@@ -64,6 +64,12 @@ def _fetch_cnyes(limit: int = 30) -> list[dict]:
                 "source":   "鉅亨網",
                 "tag":      _extract_tag(title),
                 "stocks":   stocks,
+                # B4：鉅亨編輯標註的相關個股，只留台股（symbol 以 TWS: 開頭），大盤頁新聞 chips 用
+                "tw_stocks": [
+                    {"ticker": m["code"], "name": m["name"]}
+                    for m in (it.get("market") or [])
+                    if str(m.get("symbol", "")).startswith("TWS:") and m.get("code") and m.get("name")
+                ],
                 "_pub_at":  pub_at or 0,
             })
         return items

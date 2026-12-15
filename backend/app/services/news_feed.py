@@ -62,6 +62,7 @@ def _fetch_feed_items(category: str, url: str) -> list:
                 "title": title,
                 "link": link,
                 "source": "中央社",
+                "stocks": [],   # 中央社 RSS 沒有個股標籤；鉅亨已有編輯標註，暫不自建標題比對
                 "published_at": dt.astimezone(TW_TZ).isoformat(),
                 "_dt": dt,
             })
@@ -88,6 +89,7 @@ def _fetch_cnyes_items() -> list:
                 "title": title,
                 "link": link,
                 "source": "鉅亨網",
+                "stocks": n.get("tw_stocks") or [],   # B4：只新增欄位
                 "published_at": dt.astimezone(TW_TZ).isoformat(),
                 "_dt": dt,
             })
