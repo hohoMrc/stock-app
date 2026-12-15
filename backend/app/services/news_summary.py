@@ -122,5 +122,20 @@ def summarize_news(news_items: list[dict]) -> str:
         if _CLOSE_WORDS.search(text):
             print("[news] 盤中摘要仍含收盤用語，已自動替換")
             text = text.replace("收於", "目前在").replace("收盤", "盤中")
-    return text
+    return _fix_stale_today(text, today)
+
+
+_LINE_DATE = re.compile(r"(\d{1,2})/(\d{1,2})")
+
+
+def _fix_stale_today(text: str, today) -> str:
+    """AI 偶爾會在標了舊日期的那一點裡又寫「今日」（實測：「12/14 …今日淨流入 249 億」），
+    該點第一個日期不是今天，就把「今日／今天」改成「當日」。"""
+    out = []
+    for line in text.split("\n"):
+        m = _LINE_DATE.search(line)
+        if m and (int(m.group(1)), int(m.group(2))) != (today.month, today.day):
+            line = line.replace("今日", "當日").replace("今天", "當日")
+        out.append(line)
+    return "\n".join(out)
 
