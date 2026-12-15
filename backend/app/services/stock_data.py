@@ -9,6 +9,7 @@ import urllib3
 import yfinance as yf
 import pandas as pd
 from datetime import date, timedelta, datetime, timezone
+from zoneinfo import ZoneInfo
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from app.db import get_candles, save_candles, is_candles_fresh, get_stock_meta, save_stock_meta
 from app.services.fubon_ws_reconnect import connect_client, start_reconnect
@@ -3000,11 +3001,24 @@ def get_taiex_quote() -> dict:
             prev_close = data.get("previousClose")
             if price and prev_close:
                 change = round(price - prev_close, 2)
+                total = data.get("total") or {}
+                trade_value = total.get("tradeValue")
+                ts = data.get("lastUpdated") or total.get("time")
                 result = {
                     "price": round(float(price), 2),
                     "prev_close": round(float(prev_close), 2),
                     "change": change,
                     "change_pct": round(change / prev_close * 100, 2),
+                    # B2：以下只新增欄位。開高低、時間是 Fugle IX0001 報價本來就有的
+                    "open": data.get("openPrice"),
+                    "high": data.get("highPrice"),
+                    "low":  data.get("lowPrice"),
+                    # Fugle total.tradeValue（元）：盤中累計，等於分時各分鐘 volume 加總；
+                    # 比證交所官方「總計(1~15)」少約 3%（實測 12/15：6019.8 vs 6225.5 億），盤後以 trade_value_official_yi 為準
+                    "trade_value_yi": round(trade_value / 1e8, 2) if trade_value else None,
+                    "time": datetime.fromtimestamp(ts / 1e6, ZoneInfo("Asia/Taipei")).strftime("%H:%M:%S") if ts else None,
+                    "data_date": data.get("date"),
+                    "is_close": bool(data.get("isClose")),
                 }
     except Exception as e:
         print(f"[TAIEX] Fugle 抓取失敗，改用 yfinance: {e}")
@@ -3023,10 +3037,39 @@ def get_taiex_quote() -> dict:
         except Exception as e:
             print(f"[TAIEX] yfinance 抓取失敗: {e}")
 
+    if result["price"] is not None and result.get("is_close") and result.get("data_date"):
+        result["trade_value_official_yi"] = _twse_official_trade_value_yi(result["data_date"])
+
     # 抓不到就不快取，下次重新整理會再試
     if result["price"] is not None:
         _cache_set(_ranking_cache, "taiex_quote", result)
     return result
+
+
+_official_tv_cache: dict = {}
+
+
+def _twse_official_trade_value_yi(day: str) -> float | None:
+    """B2：證交所 FMTQIK 當日集中市場成交金額（總計，元 → 億），收盤後才有；抓到才快取（同一天不會變）。"""
+    if day in _official_tv_cache:
+        return _official_tv_cache[day]
+    try:
+        resp = requests.get(
+            "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK",
+            params={"date": day.replace("-", ""), "response": "json"},
+            timeout=10, headers=_TWSE_HEADERS,
+        )
+        data = resp.json()
+        y, m, d = day.split("-")
+        roc = f"{int(y) - 1911}/{m}/{d}"
+        for row in data.get("data", []):
+            if row[0] == roc:
+                v = round(int(row[2].replace(",", "")) / 1e8, 2)
+                _official_tv_cache[day] = v
+                return v
+    except Exception as e:
+        print(f"[TAIEX] FMTQIK 成交金額抓取失敗: {e}")
+    return None
 
 
 def _institutional_amounts_twse(today: date) -> dict | None:
