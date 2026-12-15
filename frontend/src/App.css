@@ -3275,3 +3275,11 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .rank-stock .rank-code { grid-column: 2; }
   .ranking-pills { overflow-x: auto; flex-wrap: nowrap; }
 }
+
+/* ── U3 選股頁：策略按鈕附判定徽章＋超額報酬、結果 DataTable ── */
+.screener-pills { margin: 4px 0 14px; }
+.preset-verdict { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.preset-excess { font-size: 12px; font-weight: 700; }
+.screener-results { margin-top: 12px; }
+.screener-results .rank-stock { flex-direction: column; align-items: flex-start; gap: 0; }
+.screener-results .rank-code { display: inline-flex; gap: 4px; align-items: center; }

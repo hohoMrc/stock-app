@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { getSignalOverview, screenStocks, scanWeeklySurge, scanMaSqueeze, scanWeeklyPullbackMa54, getEma60Watchlist, getEma60Breakouts } from "../api";
 import { hasTodayCloseData } from "../marketHours";
-import { Pill } from "./ui";
+import { Card, PillGroup, DataTable, ChangeText, StrategyBadge } from "./ui";
+import { dirClass, fmtSigned } from "../priceDir";
 
 // 後端不同掃描來源回傳的交易所欄位有的是原始代碼（TW/TWO），有的已經是中文，統一轉成手機版卡片用的縮寫
 const EXCHANGE_TAG = { TW: "市", TWO: "櫃", "上市": "市", "上櫃": "櫃" };
@@ -269,6 +270,38 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
   const isPullbackMa54Mode = resultMode === "weekly_pullback_ma54";
   const PATTERN_LABEL = { bird_beak: "⚡ 鳥嘴與分歧", divergence: "⚡ 鳥嘴與分歧" };
 
+  // U3：結果欄依模式組合，數字欄可排序；首欄股名＋代號固定（窄版橫向捲動）
+  const pctCol = (key, label, opts = {}) => ({ key, label, num: true, sortable: true, render: (r) => <ChangeText pct={r[key]} arrow={false} />, ...opts });
+  const plainCol = (key, label, opts = {}) => ({ key, label, num: true, sortable: true, ...opts });
+  const resultColumns = [
+    { key: "ticker", label: "股票", sortable: true, sortValue: (r) => r.ticker, render: (r) => (
+      <span className="rank-stock">
+        <span className="rank-name">{r.name}</span>
+        <span className="rank-code num">{r.exchange && <span className="mrc-exchange-tag">{EXCHANGE_TAG[r.exchange] ?? r.exchange}</span>}{r.ticker}</span>
+      </span>
+    ) },
+    plainCol("close", "股價", { sortValue: (r) => r.close ?? r.price, render: (r) => r.close ?? r.price ?? "—" }),
+    pctCol("change_pct", "漲跌幅", { render: (r) => <ChangeText pct={r.change_pct} /> }),
+    resultMode === "weekly_surge" && pctCol("weekly_change_pct", "週漲幅"),
+    !isEma60WatchlistMode && !isEma60BreakoutMode && plainCol("volume_zhang", "成交量（張）", { render: (r) => r.volume_zhang?.toLocaleString() ?? "—" }),
+    isEma60WatchlistMode && { key: "first_seen_date", label: "貼線日期", sortable: true },
+    isEma60WatchlistMode && plainCol("entry_price", "進場價"),
+    isEma60WatchlistMode && pctCol("since_entry_pct", "累計漲幅"),
+    isEma60BreakoutMode && { key: "trigger_date", label: "觸發日期", sortable: true },
+    isEma60BreakoutMode && plainCol("trigger_price", "觸發價"),
+    isEma60BreakoutMode && pctCol("since_trigger_pct", "累計漲幅"),
+    isEma60BreakoutMode && pctCol("return_5d", "5日報酬"),
+    isEma60BreakoutMode && pctCol("return_10d", "10日報酬"),
+    isEma60BreakoutMode && pctCol("return_20d", "20日報酬"),
+    isPullbackMa54Mode && plainCol("ma54", "54MA"),
+    isPullbackMa54Mode && plainCol("dev_pct", "收盤距54MA", { render: (r) => (r.dev_pct != null ? `+${r.dev_pct}%` : "—") }),
+    isPullbackMa54Mode && pctCol("low_dev_pct", "近2週低點距54MA"),
+    isPullbackMa54Mode && plainCol("pullback_pct", "距高點", { render: (r) => <span className="down" title={r.peak != null ? `近26週高點 ${r.peak}` : undefined}>{r.pullback_pct != null ? `${r.pullback_pct}%` : "—"}</span> }),
+    hasMA && plainCol("ma_value", MA_OPTIONS.find((o) => o.value === filters.near_ma)?.label || "均線"),
+    hasMA && pctCol("ma_deviation_pct", "偏離"),
+    hasPattern && { key: "pattern", label: "型態", render: (r) => PATTERN_LABEL[r.pattern] ?? "—" },
+  ].filter(Boolean);
+
   return (
     <div className="page ds-page screener-page">
       <h2>選股篩選</h2>
@@ -277,20 +310,8 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
         平日 15:30 排程更新，目前顯示的是{hasTodayCloseData() ? "今天" : "前一個交易日"}收盤的資料，不是即時股價。
       </p>
 
-      <div className="ranking-tabs">
-        <button
-          className={`ranking-tab ${screenerTab === "quick" ? "active" : ""}`}
-          onClick={() => switchTab("quick")}
-        >
-          快速篩選
-        </button>
-        <button
-          className={`ranking-tab ${screenerTab === "condition" ? "active" : ""}`}
-          onClick={() => switchTab("condition")}
-        >
-          條件篩選
-        </button>
-      </div>
+      <PillGroup label="篩選方式" className="screener-pills" value={screenerTab} onChange={switchTab}
+        options={[{ value: "quick", label: "快速篩選（策略）" }, { value: "condition", label: "條件篩選" }]} />
 
       {/* 快捷條件按鈕 */}
       {screenerTab === "quick" && (
@@ -323,9 +344,14 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
                 {verdicts == null ? (
                   <span className="preset-verdict-loading">判定載入中…</span>
                 ) : (
-                  <span className={`exchange-badge verdict-badge ${VERDICT_CLASS[v?.verdict] || "pending"}`}>
-                    {v?.verdict || "無資料"}
-                  </span>
+                  <>
+                    <StrategyBadge verdict={v?.verdict}>{v?.verdict || "無資料"}</StrategyBadge>
+                    {v?.excess_20d != null && (
+                      <span className={`preset-excess num ${dirClass(v.excess_20d)}`} title="回測 20 日超額報酬（相對大盤）">
+                        超額 {fmtSigned(v.excess_20d, { digits: 1, suffix: "%" })}
+                      </span>
+                    )}
+                  </>
                 )}
                 {onOpenScorecard && (
                   <button type="button" className="preset-scorecard-link" onClick={() => onOpenScorecard(PRESET_SCAN_TYPE[key])}>
@@ -528,11 +554,12 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
       )}
 
       {loading && (
-        <p className="loading-hint">正在掃描中，請稍候...</p>
+        <Card className="screener-loading" state="loading" skeletonHeight={180} />
       )}
+      {loading && <p className="loading-hint" role="status">掃描全市場中（讀資料庫收盤價），通常數秒到數十秒…</p>}
 
       {searched && !loading && error && (
-        <p className="error">❌ {error}</p>
+        <Card state="error" errorText={`掃描失敗：${error}`} onRetry={null} />
       )}
 
       {screenerTab === "quick" && !searched && !loading && !error && (
@@ -559,140 +586,18 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
               </p>
             );
           })()}
-          <h3>篩選結果（{results.length} 筆）
-            {scanDate && (resultMode === "weekly_surge" || resultMode === "bird_beak") && (
-              <Pill style={{ marginLeft: 8 }}>掃描基準：{scanDate} 收盤</Pill>
-            )}
-          </h3>
-          {results.length === 0 ? (
-            <p className="no-data">沒有符合條件的股票</p>
-          ) : (
-            <div className="ranking-table-wrap">
-            <table className="result-table">
-              <thead>
-                <tr>
-                  <th className="col-ticker">代號</th>
-                  <th className="col-name">名稱</th>
-                  <th>股價</th>
-                  <th>漲跌幅</th>
-                  {resultMode === "weekly_surge" && <th>週漲幅</th>}
-                  {!isEma60WatchlistMode && !isEma60BreakoutMode && <th>成交量(張)</th>}
-                  {isEma60WatchlistMode && <th>貼線日期</th>}
-                  {isEma60WatchlistMode && <th>進場價</th>}
-                  {isEma60WatchlistMode && <th>累計漲幅</th>}
-                  {isEma60BreakoutMode && <th>觸發日期</th>}
-                  {isEma60BreakoutMode && <th>觸發價</th>}
-                  {isEma60BreakoutMode && <th>累計漲幅</th>}
-                  {isEma60BreakoutMode && <th>5日報酬</th>}
-                  {isEma60BreakoutMode && <th>10日報酬</th>}
-                  {isEma60BreakoutMode && <th>20日報酬</th>}
-                  {isPullbackMa54Mode && <th>54MA</th>}
-                  {isPullbackMa54Mode && <th>收盤距54MA</th>}
-                  {isPullbackMa54Mode && <th>近2週低點距54MA</th>}
-                  {isPullbackMa54Mode && <th>距高點</th>}
-                  {hasMA && <th>{MA_OPTIONS.find(o => o.value === filters.near_ma)?.label}</th>}
-                  {hasMA && <th>偏離</th>}
-                  {hasPattern && <th>型態</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((s) => (
-                  <tr
-                    key={s.ticker}
-                    className={`industry-row-clickable ${(() => { const v = s.change_pct ?? s.weekly_change_pct; return v > 0 ? "row-up" : v < 0 ? "row-down" : ""; })()}`}
-                    onClick={() => onSelect(s.ticker, resultMode)}
-                  >
-                    <td className="col-ticker">{s.ticker}</td>
-                    <td className="col-name">
-                      <span className="col-name-full">{s.name}</span>
-                      <span className="col-name-short">
-                        {s.name && s.name.length > 4 ? `${s.name.slice(0, 4)}...` : s.name}
-                      </span>
-                      <span className="col-name-sub">
-                        {s.exchange && (
-                          <span className="mrc-exchange-tag">
-                            {EXCHANGE_TAG[s.exchange] ?? s.exchange}
-                          </span>
-                        )}
-                        <span className="mrc-ticker">{s.ticker}</span>
-                      </span>
-                    </td>
-                    <td>{s.close ?? s.price ?? "—"}</td>
-                    <td className={s.change_pct > 0 ? "deviation-up" : s.change_pct < 0 ? "deviation-down" : ""}>
-                      {s.change_pct != null ? `${s.change_pct > 0 ? "+" : ""}${s.change_pct}%` : "—"}
-                    </td>
-                    {resultMode === "weekly_surge" && (
-                      <td className={s.weekly_change_pct > 0 ? "deviation-up" : s.weekly_change_pct < 0 ? "deviation-down" : ""}>
-                        {s.weekly_change_pct != null ? `${s.weekly_change_pct > 0 ? "+" : ""}${s.weekly_change_pct}%` : "—"}
-                      </td>
-                    )}
-                    {!isEma60WatchlistMode && !isEma60BreakoutMode && (
-                      <td>{s.volume_zhang != null ? s.volume_zhang.toLocaleString() : "—"}</td>
-                    )}
-                    {isEma60WatchlistMode && <td>{s.first_seen_date ?? "—"}</td>}
-                    {isEma60WatchlistMode && <td>{s.entry_price ?? "—"}</td>}
-                    {isEma60WatchlistMode && (
-                      <td className={s.since_entry_pct > 0 ? "deviation-up" : s.since_entry_pct < 0 ? "deviation-down" : ""}>
-                        {s.since_entry_pct != null ? `${s.since_entry_pct > 0 ? "+" : ""}${s.since_entry_pct}%` : "—"}
-                      </td>
-                    )}
-                    {isEma60BreakoutMode && <td>{s.trigger_date ?? "—"}</td>}
-                    {isEma60BreakoutMode && <td>{s.trigger_price ?? "—"}</td>}
-                    {isEma60BreakoutMode && (
-                      <td className={s.since_trigger_pct > 0 ? "deviation-up" : s.since_trigger_pct < 0 ? "deviation-down" : ""}>
-                        {s.since_trigger_pct != null ? `${s.since_trigger_pct > 0 ? "+" : ""}${s.since_trigger_pct}%` : "—"}
-                      </td>
-                    )}
-                    {isEma60BreakoutMode && (
-                      <td className={s.return_5d > 0 ? "deviation-up" : s.return_5d < 0 ? "deviation-down" : ""}>
-                        {s.return_5d != null ? `${s.return_5d > 0 ? "+" : ""}${s.return_5d}%` : "—"}
-                      </td>
-                    )}
-                    {isEma60BreakoutMode && (
-                      <td className={s.return_10d > 0 ? "deviation-up" : s.return_10d < 0 ? "deviation-down" : ""}>
-                        {s.return_10d != null ? `${s.return_10d > 0 ? "+" : ""}${s.return_10d}%` : "—"}
-                      </td>
-                    )}
-                    {isEma60BreakoutMode && (
-                      <td className={s.return_20d > 0 ? "deviation-up" : s.return_20d < 0 ? "deviation-down" : ""}>
-                        {s.return_20d != null ? `${s.return_20d > 0 ? "+" : ""}${s.return_20d}%` : "—"}
-                      </td>
-                    )}
-                    {isPullbackMa54Mode && <td>{s.ma54 ?? "—"}</td>}
-                    {isPullbackMa54Mode && <td>{s.dev_pct != null ? `+${s.dev_pct}%` : "—"}</td>}
-                    {isPullbackMa54Mode && (
-                      <td className={s.low_dev_pct < 0 ? "deviation-down" : ""}>
-                        {s.low_dev_pct != null ? `${s.low_dev_pct > 0 ? "+" : ""}${s.low_dev_pct}%` : "—"}
-                      </td>
-                    )}
-                    {isPullbackMa54Mode && (
-                      <td className="deviation-down" title={s.peak != null ? `近26週高點 ${s.peak}` : undefined}>
-                        {s.pullback_pct != null ? `${s.pullback_pct}%` : "—"}
-                      </td>
-                    )}
-                    {hasMA && <td>{s.ma_value ?? "—"}</td>}
-                    {hasMA && (
-                      <td className={
-                        s.ma_deviation_pct > 0 ? "deviation-up"
-                        : s.ma_deviation_pct < 0 ? "deviation-down"
-                        : ""
-                      }>
-                        {s.ma_deviation_pct != null
-                          ? `${s.ma_deviation_pct > 0 ? "+" : ""}${s.ma_deviation_pct}%`
-                          : "—"}
-                      </td>
-                    )}
-                    {hasPattern && (
-                      <td className="pattern-tag">
-                        {PATTERN_LABEL[s.pattern] ?? "—"}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
-          )}
+          <Card
+            className="screener-results"
+            title={`篩選結果（${results.length} 筆）`}
+            stamp={scanDate && (resultMode === "weekly_surge" || resultMode === "bird_beak") ? `掃描基準：${scanDate} 收盤` : (resultMode ? `資料：${hasTodayCloseData() ? "今天" : "前一交易日"}收盤` : null)}
+            state={results.length === 0 ? "empty" : "ok"}
+            emptyText="沒有符合條件的股票。可以放寬條件，或換一個策略看看。"
+          >
+            <DataTable columns={resultColumns} rows={results} rowKey={(r) => r.ticker}
+              onRowClick={(r) => onSelect(r.ticker, resultMode)}
+              defaultSort={resultMode === "weekly_surge" ? { key: "weekly_change_pct", dir: "desc" } : null} />
+            <p className="ui-footnote">表頭可點擊排序；點任一列看個股頁與綜合評分。</p>
+          </Card>
         </div>
       )}
     </div>
