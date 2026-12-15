@@ -20,7 +20,8 @@ function saveHistory(list) {
 
 // onFail：查詢失敗時通知外層清掉上一檔的結果，避免舊資料看起來像這次查詢的結果
 // hasResult：外層已經在顯示某一檔時就不放快捷鈕（L8）
-export default function StockSearch({ onSelect, onFail, hasResult = false }) {
+// onPending：S6 查詢中通知外層把舊結果淡化，避免查詢期間舊股資料看起來像這次的結果
+export default function StockSearch({ onSelect, onFail, onPending, hasResult = false }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -163,6 +164,7 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
   const fetchStock = async (ticker) => {
     setLoading(true);
     setError("");
+    onPending?.(true);
     try {
       const res = await getStock(ticker);
       // 驗證代號有效後直接跳轉到股價走勢頁
@@ -173,6 +175,7 @@ export default function StockSearch({ onSelect, onFail, hasResult = false }) {
       onFail?.();
     } finally {
       setLoading(false);
+      onPending?.(false);
     }
   };
 

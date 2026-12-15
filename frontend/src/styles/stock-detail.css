@@ -110,3 +110,14 @@
 
 /* 超出走勢圖範圍的三關價 */
 .gates-outside { font-size: 11px; color: var(--dim); }
+
+/* S6：查詢中把舊結果淡化並鎖住操作，避免誤讀成這次的查詢結果 */
+.sd-result { position: relative; }
+.sd-result.is-pending > .sd-page { opacity: 0.35; pointer-events: none; transition: opacity 0.15s; }
+.sd-pending-badge {
+  position: sticky; top: 72px; z-index: 5;
+  width: fit-content; margin: 0 auto -36px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--surface2); border: 1px solid var(--gold); color: var(--gold);
+  font-weight: 700; font-size: 14px;
+}

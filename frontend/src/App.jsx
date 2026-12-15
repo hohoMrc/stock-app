@@ -143,6 +143,8 @@ export default function App() {
   const [selectedIndustry, setSelectedIndustry] = useState(initialNavState.selectedIndustry);
   // 個股查詢頁：搜尋框跟查詢結果放同一頁，不用跳到「detail」頁再按返回才能查下一檔
   const [searchPageTicker, setSearchPageTicker] = useState(initialNavState.searchPageTicker ?? null);
+  // S6：個股查詢送出後、結果回來前，舊結果淡化並標示查詢中
+  const [searchPending, setSearchPending] = useState(false);
   const [pageHistory, setPageHistory] = useState([]);
   const [paperPrefillTicker, setPaperPrefillTicker] = useState(initialNavState.paperPrefillTicker);
 
@@ -645,8 +647,10 @@ export default function App() {
         )}
         {activePage === "search" && (
           <>
-            <StockSearch hasResult={!!searchPageTicker} onSelect={(t) => setSearchPageTicker(t)} onFail={() => setSearchPageTicker(null)} />
+            <StockSearch hasResult={!!searchPageTicker} onSelect={(t) => setSearchPageTicker(t)} onFail={() => setSearchPageTicker(null)} onPending={setSearchPending} />
             {searchPageTicker && (
+              <div className={`sd-result ${searchPending ? "is-pending" : ""}`} aria-busy={searchPending}>
+              {searchPending && <div className="sd-pending-badge" role="status">查詢中…</div>}
               <StockDetail
                 setDocTitle
                 ticker={searchPageTicker}
@@ -659,6 +663,7 @@ export default function App() {
                 username={username}
                 onRequireLogin={() => setShowAuth(true)}
               />
+              </div>
             )}
           </>
         )}
