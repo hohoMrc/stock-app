@@ -88,6 +88,10 @@ function QuoteSidePanel({ ticker }) {
   );
 }
 
+// L5：法人買賣超四捨五入到整數張（原始資料是股數換算，會有小數）
+const fmtZhang = (v) => (v == null ? "—" : Math.round(v).toLocaleString());
+const fmtZhangAxis = (v) => (Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)}萬` : Math.round(v).toLocaleString());
+
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
   const [showAlertModal, setShowAlertModal] = useState(false);
@@ -646,7 +650,8 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
                   return `${parseInt(m)}/${parseInt(d)}`;
                 }}
               />
-              <YAxis tick={{ fontSize: 11 }} width={50} />
+              {/* L5：軸刻度大於萬張時用「萬」縮寫，單位仍是張，跟下方表格一致 */}
+              <YAxis tick={{ fontSize: 11 }} width={50} tickFormatter={fmtZhangAxis} />
               <Tooltip
                 labelFormatter={(l) => {
                   const [y, m, d] = l.split("-");
@@ -654,7 +659,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
                 }}
                 formatter={(v, name) => {
                   const label = { foreign_net: "外資", trust_net: "投信", dealer_net: "自營商", total_net: "合計" }[name] || name;
-                  return [`${v} 張`, label];
+                  return [`${fmtZhang(v)} 張`, label];
                 }}
               />
               <Bar dataKey="total_net" name="total_net">
@@ -674,10 +679,10 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               {[...instTrades].reverse().map((r) => (
                 <tr key={r.date}>
                   <td>{r.date.slice(5)}</td>
-                  <td className={r.foreign_net > 0 ? "up" : r.foreign_net < 0 ? "down" : ""}>{r.foreign_net}</td>
-                  <td className={r.trust_net > 0 ? "up" : r.trust_net < 0 ? "down" : ""}>{r.trust_net}</td>
-                  <td className={r.dealer_net > 0 ? "up" : r.dealer_net < 0 ? "down" : ""}>{r.dealer_net}</td>
-                  <td className={r.total_net > 0 ? "up" : r.total_net < 0 ? "down" : ""}>{r.total_net}</td>
+                  <td className={r.foreign_net > 0 ? "up" : r.foreign_net < 0 ? "down" : ""}>{fmtZhang(r.foreign_net)}</td>
+                  <td className={r.trust_net > 0 ? "up" : r.trust_net < 0 ? "down" : ""}>{fmtZhang(r.trust_net)}</td>
+                  <td className={r.dealer_net > 0 ? "up" : r.dealer_net < 0 ? "down" : ""}>{fmtZhang(r.dealer_net)}</td>
+                  <td className={r.total_net > 0 ? "up" : r.total_net < 0 ? "down" : ""}>{fmtZhang(r.total_net)}</td>
                 </tr>
               ))}
             </tbody>
