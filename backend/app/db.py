@@ -16,6 +16,16 @@ def _conn() -> sqlite3.Connection:
     if conn is None:
         conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        # 1.1：WAL 讓「多讀一寫」可並行，排程寫入時線上 API 讀取不會互卡（以前 rollback journal
+        # 模式下 daily_update 曾因預熱讀取鎖住而大量 database is locked）。
+        # journal_mode 會寫進 DB 檔、設一次就永久生效；busy_timeout／synchronous 是每條連線各自的設定，所以每次都要設。
+        # WAL 下 synchronous=NORMAL 不會損壞資料庫，最壞只是斷電時遺失最後幾筆已提交的交易。
+        conn.execute("PRAGMA busy_timeout=10000")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+        except sqlite3.OperationalError:
+            pass  # 切換需要獨占；已經是 WAL 或別的連線正在用時略過，不影響後續查詢
         _local.conn = conn
     return conn
 
