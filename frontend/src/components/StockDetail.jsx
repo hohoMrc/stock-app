@@ -379,12 +379,15 @@ export default function StockDetail({ ticker, scanContext = null, onBack, onIndu
         ))}
       </div>
 
-      <div className="mobile-stat-row">
+      {/* M8：標題下的摘要列（原本只在手機顯示，桌面也要能直接讀到），數字跟標題即時報價同一份 info */}
+      <div className="mobile-stat-row stock-summary-row">
         <div><span>開盤</span><b className={info.open != null && intradayPrevClose != null ? dirClass(info.open - intradayPrevClose) : ""}>{info.open ?? "—"}</b></div>
         <div><span>最高</span><b className={info.high != null && intradayPrevClose != null ? dirClass(info.high - intradayPrevClose) : ""}>{info.high ?? "—"}</b></div>
         <div><span>最低</span><b className={info.low != null && intradayPrevClose != null ? dirClass(info.low - intradayPrevClose) : ""}>{info.low ?? "—"}</b></div>
-        <div><span>振幅</span><b>{todayAmplitudePct != null ? `${todayAmplitudePct}%` : "—"}</b></div>
+        <div><span>昨收</span><b>{intradayPrevClose != null ? +intradayPrevClose.toFixed(2) : "—"}</b></div>
+        <div className="stat-amplitude"><span>振幅</span><b>{todayAmplitudePct != null ? `${todayAmplitudePct}%` : "—"}</b></div>
         <div><span>成交量(張)</span><b>{info.volume_zhang != null ? info.volume_zhang.toLocaleString() : "—"}</b></div>
+        <div title="今日累計量 ÷ 前 5 日均量（盤中為累計中）"><span>量比</span><b className={avgVol5 && info.volume_zhang >= avgVol5 ? "up" : ""}>{avgVol5 && info.volume_zhang != null ? (info.volume_zhang / avgVol5).toFixed(2) : "—"}</b></div>
       </div>
 
       <div className={`chart-section intraday-section tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>

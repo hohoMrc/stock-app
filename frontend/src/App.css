@@ -1993,7 +1993,17 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .tl-dir.down { color: var(--down); }
 
 /* 個股頁手機版分頁/統計列，桌面版預設不顯示（桌面版所有區塊照舊全部顯示） */
-.mobile-detail-tabs, .mobile-stat-row { display: none; }
+.mobile-detail-tabs { display: none; }
+/* M8：個股摘要列桌面也顯示 */
+.stock-summary-row {
+  display: flex; justify-content: space-between; background: var(--bg-card);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; margin-bottom: 16px;
+}
+.stock-summary-row > div { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; }
+.stock-summary-row span { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.stock-summary-row b { font-size: 15px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.stock-summary-row b.up { color: var(--up); }
+.stock-summary-row b.down { color: var(--down); }
 
 /* ── 中等寬度以下（含手機）：導覽改漢堡選單（M1：935px 時導覽擠成兩行、「更多」被裁切） ── */
 @media (max-width: 1100px) {
@@ -3068,3 +3078,6 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .login-intro-lead { font-size: 15px; color: var(--text-primary); margin: 0 0 10px; }
 .login-intro-points { margin: 0 0 12px; padding-left: 20px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.8; }
 .login-intro-note { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; }
+
+/* M8：手機寬度擠，摘要列省略振幅（K 線資訊列仍有） */
+@media (max-width: 640px) { .stock-summary-row .stat-amplitude { display: none; } }
