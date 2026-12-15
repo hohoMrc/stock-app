@@ -3202,3 +3202,31 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .site-footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
+
+/* ── U3 看盤頁：頂部狀態列（指數、漲跌家數、連線狀態）、選中列琥珀左框 ── */
+.terminal-page { display: flex; flex-direction: column; }
+.terminal-status {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap; min-height: 38px;
+  padding: 6px 16px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: 13px;
+}
+.ts-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ts-label, .ts-dim { color: var(--dim); }
+.ts-item .up { color: var(--up); } .ts-item .down { color: var(--down); }
+.ts-conn { margin-left: auto; color: var(--dim); font-size: 12px; }
+.ts-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); opacity: .6; }
+.ts-conn.is-live .ts-dot { background: var(--down); opacity: 1; }
+.ts-conn.is-down { color: var(--accent); }
+.ts-conn.is-down .ts-dot { background: var(--accent); opacity: 1; }
+.terminal-page .terminal-wrap { height: calc(100vh - 56px - 38px); }
+.tl-table tbody tr.tl-selected td { background: var(--accent-glow2); }
+.tl-table tbody tr.tl-selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+@media (min-width: 641px) and (max-width: 1100px) {
+  .terminal-page .terminal-wrap { height: auto; }
+}
+@media (max-width: 640px) {
+  .terminal-status { gap: 10px; padding: 6px 12px; font-size: 12px; }
+  .ts-breadth { display: none; }
+  .ts-conn { margin-left: 0; width: 100%; }
+  .terminal-page .terminal-wrap { height: auto; }
+  .terminal-page .terminal-wrap.terminal-mobile-list { height: calc(100dvh - 48px - 56px - 56px - env(safe-area-inset-bottom)); }
+}

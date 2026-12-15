@@ -5,6 +5,7 @@ import { getTradeValueRanking, getTurnoverRanking, getHistory, getOrderbook, get
 import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
 import { dirClass } from "../priceDir";
+import TerminalStatusBar from "./TerminalStatusBar";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -81,6 +82,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
   const [trades, setTrades]             = useState([]);
   const [obLoading, setObLoading]       = useState(false);
   const [wsKey, setWsKey]               = useState(0);   // 遞增觸發 WebSocket 重連
+  // U3：個股 WebSocket 連線狀態，斷線時明講「顯示 HH:MM:SS 最後資料」而不是靜默凍結
+  const [conn, setConn]                 = useState({ state: "idle", lastAt: null });
   const wsRef                           = useRef(null);
   const [obTab, setObTab]               = useState("book"); // "book" | "trades"
   const [intradayData, setIntradayData] = useState([]);
@@ -387,9 +390,12 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
     if (wsRef.current) { wsRef.current.close(); wsRef.current = null; }
     const ws = new WebSocket(`${WS_BASE}/ws/stock?symbol=${selected.ticker}`);
     wsRef.current = ws;
+    const stamp = () => new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
+    ws.onopen = () => setConn((c) => ({ state: "live", lastAt: c.lastAt }));
     ws.onmessage = (e) => {
       try {
         const data = JSON.parse(e.data);
+        setConn({ state: "live", lastAt: stamp() });
         if (data.event === "keepalive") return;
         if (data.channel === "books") {
           const norm = (arr) => (arr || []).map((x) => ({
@@ -413,7 +419,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
     };
     ws.onerror = () => {};
     ws.onclose = () => {
-      // 斷線後 3 秒自動重連
+      // 斷線後 3 秒自動重連；期間狀態列顯示最後資料時間
+      setConn((c) => ({ state: "down", lastAt: c.lastAt }));
       setTimeout(() => setWsKey((k) => k + 1), 3000);
     };
     return () => {
@@ -469,6 +476,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
   );
 
   return (
+    <div className={`terminal-page ${mobileView === "list" ? "is-mobile-list" : ""}`}>
+    <TerminalStatusBar conn={selected ? conn : null} />
     <div className={`terminal-wrap ds-page ${mobileView === "list" ? "terminal-mobile-list" : ""}`} ref={wrapRef}>
       {/* ── 手機：個股頁頂部（返回名單 + 行情/K線 分頁）── */}
       {mobileView !== "list" && selected && (
@@ -695,6 +704,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
           <div className="terminal-empty">← 從左側點選股票查看圖表</div>
         )}
       </div>
+    </div>
     </div>
   );
 }
