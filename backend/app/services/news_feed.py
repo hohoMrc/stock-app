@@ -8,6 +8,7 @@
   07:30 TG 熱門新聞用的是同一支，自帶分類標籤如〈熱門股〉〈台股盤前要聞〉、
   品質比純 RSS 標題好）
 """
+import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -179,3 +180,43 @@ def get_today_focus_summary(force: bool = False) -> dict | None:
     entry = {"text": summary, "generated_at": now.strftime("%Y-%m-%d %H:%M"), "phase": phase}
     _cache_set(cache_key, entry)
     return _out(entry, False)
+
+
+_page_lock = threading.Lock()
+_page_last_fail = {"t": 0.0}
+
+
+def get_news_page_summary() -> dict | None:
+    """T3：新聞頁「今日新聞重點」。原本只有 07:30 排程產生一次，盤後還掛著盤前內容（12/15 晚上仍寫「外資買回、指數上漲逾千點」）。
+    改成跟大盤頁摘要同一套：存檔那份的日期或盤勢階段跟現在不同就用最新鉅亨新聞重產（含 T2 數字核對），
+    回傳 phase、stale；重產失敗回舊摘要並標 stale，10 分鐘內不重試。舊欄位（date/summary/stock_watch/created_at）不變。"""
+    from app.db import get_latest_news_summary, save_news_summary
+    from app.services.news_summary import _market_phase, build_stock_watch
+
+    now = datetime.now(TW_TZ)
+    phase = _market_phase(now)
+    today = now.date().isoformat()
+    latest = get_latest_news_summary()
+
+    def _out(row: dict, stale: bool) -> dict:
+        return {**row, "phase": _PHASE_CODE.get(row.get("phase")), "stale": stale}
+
+    fresh = latest and latest["date"] == today and latest.get("phase") == phase
+    if fresh:
+        return _out(latest, False)
+    # 其他請求正在重產、或剛失敗過：先回舊的並標 stale
+    if time.time() - _page_last_fail["t"] < NEWS_TTL or not _page_lock.acquire(blocking=False):
+        return _out(latest, True) if latest else None
+    try:
+        news = get_hot_news(30)
+        if not news:
+            raise RuntimeError("抓不到新聞")
+        text = summarize_news(news)
+        save_news_summary(today, text, build_stock_watch(news), phase)
+        return _out(get_latest_news_summary(), False)
+    except Exception as e:
+        print(f"[news] 新聞頁摘要重產失敗: {e}")
+        _page_last_fail["t"] = time.time()
+        return _out(latest, True) if latest else None
+    finally:
+        _page_lock.release()

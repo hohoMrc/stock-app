@@ -10,6 +10,10 @@ function formatPubDate(pubDate) {
 
 const OTHER_TAG = "其他";
 
+const fmtCreated = (ts) => new Date(ts * 1000).toLocaleString("zh-TW", {
+  timeZone: "Asia/Taipei", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+
 export default function NewsPage({ onSelectStock }) {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,14 +81,15 @@ export default function NewsPage({ onSelectStock }) {
       {summary && (
         <div className="analysis-section">
           <div className="analysis-header">
-            <h3>今日新聞重點</h3>
-            {/* S5：每日新聞重點是早上排程產生的，標出產生時間避免誤以為是盤後最新 */}
+            {/* T3：標題跟著產生時的盤勢階段；盤勢變了後端會重產，重產失敗才會是 stale */}
+            <h3>{{ pre: "盤前新聞重點", intraday: "盤中新聞重點", post: "盤後新聞重點", closed: "休市日新聞重點" }[summary.phase] || "新聞重點"}</h3>
             <span className="news-updated">
-              {summary.created_at
-                ? `產生於 ${new Date(summary.created_at * 1000).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}`
-                : summary.date}
+              {summary.created_at ? `產生於 ${fmtCreated(summary.created_at)}` : summary.date}
             </span>
           </div>
+          {summary.stale && (
+            <p className="news-stale">新聞重點暫時無法更新，以下為 {summary.created_at ? fmtCreated(summary.created_at) : summary.date} 產生的內容，可能與目前盤勢不同。</p>
+          )}
           <div className="analysis-content">
             {summary.summary.split("\n").map((line, i) => (
               <p key={i}>{line}</p>

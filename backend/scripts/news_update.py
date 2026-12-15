@@ -104,7 +104,10 @@ try:
             print(f"[熱門新聞] AI摘要失敗: {e}")
             summary_text = "（AI摘要暫時無法產生，以下為台股觀察個股清單）"
 
-        save_news_summary(today_str, summary_text, stock_watch)
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from app.services.news_summary import _market_phase
+        save_news_summary(today_str, summary_text, stock_watch, _market_phase(datetime.now(ZoneInfo("Asia/Taipei"))))
 
         watch_lines = [
             f'{"🔥" if s["tag"] == "熱門股" else ""}<b>{html.escape(s["name"])}({s["code"]})</b>：{html.escape(s["headline"])}'

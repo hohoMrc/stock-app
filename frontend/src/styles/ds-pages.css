@@ -154,6 +154,7 @@
 .news-page .news-item-stock { border-radius: 999px; }
 .news-page .news-item-date,
 .news-page .news-updated { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.news-page .news-stale { background: var(--warn-bg); color: var(--gold); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 13px; margin: 0 0 8px; }
 
 /* ── 共用元件語彙（第二批頁面共用；根節點加 .ds-page 即生效，第一批頁面的專屬規則值相同）── */
 .ds-page .result-table { border-radius: var(--radius); background: var(--surface); }

@@ -453,6 +453,11 @@ def init_db():
             conn.execute("ALTER TABLE news_summaries ADD COLUMN stock_watch_json TEXT NOT NULL DEFAULT '[]'")
         except Exception:
             pass
+        # Migration: T3 新聞頁摘要記錄產生時的盤勢階段（盤前／盤中／盤後／休市），階段變了要重產
+        try:
+            conn.execute("ALTER TABLE news_summaries ADD COLUMN phase TEXT")
+        except Exception:
+            pass
         # Migration: 期貨成交紀錄加「成本價」欄位（平倉那筆紀錄順便存當初的建倉均價，
         # 不然只看得到平倉價跟已實現損益，看不出這趟交易的成本是多少）
         try:
@@ -1979,19 +1984,19 @@ def cancel_stock_conditional_order(user_id: int, order_id: int) -> bool:
         return cur.rowcount > 0
 
 
-def save_news_summary(date: str, summary: str, stock_watch: list | None = None):
-    """存每日新聞重點摘要（AI整理）+ 台股觀察個股清單（直接從新聞關聯個股產生），一天一筆。"""
+def save_news_summary(date: str, summary: str, stock_watch: list | None = None, phase: str | None = None):
+    """存每日新聞重點摘要（AI整理）+ 台股觀察個股清單（直接從新聞關聯個股產生），一天一筆（盤後重產會覆寫）。"""
     with _conn() as conn:
         conn.execute(
-            "INSERT OR REPLACE INTO news_summaries(date, summary, stock_watch_json, created_at) VALUES (?, ?, ?, ?)",
-            (date, summary, json.dumps(stock_watch or [], ensure_ascii=False), time.time())
+            "INSERT OR REPLACE INTO news_summaries(date, summary, stock_watch_json, created_at, phase) VALUES (?, ?, ?, ?, ?)",
+            (date, summary, json.dumps(stock_watch or [], ensure_ascii=False), time.time(), phase)
         )
 
 
 def get_latest_news_summary() -> dict | None:
     with _conn() as conn:
         row = conn.execute(
-            "SELECT date, summary, stock_watch_json, created_at FROM news_summaries ORDER BY date DESC LIMIT 1"
+            "SELECT date, summary, stock_watch_json, created_at, phase FROM news_summaries ORDER BY date DESC LIMIT 1"
         ).fetchone()
     if not row:
         return None

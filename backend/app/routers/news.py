@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from app.services.news_data import get_hot_news
-from app.db import get_latest_news_summary
+from app.services.news_feed import get_news_page_summary
 
 router = APIRouter(prefix="/api/news", tags=["news"])
 
@@ -14,5 +14,6 @@ async def hot_news(limit: int = Query(default=20, le=100)):
 
 @router.get("/summary")
 async def news_summary():
-    result = await run_in_threadpool(get_latest_news_summary)
+    # T3：盤勢階段變了（例如收盤後）會重產，回傳多 phase、stale
+    result = await run_in_threadpool(get_news_page_summary)
     return result or {}
