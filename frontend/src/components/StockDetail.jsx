@@ -96,6 +96,8 @@ const fmtZhangAxis = (v) => (Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)}�
 const LIVE_BAR_INTERVALS = ["1d", "1wk", "1mo"];
 const INTERVAL_LABEL = { "1d": "日K", "1wk": "週K", "1mo": "月K", "15m": "15分K", "60m": "60分K" };
 
+const INTRADAY_X_TICKS = ["09:00", "10:00", "11:00", "12:00", "13:00", "13:30"];
+
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
   const [showAlertModal, setShowAlertModal] = useState(false);
@@ -428,7 +430,8 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                <XAxis dataKey="time" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                {/* R1：走勢圖跟五檔並排只有半寬，自動刻度會塞 11 個時間標籤互相重疊，改固定整點 */}
+                <XAxis dataKey="time" tick={{ fontSize: 10 }} ticks={INTRADAY_X_TICKS} interval={0} />
                 <YAxis
                   domain={intradayYDomain}
                   ticks={intradayTicks}
@@ -444,9 +447,9 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
                 )}
                 {intradayGates && (
                   <>
-                    <ReferenceLine y={intradayGates.upper} stroke="#facc15" strokeDasharray="2 3" label={{ value: `上關 ${intradayGates.upper}`, position: "insideBottomLeft", fontSize: 10, fill: "#facc15" }} />
-                    <ReferenceLine y={intradayGates.mid} stroke="#a78bfa" strokeDasharray="2 3" label={{ value: `中關 ${intradayGates.mid}`, position: "insideBottomLeft", fontSize: 10, fill: "#a78bfa" }} />
-                    <ReferenceLine y={intradayGates.lower} stroke="#facc15" strokeDasharray="2 3" label={{ value: `下關 ${intradayGates.lower}`, position: "insideBottomLeft", fontSize: 10, fill: "#facc15" }} />
+                    <ReferenceLine y={intradayGates.upper} stroke="#facc15" strokeDasharray="2 3" label={{ value: `上關 ${intradayGates.upper}`, position: "insideBottomRight", fontSize: 10, fill: "#facc15" }} />
+                    <ReferenceLine y={intradayGates.mid} stroke="#a78bfa" strokeDasharray="2 3" label={{ value: `中關 ${intradayGates.mid}`, position: "insideBottomRight", fontSize: 10, fill: "#a78bfa" }} />
+                    <ReferenceLine y={intradayGates.lower} stroke="#facc15" strokeDasharray="2 3" label={{ value: `下關 ${intradayGates.lower}`, position: "insideBottomRight", fontSize: 10, fill: "#facc15" }} />
                   </>
                 )}
                 <Line type="monotone" dataKey="average" stroke="#ccc" dot={false} strokeWidth={1} isAnimationActive={false} />
@@ -720,8 +723,10 @@ function PriceBadge({ value, color, dy = 0, viewBox }) {
   const label = String(value);
   const w = label.length * 6 + 10;
   const x = viewBox.x, y = viewBox.y + dy;
+  // R1：開盤第一分鐘就是最高／最低時，徽章會蓋到左邊 Y 軸價格；左緣最多貼齊繪圖區（Y 軸寬 55）
+  const left = Math.max(x - w / 2, 57);
   return (
-    <g transform={`translate(${x - w / 2},${y - 8})`}>
+    <g transform={`translate(${left},${y - 8})`}>
       <rect width={w} height={16} rx={3} fill={color} />
       <text x={w / 2} y={11} textAnchor="middle" fontSize={10} fontWeight={700} fill="#04202b">{label}</text>
     </g>
