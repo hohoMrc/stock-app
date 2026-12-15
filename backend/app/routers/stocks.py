@@ -2,8 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
-from app.services.stock_data import get_stock_info, get_stock_history, screen_stocks, get_stocks_by_industry, scan_all_weekly_surge, scan_ma_squeeze, scan_weekly_pullback_ma54, search_stocks, get_trade_value_ranking, get_turnover_ranking, get_movers_ranking, get_industry_performance, get_industry_top_stocks, get_upcoming_dividends, get_stock_orderbook, get_stock_trades, get_watchlist_quotes, get_institutional_trades_history, get_intraday_chart, get_stock_signals, get_intraday_candles, get_stock_live_quote
-from app.services.ai_analysis import analyze_stock
+from app.services.stock_data import get_stock_info, get_stock_history, screen_stocks, get_stocks_by_industry, scan_all_weekly_surge, scan_ma_squeeze, scan_weekly_pullback_ma54, search_stocks, get_trade_value_ranking, get_turnover_ranking, get_movers_ranking, get_industry_performance, get_industry_top_stocks, get_upcoming_dividends, get_stock_orderbook, get_stock_trades, get_watchlist_quotes, get_institutional_trades_history, get_intraday_chart, get_intraday_candles, get_stock_live_quote
 
 router = APIRouter(prefix="/api/stocks", tags=["stocks"])
 
@@ -250,25 +249,6 @@ async def get_history(
         return {"ticker": ticker, "period": period, "interval": interval, "data": history}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/{ticker}/analyze")
-async def analyze(ticker: str):
-    try:
-        info = get_stock_info(ticker)
-        if not info.get("price"):
-            raise HTTPException(status_code=404, detail=f"找不到股票 {ticker}")
-        history = get_stock_history(ticker, "3mo")
-        signals = await run_in_threadpool(get_stock_signals, ticker, info)
-        analysis = await run_in_threadpool(analyze_stock, info, history, signals)
-        return {"ticker": ticker, "analysis": analysis}
-    except HTTPException:
-        raise
-    except Exception:
-        # 內部錯誤（API Key、外部 AI 服務失敗等）只進伺服器 log，不要原樣丟給前端
-        import traceback
-        print(f"[AI analyze] {ticker} 失敗:\n{traceback.format_exc()}")
-        raise HTTPException(status_code=503, detail="AI 分析暫時無法使用，請稍後再試")
 
 
 @router.get("/{ticker}")
