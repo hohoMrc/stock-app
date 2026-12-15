@@ -9,7 +9,7 @@ const VERDICT_CLASS = { "有效": "good", "普通": "fair", "無效": "bad", "�
 // 各帳戶績效個別抓：自己的模擬帳戶要登入才拿得到，某一個失敗不該讓整頁都空掉
 const safe = (p) => p.then((res) => res.data).catch(() => null);
 
-export default function SignalOverview() {
+export default function SignalOverview({ focus = null }) {
   const [signals, setSignals] = useState([]);
   const [perfs, setPerfs] = useState({});
   const [loading, setLoading] = useState(true);
@@ -31,6 +31,12 @@ export default function SignalOverview() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  // 從選股頁點「成績單 ↗」進來：資料到齊後捲到該策略那一列並標亮
+  useEffect(() => {
+    if (loading || !focus) return;
+    document.getElementById(`signal-row-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [loading, focus]);
 
   const perfRows = [
     { label: "我的股票模擬帳戶", perf: perfs.myStock, mine: true },
@@ -76,7 +82,7 @@ export default function SignalOverview() {
                 </thead>
                 <tbody>
                   {signals.map((s) => (
-                    <tr key={s.scan_type}>
+                    <tr key={s.scan_type} id={`signal-row-${s.scan_type}`} className={focus === s.scan_type ? "signal-row-focus" : ""}>
                       <td className="col-ticker">{s.label}</td>
                       <td>
                         {s.verdict ? (

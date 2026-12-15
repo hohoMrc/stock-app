@@ -116,6 +116,7 @@ const OPEN_TAB_SELECTOR = "[data-open-tab]";
 export default function App() {
   const initialNavState = parseStateFromLocation();
   const [activePage, setActivePage] = useState(initialNavState.activePage);
+  const [scorecardFocus, setScorecardFocus] = useState(null);   // 從選股頁點「成績單 ↗」要捲到哪個策略
   const [selectedTicker, setSelectedTicker] = useState(initialNavState.selectedTicker);
   const [selectedTickerContext, setSelectedTickerContext] = useState(initialNavState.selectedTickerContext);
   const [selectedIndustry, setSelectedIndustry] = useState(initialNavState.selectedIndustry);
@@ -689,7 +690,7 @@ export default function App() {
           <DividendCalendar onSelect={(t) => handleSelectStock(t)} />
         )}
         {activePage === "claude-trader" && <ClaudeTrader onSelect={(t) => handleSelectStock(t)} />}
-        {activePage === "signal-overview" && <SignalOverview />}
+        {activePage === "signal-overview" && <SignalOverview focus={scorecardFocus} />}
         {activePage === "revenue" && (
           <RevenuePage watchlist={watchlist} onSelect={(t) => handleSelectStock(t)} />
         )}
@@ -720,6 +721,8 @@ export default function App() {
             onSelect={openQuickView}
             autoScan={screenerAutoScan}
             onAutoScanHandled={() => setScreenerAutoScan(null)}
+            active={activePage === "screener"}
+            onOpenScorecard={(scanType) => { setScorecardFocus(scanType); setActivePage("signal-overview"); }}
           />
         </div>
       </main>

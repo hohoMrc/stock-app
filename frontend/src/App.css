@@ -2987,3 +2987,17 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .inst-legend-bar { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
 .inst-legend-line { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
 .analysis-error { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--text-secondary); padding: 8px 0; }
+
+/* H6：選股策略按鈕＋成績單判定徽章 */
+.preset-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.preset-verdict { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.preset-verdict-loading { color: var(--text-muted); }
+.preset-scorecard-link { background: none; border: none; padding: 0; color: var(--accent); font-size: 11px; cursor: pointer; }
+.preset-scorecard-link:hover { text-decoration: underline; }
+.preset-btn.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+.screener-guide { color: var(--text-secondary); font-size: 13px; padding: 16px 0; }
+.screener-verdict-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; padding: 8px 12px; border-radius: 8px; background: var(--bg-elevated); margin: 0 0 8px; }
+.screener-verdict-line.bad { color: #9ca3af; }
+.screener-verdict-line.good { color: #60a5fa; }
+.screener-verdict-line.fair { color: #fbbf24; }
+.signal-row-focus td { background: rgba(6, 182, 212, 0.12); }
