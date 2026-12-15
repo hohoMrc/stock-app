@@ -117,6 +117,8 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
     };
   }, [board.rows, market]);
 
+  const kpiReady = !loading && kpi.total > 0;
+
   const rankDef = RANKS.find((r) => r.id === rank) || RANKS[0];
 
   // ── 清單：套用市場/規模/產業/搜尋/榜單過濾 + 排序 ──
@@ -178,30 +180,30 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
         資料取自證交所、櫃買中心公開的「上市／上櫃每月營業收入彙總表」，每天自動更新，僅供參考非投資建議。
       </p>
 
-      {/* KPI 統計卡 */}
+      {/* KPI 統計卡（M9：資料到齊前一律顯示「—」，不先閃「0 萬／0 家」） */}
       <div className="rev-kpis">
         <div className="rev-kpi">
           <div className="rev-kpi-label">全體合計營收</div>
-          <div className="rev-kpi-value">{fmtRev(kpi.sumRev)}</div>
+          <div className="rev-kpi-value">{kpiReady ? fmtRev(kpi.sumRev) : "—"}</div>
         </div>
         <div className="rev-kpi">
           <div className="rev-kpi-label">合計年增率</div>
-          <div className={`rev-kpi-value ${pctClass(kpi.yoyPct)}`}>{fmtPct(kpi.yoyPct)}</div>
+          <div className={`rev-kpi-value ${kpiReady ? pctClass(kpi.yoyPct) : ""}`}>{kpiReady ? fmtPct(kpi.yoyPct) : "—"}</div>
         </div>
         <div className="rev-kpi">
           <div className="rev-kpi-label">年增家數</div>
           <div className="rev-kpi-value">
-            {kpi.up} <span className="rev-kpi-sub">家 · {kpi.upRatio}%</span>
+            {kpiReady ? <>{kpi.up} <span className="rev-kpi-sub">家 · {kpi.upRatio}%</span></> : "—"}
           </div>
         </div>
         <div className="rev-kpi">
           <div className="rev-kpi-label">累計年增率</div>
-          <div className={`rev-kpi-value ${pctClass(kpi.cumYoyPct)}`}>{fmtPct(kpi.cumYoyPct)}</div>
+          <div className={`rev-kpi-value ${kpiReady ? pctClass(kpi.cumYoyPct) : ""}`}>{kpiReady ? fmtPct(kpi.cumYoyPct) : "—"}</div>
         </div>
       </div>
 
       {/* 年增 / 年減 家數分布長條 */}
-      {kpi.counted > 0 && (
+      {kpiReady && kpi.counted > 0 && (
         <div className="rev-dist">
           <div className="rev-dist-bar">
             <span className="seg up" style={{ flex: kpi.up || 0.001 }} />
