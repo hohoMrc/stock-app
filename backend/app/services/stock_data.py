@@ -2633,7 +2633,7 @@ def _enrich_with_intraday(stocks: list) -> list:
             return ticker, {
                 "best_bid":           bids[0]["price"] if bids else None,
                 "best_ask":           asks[0]["price"] if asks else None,
-                "last_size_zhang":    round(last_size / 1000) if last_size else None,
+                "last_size_zhang":    int(last_size) if last_size else None,   # Fugle intraday 的量本來就是「張」，不能再 /1000（會全變 0）
                 "last_trade_dir":     last_dir,
                 "trade_volume_zhang": int(total.get("tradeVolume") or 0) or None,
                 "is_limit_up":        bool(data.get("isLimitUpPrice")),
@@ -2714,7 +2714,7 @@ def get_watchlist_quotes(tickers: list[str]) -> list[dict]:
                 "change_pct":         change_pct,
                 "best_bid":           bids[0]["price"] if bids else None,
                 "best_ask":           asks[0]["price"] if asks else None,
-                "last_size_zhang":    round(last_size / 1000) if last_size else None,
+                "last_size_zhang":    int(last_size) if last_size else None,   # Fugle intraday 的量本來就是「張」，不能再 /1000（會全變 0）
                 "last_trade_dir":     last_dir,
                 "trade_volume_zhang": int(total.get("tradeVolume") or 0) or None,
                 "is_limit_up":        bool(data.get("isLimitUpPrice")),

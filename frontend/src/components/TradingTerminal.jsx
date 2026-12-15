@@ -84,6 +84,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
   const wsRef                           = useRef(null);
   const [obTab, setObTab]               = useState("book"); // "book" | "trades"
   const [intradayData, setIntradayData] = useState([]);
+  // "loading"：還在抓（顯示載入中，不能寫「今日尚無分時資料」誤導）；"done"：抓完；"error"：抓失敗
+  const [intradayStatus, setIntradayStatus] = useState("loading");
   const intradayPollRef                 = useRef(null);
 
   // 手機版：顯示哪個面板 ("list" 名單 | "quote" 個股行情 | "kline" 個股K線)
@@ -364,12 +366,15 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
 
   // ── 當日分時走勢圖（交易時段內每15秒刷新）────────────────────────
   useEffect(() => {
-    if (!selected) { setIntradayData([]); return; }
+    if (!selected) { setIntradayData([]); setIntradayStatus("loading"); return; }
     let alive = true;
+    setIntradayData([]);
+    setIntradayStatus("loading");
+    // 跟個股頁共用同一支 /intraday-chart API
     const load = () =>
       getIntradayChart(selected.ticker)
-        .then((res) => { if (alive) setIntradayData(res.data.points); })
-        .catch(() => { if (alive) setIntradayData([]); });
+        .then((res) => { if (alive) { setIntradayData(res.data.points); setIntradayStatus("done"); } })
+        .catch(() => { if (alive) setIntradayStatus((st) => (st === "done" ? st : "error")); });
     load();
     clearInterval(intradayPollRef.current);
     intradayPollRef.current = setInterval(() => { if (isTradingHours()) load(); }, 15000);
@@ -488,7 +493,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
       {/* ── 手機：個股行情頁（上：當日走勢，下：委買委賣/成交明細）── */}
       {isMobile && mobileView === "quote" && selected && (
         <div className="terminal-mobile-quote">
-          <IntradayMiniChart data={intradayData} prevClose={prevClose} openPrice={openPrice} chartHeight={200} />
+          <IntradayMiniChart data={intradayData} status={intradayStatus} prevClose={prevClose} openPrice={openPrice} chartHeight={200} />
           {orderbookTabs}
         </div>
       )}
@@ -626,7 +631,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
           <div className="terminal-orderbook">
             <div className="ob-panels">
               <div className="ob-left-col">{orderbookTabs}</div>
-              <IntradayMiniChart data={intradayData} prevClose={prevClose} openPrice={openPrice} />
+              <IntradayMiniChart data={intradayData} status={intradayStatus} prevClose={prevClose} openPrice={openPrice} />
             </div>
           </div>
         )}
@@ -779,7 +784,7 @@ export function OrderBook({ data, loading }) {
   );
 }
 
-function IntradayMiniChart({ data, prevClose, openPrice = null, chartHeight = 110 }) {
+function IntradayMiniChart({ data, status = "done", prevClose, openPrice = null, chartHeight = 110 }) {
   const yDomain = (() => {
     if (!data.length) return ["auto", "auto"];
     const values = data.flatMap((d) => [d.price, d.average]).filter((v) => v != null);
@@ -840,7 +845,9 @@ function IntradayMiniChart({ data, prevClose, openPrice = null, chartHeight = 11
           </ResponsiveContainer>
         </>
       ) : (
-        <p className="tl-loading">今日尚無分時資料</p>
+        <p className="tl-loading">
+          {status === "loading" ? "分時資料載入中…" : status === "error" ? "分時資料暫時無法取得，稍後自動重試" : "今日尚無分時資料"}
+        </p>
       )}
     </div>
   );
