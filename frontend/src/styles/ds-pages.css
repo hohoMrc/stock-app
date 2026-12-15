@@ -223,3 +223,7 @@
 
 /* ── 除權息行事曆（DividendCalendar）── */
 .dividend-page .result-table td:not(.col-name):not(:nth-child(4)) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* ── Claude 自動選股交易（ClaudeTrader）：摘要格、持倉／訂單表格 ── */
+.claude-trader-page .result-table td:not(.col-name):not(.reason-cell) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.claude-trader-page .reason-cell { color: var(--dim); }

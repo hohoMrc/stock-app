@@ -38,7 +38,7 @@ export default function ClaudeTrader({ onSelect }) {
   const pagedOrders      = orders.slice((ordersCurPage - 1) * PAGE_SIZE, ordersCurPage * PAGE_SIZE);
 
   return (
-    <div className="page">
+    <div className="page ds-page claude-trader-page">
       <div className="ranking-header">
         <h2>Claude 自動選股交易</h2>
         <button className="refresh-btn" onClick={load} disabled={loading}>
