@@ -48,7 +48,7 @@ SITE_URL = "https://stock.holin.cc"
 
 
 def _stock_link(ticker: str) -> str:
-    return f'<a href="{SITE_URL}/?ticker={ticker}">{ticker}</a>'
+    return f'<a href="{SITE_URL}/?symbol={ticker}">{ticker}</a>'
 
 
 print("[Claude當沖] 開始檢查...")

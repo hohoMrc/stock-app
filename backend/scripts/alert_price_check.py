@@ -47,7 +47,7 @@ def _tg_notify(text: str, html: bool = False):
 
 
 def _stock_link(ticker: str, name: str) -> str:
-    return f'<a href="{SITE_URL}/?ticker={ticker}">{ticker} {name}</a>'
+    return f'<a href="{SITE_URL}/?symbol={ticker}">{ticker} {name}</a>'
 
 
 print("[到價提醒] 開始檢查...")

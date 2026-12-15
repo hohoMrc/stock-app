@@ -44,7 +44,7 @@ def _tg_notify(text: str, html: bool = False):
             print(f"[TG] 通知失敗 (chat_id={chat_id}): {e}")
 
 def _stock_link(ticker: str, name: str, extra: str = "") -> str:
-    url = f"{SITE_URL}/?ticker={ticker}"
+    url = f"{SITE_URL}/?symbol={ticker}"
     return f'<a href="{url}">{ticker} {name}</a>{extra}'
 
 

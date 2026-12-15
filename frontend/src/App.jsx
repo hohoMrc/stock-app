@@ -50,10 +50,12 @@ const INIT_FILTERS = {
 };
 
 // 網址 <-> 畫面狀態互轉，讓切頁會反映在網址上，重新整理/上一頁/下一頁才不會跳掉。
-// 也支援 ?ticker=XXXX&scan=YYYY 深層連結（從 TG 通知點進來，scan 決定預設顯示的均線）。
+// 個股頁深層連結統一用 ?symbol=XXXX&scan=YYYY（從 TG 通知點進來，scan 決定預設顯示的均線）。
+// R4：舊格式 ?ticker=XXXX 仍可開啟（相容已分享出去的連結），第一次同步網址時會被改寫成 symbol=。
 function parseStateFromLocation() {
   const params = new URLSearchParams(window.location.search);
-  const ticker = params.get("ticker");
+  const isSearchPage = ["search", "stock"].includes(params.get("page"));
+  const ticker = isSearchPage ? null : (params.get("symbol") || params.get("ticker"));
   const industry = params.get("industry");
   if (ticker) {
     return {
@@ -74,7 +76,7 @@ function parseStateFromLocation() {
     };
   }
   // L2：個股查詢頁深連結，重新整理／分享連結都能還原該檔（page=stock 為別名）
-  if (["search", "stock"].includes(params.get("page")) || (!params.get("page") && params.get("symbol"))) {
+  if (isSearchPage) {
     return {
       activePage: "search", selectedTicker: null, selectedTickerContext: null,
       selectedIndustry: null, paperPrefillTicker: null,
@@ -97,7 +99,7 @@ function parseStateFromLocation() {
 function buildUrlFromState(s) {
   const params = new URLSearchParams();
   if (s.activePage === "detail" && s.selectedTicker) {
-    params.set("ticker", s.selectedTicker);
+    params.set("symbol", s.selectedTicker);
     if (s.selectedTickerContext) params.set("scan", s.selectedTickerContext);
   } else if (s.activePage === "industry" && s.selectedIndustry) {
     params.set("page", "industry");

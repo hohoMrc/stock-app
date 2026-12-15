@@ -49,7 +49,7 @@ SIDE_LABEL = {"buy": "買進", "sell": "賣出"}
 
 
 def _stock_link(ticker: str) -> str:
-    return f'<a href="{SITE_URL}/?ticker={ticker}">{ticker}</a>'
+    return f'<a href="{SITE_URL}/?symbol={ticker}">{ticker}</a>'
 
 
 print("[股票智慧單] 開始檢查...")
