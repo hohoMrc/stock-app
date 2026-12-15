@@ -105,3 +105,28 @@ def trading_day_info(now: datetime | None = None) -> dict:
         "is_trading_day": is_trading_day(today),
         "last_trading_day": ltd.isoformat() if ltd else None,
     }
+
+
+# B3：財報申報截止日（證券交易法第 36 條，一般上市櫃公司），規則產生、不需抓取。
+# 金融保險業、海外第一上市等另有規定，這裡只列一般公司。
+_REPORT_DEADLINES = [
+    ("03-31", "年度財報申報截止"),
+    ("05-15", "第一季財報申報截止"),
+    ("08-14", "第二季財報申報截止"),
+    ("11-14", "第三季財報申報截止"),
+]
+
+
+def report_deadlines(year: int) -> list[tuple[str, str]]:
+    """回傳 [(日期, 名稱)]。截止日遇休市／假日順延到下一個交易日
+    （法規是順延到次一營業日；營業日用交易日近似，休市表沒有該年度時只跳過週末）。"""
+    out = []
+    for md, title in _REPORT_DEADLINES:
+        d = date.fromisoformat(f"{year}-{md}")
+        for _ in range(15):
+            v = is_trading_day(d)
+            if v or (v is None and d.weekday() < 5):
+                break
+            d += timedelta(days=1)
+        out.append((d.isoformat(), title))
+    return out

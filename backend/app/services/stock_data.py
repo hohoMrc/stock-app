@@ -3314,9 +3314,8 @@ def get_upcoming_dividends(days: int = 60, force: bool = False) -> list:
 
 
 def get_weekly_calendar(days: int = 8, force: bool = False) -> list:
-    """大盤狀態頁「本週行事曆」：目前只有除權息（來自 get_upcoming_dividends），
-    依日期分組，只回傳有事件的日期。法說會/總經/政策等新聞類事件之後如有
-    合適的新聞來源可再擴充進來，目前規模先只做除權息這塊。
+    """大盤狀態頁行事曆：除權息（get_upcoming_dividends）＋財報申報截止（規則產生），
+    依日期分組，只回傳有事件的日期。法說會目前沒有可用的官方來源（見 B3）。
     """
     dividends = get_upcoming_dividends(days=days, force=force)
     groups: dict[str, list] = {}
@@ -3324,7 +3323,16 @@ def get_weekly_calendar(days: int = 8, force: bool = False) -> list:
         groups.setdefault(d["date"], []).append({
             "category": "除權息",
             "title":    f'{d["name"]}({d["ticker"]}) 除{d["dividend_type"]}',
+            "ticker":   d["ticker"],   # 只新增欄位，前端做代號連結用
+            "name":     d["name"],
         })
+
+    # B3：財報申報截止（規則產生）。法說會：觀測站擋自動抓取、證交所／櫃買 OpenAPI 無此資料，暫不提供
+    from app.services.market_calendar import report_deadlines
+    today_ = date.today()
+    for y in {today_.year, (today_ + timedelta(days=days)).year}:
+        for d_str, title in report_deadlines(y):
+            groups.setdefault(d_str, []).insert(0, {"category": "財報", "title": title})
 
     weekday_names = ["一", "二", "三", "四", "五", "六", "日"]
     today = date.today()
