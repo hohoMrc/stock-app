@@ -682,7 +682,8 @@ function InstitutionalChart({ data }) {
 
       {/* 近期趨勢 bar chart */}
       <div className="inst-bars">
-        {shown.map(d => (
+        {/* 新的日期排在上面 */}
+        {[...shown].reverse().map(d => (
           <div key={d.date} className="inst-bar-row">
             <span className="inst-bar-date">{d.date?.slice(5)}</span>
             {roles.map(r => {
