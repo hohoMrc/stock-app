@@ -1,5 +1,46 @@
 import os
+import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from groq import Groq
+
+TW_TZ = ZoneInfo("Asia/Taipei")
+_CLOSE_WORDS = re.compile(r"收於|收盤")
+
+
+def _market_phase(now: datetime) -> str:
+    """依台北時間判斷台股現在是盤前／盤中／盤後／休市（摘要用語要跟著變）。"""
+    if now.weekday() >= 5:
+        return "休市"
+    try:   # 國定假日：台積電報價日期不是今天就當休市；查不到就照平日時段判斷
+        from app.services.stock_data import is_market_open_today
+        if not is_market_open_today():
+            return "休市"
+    except Exception:
+        pass
+    mins = now.hour * 60 + now.minute
+    if mins < 9 * 60:
+        return "盤前"
+    if mins <= 13 * 60 + 30:
+        return "盤中"
+    return "盤後"
+
+
+_PHASE_RULES = {
+    "盤前": "今天台股尚未開盤：不可描述今天的漲跌或收盤；提到前一交易日的收盤必須寫出日期（如「12/14 收盤」）。",
+    "盤中": "現在是盤中、尚未收盤：描述大盤或個股只能用「目前」「盤中」，絕對禁止使用「收於」「收盤」這兩個詞（包含前一日收盤也不要用，改寫成「前一交易日」）。",
+    "盤後": "今天已收盤，可以使用「收盤」「收於」等用語。",
+    "休市": "今天台股休市：不可描述今天的盤勢；提到最近交易日的狀況必須寫出日期。",
+}
+
+
+def _pub_dt(n: dict) -> datetime | None:
+    raw = n.get("published_at") or n.get("pub_date")
+    try:
+        return datetime.fromisoformat(raw).astimezone(TW_TZ) if raw else None
+    except Exception:
+        return None
 
 
 def build_stock_watch(news_items: list[dict], limit: int = 15) -> list[dict]:
@@ -30,32 +71,56 @@ def summarize_news(news_items: list[dict]) -> str:
     這裡只需要負責把當天的新聞脈絡整理成幾點重點。
     """
     client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+    now = datetime.now(TW_TZ)
+    today = now.date()
+    phase = _market_phase(now)
 
-    titles = "\n".join(
-        f"{i + 1}. {n['title']}" for i, n in enumerate(news_items)
-    )
+    # 每則都帶發布時間，非今天的另外標註，避免 AI 把前一天的新聞寫成「今日」
+    lines = []
+    for i, n in enumerate(news_items):
+        dt = _pub_dt(n)
+        stamp = f"[{dt:%m/%d %H:%M}{'，非今日' if dt.date() != today else ''}] " if dt else "[時間不明] "
+        lines.append(f"{i + 1}. {stamp}{n['title']}")
+    titles = "\n".join(lines)
 
-    prompt = f"""你是一位台股投資分析師，請根據以下今日台股新聞標題，整理今天的重點，
+    prompt = f"""你是一位台股投資分析師，請根據以下台股新聞標題，整理重點，
 讓沒時間細讀每則新聞的人也能快速掌握狀況。
 
-## 今日台股新聞標題
+## 現在時間與盤勢狀態
+台北時間 {now:%Y/%m/%d %H:%M}（{phase}）。{_PHASE_RULES[phase]}
+
+## 台股新聞標題（[ ] 內為發布時間）
 {titles}
 
-請條列整理今天最重要的財經/產業/大盤動態在說什麼，合併相似主題、不用每則都列，
+請條列整理最重要的財經/產業/大盤動態在說什麼，合併相似主題、不用每則都列，
 只抓真正重要的3-6點，個股層級的細節（例如個別公司營收）不用在這裡重複列，
 那些已經有另外的個股清單呈現。
+
+時間用語規則（務必遵守）：
+- 只有發布日期是今天（{today:%m/%d}）的新聞才能用「今日」「今天」描述。
+- 引用標註「非今日」的新聞，必須在該點寫出日期（如「12/14 宣布…」），不得寫「今日」。
 
 格式要求：純文字條列，每點一行、不超過50字，不要用表格、不要有子項目或總結段落，
 這是要塞進Telegram訊息的，越精簡越好。
 
 注意：這只是新聞整理參考，不構成投資建議。"""
 
-    response = client.chat.completions.create(
-        model="openai/gpt-oss-120b",
-        max_tokens=1024,
-        temperature=0.3,
-        reasoning_effort="low",
-        messages=[{"role": "user", "content": prompt}],
-    )
+    def _ask(extra: str = "") -> str:
+        response = client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            max_tokens=1024,
+            temperature=0.3,
+            reasoning_effort="low",
+            messages=[{"role": "user", "content": prompt + extra}],
+        )
+        return response.choices[0].message.content
 
-    return response.choices[0].message.content
+    text = _ask()
+    if phase == "盤中" and _CLOSE_WORDS.search(text):
+        # 盤中出現收盤用語：再要求一次；還是有就直接改字，畫面上不能出現
+        text = _ask("\n\n再次提醒：現在是盤中，輸出中不可出現「收於」「收盤」。")
+        if _CLOSE_WORDS.search(text):
+            print("[news] 盤中摘要仍含收盤用語，已自動替換")
+            text = text.replace("收於", "目前在").replace("收盤", "盤中")
+    return text
+
