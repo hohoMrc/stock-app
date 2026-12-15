@@ -422,7 +422,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           <>
             <ResponsiveContainer width="100%" height={180}>
               {/* top/bottom margin 留多一點，不然當天最高/最低點的浮動價格牌太靠近上下緣時會被裁掉 */}
-              <LineChart data={intradayDisplayData} margin={{ top: 24, right: 4, left: 0, bottom: 20 }}>
+              <LineChart data={intradayDisplayData} margin={{ top: 24, right: 16, left: 0, bottom: 20 }}>
                 <defs>
                   <linearGradient id="intradayPriceColor" x1="0" y1="0" x2="0" y2="1">
                     <stop offset={intradayGradientOffset} stopColor="var(--up)" />
@@ -465,7 +465,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               </LineChart>
             </ResponsiveContainer>
             <ResponsiveContainer width="100%" height={60}>
-              <BarChart data={intradayDisplayData} margin={{ top: 0, right: 4, left: 0, bottom: 0 }}>
+              <BarChart data={intradayDisplayData} margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
                 <XAxis dataKey="time" hide />
                 <YAxis width={55} tick={false} axisLine={false} tickLine={false} />
                 <Bar dataKey="volume">
