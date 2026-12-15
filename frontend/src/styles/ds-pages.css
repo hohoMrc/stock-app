@@ -231,3 +231,16 @@
 /* ── 產業相關個股（IndustryStocks）── */
 .industry-stocks-page .result-table td:not(:nth-child(2)) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .industry-stocks-page .back-btn { color: var(--gold); }
+
+/* ── 帳號管理（AdminPage）：原本是行內寫死的 slate 色，改成 token class ── */
+.admin-page .result-table td:first-child,
+.admin-page .admin-date { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.admin-page .admin-date { font-size: 0.85em; color: var(--dim); }
+.admin-page .admin-pwd-input {
+  width: 160px; padding: 4px 8px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text);
+}
+.admin-page .admin-btn-neutral { background: var(--surface2); color: var(--text); }
+/* 刪除帳號是破壞性操作：維持紅色系警示（不是漲跌語意） */
+.admin-page .admin-btn-danger { background: rgba(240, 82, 79, 0.15); color: var(--up); border-color: rgba(240, 82, 79, 0.4); }

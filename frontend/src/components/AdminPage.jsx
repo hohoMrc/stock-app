@@ -49,7 +49,7 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="page">
+    <div className="page ds-page admin-page">
       <h2>帳號管理</h2>
 
       {msg && (
@@ -77,7 +77,7 @@ export default function AdminPage() {
               <tr key={u.id}>
                 <td>{u.id}</td>
                 <td><strong>{u.username}</strong></td>
-                <td style={{ fontSize: "0.85em", color: "#94a3b8" }}>{fmtDate(u.created_at)}</td>
+                <td className="admin-date">{fmtDate(u.created_at)}</td>
                 <td>
                   {editId === u.id ? (
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -87,12 +87,11 @@ export default function AdminPage() {
                         value={newPwd}
                         onChange={(e) => setNewPwd(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleChangePwd(u.id)}
-                        style={{ width: 160, padding: "4px 8px", borderRadius: 4,
-                                 border: "1px solid #334155", background: "#0f172a", color: "#e2e8f0" }}
+                        className="admin-pwd-input"
                         autoFocus
                       />
                       <button className="view-btn" onClick={() => handleChangePwd(u.id)}>確認</button>
-                      <button className="view-btn" style={{ background: "#334155" }}
+                      <button className="view-btn admin-btn-neutral"
                         onClick={() => { setEditId(null); setNewPwd(""); }}>取消</button>
                     </div>
                   ) : (
@@ -101,7 +100,7 @@ export default function AdminPage() {
                         onClick={() => { setEditId(u.id); setNewPwd(""); setMsg(null); }}>
                         改密碼
                       </button>
-                      <button className="view-btn" style={{ background: "#7f1d1d", color: "#fca5a5" }}
+                      <button className="view-btn admin-btn-danger"
                         onClick={() => handleDelete(u.id, u.username)}>
                         刪除
                       </button>
