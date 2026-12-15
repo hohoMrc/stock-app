@@ -85,3 +85,29 @@
 .futures-page .futures-product-btn:hover:not(.active),
 .futures-page .futures-tf-btn:hover:not(.active),
 .futures-page .futures-ma-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+/* ── 排行榜（TradeValueRanking）── */
+.ranking-page .result-table { border-radius: var(--radius); background: var(--surface); }
+.ranking-page .result-table th { color: var(--dim); font-weight: 700; }
+.ranking-page .result-table td { border-bottom-color: var(--border); }
+.ranking-page .result-table td,
+.ranking-page .trade-value-cell,
+.ranking-page .rank-num,
+.ranking-page .mrc-num,
+.ranking-page .mrc-close,
+.ranking-page .mrc-vol { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+/* 名稱欄維持 UI 字型，數字欄才用等寬 */
+.ranking-page .result-table td.col-name { font-family: var(--font-ui); }
+.ranking-page .ranking-tab { font-weight: 700; }
+.ranking-page .ranking-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+/* 市場別膠囊：上市琥珀、上櫃中性灰（不用紅綠，避免跟漲跌色混淆） */
+.ranking-page .exchange-badge { border-radius: 999px; }
+.ranking-page .exchange-badge.listed { background: var(--gold-soft); color: var(--gold); }
+.ranking-page .exchange-badge.otc    { background: var(--surface2); color: var(--dim); }
+/* 手機版排行是一列一列的清單：整個清單包成一張卡片，列與列之間維持分隔線 */
+.ranking-page .mobile-rank-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 12px;
+}

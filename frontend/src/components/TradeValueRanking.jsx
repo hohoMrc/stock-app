@@ -72,7 +72,7 @@ export default function TradeValueRanking({ onSelect, onSelectIndustry }) {
   };
 
   return (
-    <div className="page">
+    <div className="page ds-page ranking-page">
       <div className="ranking-header">
         <h2>排行榜</h2>
         <div className="ranking-meta">
