@@ -65,7 +65,7 @@ export default function NewsPage({ onSelectStock }) {
   };
 
   return (
-    <div className="page news-page">
+    <div className="page ds-page news-page">
       <div className="news-header">
         <h2>台股新聞</h2>
         <div className="news-header-right">

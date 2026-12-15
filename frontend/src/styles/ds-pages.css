@@ -168,3 +168,17 @@
 .revenue-page .rev-yoy-track,
 .revenue-page .rev-heat-track { background: var(--surface2); }
 .revenue-page .revenue-month-pills button:not(.active) { background: var(--surface2); }
+
+/* ── 新聞（NewsPage）── */
+.news-page .analysis-section { background: var(--surface); border-color: var(--border); border-radius: var(--radius); box-shadow: none; }
+.news-page .analysis-header h3 { font-weight: 900; color: var(--text); }
+.news-page .analysis-content { color: var(--text); }
+.news-page .paper-section-title { color: var(--text); font-weight: 900; }
+/* 來源分頁原本選中是藍底，改成全站一致的琥珀選中態 */
+.news-page .news-source-tabs button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.news-page .news-source-tabs button:hover:not(.active) { background: var(--surface2); }
+.news-page .news-item:hover { background: var(--surface); border-color: var(--border); }
+.news-page .news-item-source,
+.news-page .news-item-stock { border-radius: 999px; }
+.news-page .news-item-date,
+.news-page .news-updated { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
