@@ -208,3 +208,10 @@
 /* 刪除鈕原本常駐紅框（紅色在台股是「漲」），改成中性，滑過才顯示紅色警示 */
 .watchlist-page .remove-btn { border-color: var(--border); color: var(--dim); }
 .watchlist-page .remove-btn:hover { border-color: var(--up); color: var(--up); }
+
+/* ── 模擬下單（PaperTrading，含當沖、期貨分頁）── */
+.paper-page .paper-order-panel { background: var(--surface); border-color: var(--border); border-radius: var(--radius); }
+.paper-page .paper-lots-label input { background: var(--surface2); border-radius: var(--radius-sm); }
+.paper-page .paper-side-tabs button { border-radius: var(--radius-sm); }
+.paper-page .paper-order-preview,
+.paper-page .result-table td:not(.col-name) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }

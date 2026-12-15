@@ -236,7 +236,7 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
   const estNet = side === "buy" ? gross + fee : gross - fee - tax;
 
   return (
-    <div className="page paper-page">
+    <div className="page ds-page paper-page">
       <div className="paper-page-header">
         <h2>模擬下單</h2>
         {assetTab === "stock" && (
@@ -372,7 +372,7 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
           {performance.curve.length > 1 && (
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={performance.curve}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="date"
                   tick={{ fontSize: 11 }}
@@ -390,7 +390,7 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
                     return `${y}年${parseInt(m)}月${parseInt(d)}日`;
                   }}
                 />
-                <Line type="monotone" dataKey="cumulative_pl" stroke="#2563eb" dot={false} strokeWidth={2} />
+                <Line type="monotone" dataKey="cumulative_pl" stroke="var(--gold)" dot={false} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           )}

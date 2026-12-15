@@ -276,7 +276,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading(
           {performance.curve.length > 1 && (
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={performance.curve}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="date"
                   tick={{ fontSize: 11 }}
@@ -294,7 +294,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading(
                     return `${y}年${parseInt(m)}月${parseInt(d)}日`;
                   }}
                 />
-                <Line type="monotone" dataKey="cumulative_pl" stroke="#2563eb" dot={false} strokeWidth={2} />
+                <Line type="monotone" dataKey="cumulative_pl" stroke="var(--gold)" dot={false} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           )}
