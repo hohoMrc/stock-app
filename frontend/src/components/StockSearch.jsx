@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { getStock, searchStocks } from "../api";
+import { getStock, searchStocks, getTradeValueRanking } from "../api";
 
 // 搜尋紀錄存在瀏覽器 localStorage，最多保留 10 檔（最新的在最前面）
 const HISTORY_KEY = "stockSearchHistory";
@@ -19,13 +19,22 @@ function saveHistory(list) {
 }
 
 // onFail：查詢失敗時通知外層清掉上一檔的結果，避免舊資料看起來像這次查詢的結果
-export default function StockSearch({ onSelect, onFail }) {
+// hasResult：外層已經在顯示某一檔時就不放快捷鈕（L8）
+export default function StockSearch({ onSelect, onFail, hasResult = false }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [history, setHistory] = useState(loadHistory);
+  // L8：空狀態快捷鈕用的「熱門股」＝成交值排行前 8 名（取不到就只顯示最近查詢）
+  const [hot, setHot] = useState([]);
+  useEffect(() => {
+    if (hasResult) return;
+    getTradeValueRanking(8)
+      .then((res) => setHot((res.data.stocks || []).slice(0, 8).map((s) => ({ ticker: s.ticker, name: s.name }))))
+      .catch(() => setHot([]));
+  }, [hasResult]);
   // 下拉目前顯示的是「搜尋紀錄」還是「搜尋建議」
   const [showHistory, setShowHistory] = useState(false);
   const debounceRef = useRef(null);
@@ -217,6 +226,31 @@ export default function StockSearch({ onSelect, onFail }) {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      {!hasResult && (history.length > 0 || hot.length > 0) && (
+        <div className="search-quick">
+          {history.length > 0 && (
+            <div className="search-quick-row">
+              <span className="search-quick-label">最近查詢</span>
+              {history.slice(0, 6).map((h) => (
+                <button key={h.ticker} type="button" className="search-quick-chip" onClick={() => handleSelect(h.ticker, h.name)}>
+                  {h.name || h.ticker} <span>{h.ticker}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {hot.length > 0 && (
+            <div className="search-quick-row">
+              <span className="search-quick-label">熱門（成交值前 8）</span>
+              {hot.map((h) => (
+                <button key={h.ticker} type="button" className="search-quick-chip" onClick={() => handleSelect(h.ticker, h.name)}>
+                  {h.name} <span>{h.ticker}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

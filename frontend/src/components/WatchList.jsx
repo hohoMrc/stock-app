@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { getWatchlistQuotes } from "../api";
+import WatchAddBox from "./WatchAddBox";
 import { isTradingHours } from "../marketHours";
 
 // 後端不同來源回傳的交易所欄位有的是原始代碼（TW/TWO），有的已經是中文，統一轉成手機版卡片用的縮寫
@@ -7,7 +8,7 @@ const EXCHANGE_TAG = { TW: "市", TWO: "櫃", "上市": "市", "上櫃": "櫃" }
 
 export default function WatchList({
   watchlist, watchNotes = {}, watchAddedAt = {}, watchGroups = [], watchGroupByTicker = {},
-  onRemove, onSelect, onUpdateNote, onRenameGroup, onMoveGroup,
+  onRemove, onSelect, onUpdateNote, onRenameGroup, onMoveGroup, onAdd,
 }) {
   const [stocks, setStocks] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -87,11 +88,12 @@ export default function WatchList({
         {live && <span className="live-dot" title="即時自動更新中">● 即時</span>}
         {updatedAt && <span className="watchlist-updated">更新 {updatedAt}</span>}
       </div>
+      {onAdd && <WatchAddBox watchlist={watchlist} onAdd={onAdd} />}
 
       {watchlist.length === 0 ? (
         <div className="empty-watchlist">
           <p>尚未加入任何股票</p>
-          <p className="empty-hint">在「個股查詢」頁點擊 ★ 加入觀察</p>
+          <p className="empty-hint">用上方輸入框直接加入，或在個股頁點 ☆ 加入自選</p>
         </div>
       ) : loading ? (
         <p className="loading-hint">載入中...</p>

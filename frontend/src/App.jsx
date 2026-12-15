@@ -643,7 +643,7 @@ export default function App() {
         )}
         {activePage === "search" && (
           <>
-            <StockSearch onSelect={(t) => setSearchPageTicker(t)} onFail={() => setSearchPageTicker(null)} />
+            <StockSearch hasResult={!!searchPageTicker} onSelect={(t) => setSearchPageTicker(t)} onFail={() => setSearchPageTicker(null)} />
             {searchPageTicker && (
               <StockDetail
                 setDocTitle
@@ -691,6 +691,7 @@ export default function App() {
             watchGroups={watchGroups}
             watchGroupByTicker={watchGroupByTicker}
             onRemove={toggleWatch}
+            onAdd={(t) => { if (!watchlist.includes(t)) toggleWatch(t); }}
             onSelect={(t) => handleSelectStock(t)}
             onUpdateNote={handleUpdateNote}
             onRenameGroup={renameWatchGroup}
