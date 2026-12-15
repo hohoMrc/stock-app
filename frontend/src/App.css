@@ -3058,3 +3058,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .calendar-etf-toggle:hover { text-decoration: underline; }
 .calendar-more { display: block; margin-top: 6px; }
 .calendar-item-etf { opacity: 0.8; }
+
+/* M6：台股觀察依文章分組 */
+.stock-watch-item { flex-direction: column; align-items: flex-start; gap: 4px; }
+.news-item-meta { font-size: 11px; color: var(--text-muted); }

@@ -43,6 +43,19 @@ export default function NewsPage({ onSelectStock }) {
   useEffect(() => { load(); }, []);
 
   const tags = useMemo(() => [...new Set(news.map((n) => n.tag || OTHER_TAG))], [news]);
+
+  // M6：後端 stock_watch 是「一檔股票一列」，同一篇新聞提到 8 檔就會重複 8 次；
+  // 前端依文章連結分組，一篇只出現一次，提到的個股改成文末 chips。發布時間從新聞清單對回來。
+  const watchArticles = useMemo(() => {
+    const byLink = new Map();
+    for (const s of summary?.stock_watch || []) {
+      const a = byLink.get(s.link) || { link: s.link, headline: s.headline, tag: s.tag, stocks: [] };
+      a.stocks.push({ code: s.code, name: s.name });
+      byLink.set(s.link, a);
+    }
+    const pubByLink = new Map(news.map((n) => [n.link, n]));
+    return [...byLink.values()].map((a) => ({ ...a, pub_date: pubByLink.get(a.link)?.pub_date, source: pubByLink.get(a.link)?.source || "鉅亨網" }));
+  }, [summary, news]);
   const filtered = tagFilter === "all" ? news : news.filter((n) => (n.tag || OTHER_TAG) === tagFilter);
 
   const goStock = (e, code) => {
@@ -77,18 +90,23 @@ export default function NewsPage({ onSelectStock }) {
             <>
               <h3 className="paper-section-title">台股觀察</h3>
               <div className="stock-watch-list">
-                {summary.stock_watch.map((s) => (
+                {watchArticles.map((a) => (
                   <a
-                    key={s.code}
+                    key={a.link}
                     className="stock-watch-item"
-                    href={s.link}
+                    href={a.link}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <span className="stock-watch-code" onClick={(e) => goStock(e, s.code)}>
-                      {s.name}({s.code})
+                    <span className="stock-watch-headline">{a.headline}</span>
+                    <span className="news-item-meta">{a.source}{a.pub_date ? ` · ${formatPubDate(a.pub_date)}` : ""}</span>
+                    <span className="news-item-stocks">
+                      {a.stocks.map((st) => (
+                        <span key={st.code} className="news-item-stock" onClick={(e) => goStock(e, st.code)}>
+                          {st.name}({st.code})
+                        </span>
+                      ))}
                     </span>
-                    <span className="stock-watch-headline">{s.headline}</span>
                   </a>
                 ))}
               </div>
@@ -146,7 +164,7 @@ export default function NewsPage({ onSelectStock }) {
                 </span>
               )}
             </span>
-            <span className="news-item-date">{formatPubDate(n.pub_date)}</span>
+            <span className="news-item-date">{n.source || "鉅亨網"} · {formatPubDate(n.pub_date)}</span>
           </a>
         ))}
       </div>
