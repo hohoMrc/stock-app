@@ -2398,8 +2398,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .futures-name   { font-size: 13px; color: var(--text-muted); }
 .futures-price  { font-size: 32px; font-weight: 700; }
 .futures-change { font-size: 16px; font-weight: 600; }
-.futures-price.up, .futures-change.up { color: #ef4444; }
-.futures-price.down, .futures-change.down { color: #22c55e; }
+.futures-price.up, .futures-change.up { color: var(--up); }
+.futures-price.down, .futures-change.down { color: var(--down); }
 .futures-quote-detail { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); }
 .futures-quote-detail b { color: var(--text); }
 .futures-quote-detail .taiex-live { color: #60a5fa; font-size: 12px; }

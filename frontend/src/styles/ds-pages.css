@@ -36,7 +36,8 @@
 }
 .market-overview-page .info-item:hover { border-color: var(--gold-soft); }
 .market-overview-page .info-value { font-family: var(--font-num); font-weight: 700; }
-.market-overview-page .market-link-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.market-overview-page .market-link-value,
+.market-overview-page .market-link-row :is(.up, .down) { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .market-overview-page .market-link-row:hover { background: var(--gold-soft); border-radius: 6px; }
 .market-overview-page .news-ai-summary { background: var(--surface2); border-color: var(--border); border-radius: var(--radius-sm); }
 .market-overview-page .calendar-tag { border-radius: 999px; background: var(--surface2); border-color: var(--border); }
