@@ -42,7 +42,9 @@ export default function TerminalStatusBar({ conn }) {
 
   const change = ix?.price != null && ix?.prevClose ? Math.round((ix.price - ix.prevClose) * 100) / 100 : null;
   const pct = change != null ? Math.round((change / ix.prevClose) * 10000) / 100 : null;
-  const live = conn?.state === "live";
+  // 盤後 WebSocket 仍連著（只有 keepalive），不能說「即時更新中」
+  const trading = isTradingHours();
+  const live = conn?.state === "live" && trading;
   return (
     <div className="terminal-status" role="status">
       <span className="ts-item">
@@ -57,11 +59,11 @@ export default function TerminalStatusBar({ conn }) {
           <span className="down num">跌 {breadth.down}</span>
         </span>
       )}
-      <span className={`ts-item ts-conn ${live ? "is-live" : conn?.state === "down" ? "is-down" : ""}`}>
+      <span className={`ts-item ts-conn ${live ? "is-live" : conn?.state === "down" && trading ? "is-down" : ""}`}>
         <span className="ts-dot" aria-hidden="true" />
         {live ? `即時更新中${conn.lastAt ? ` · ${conn.lastAt}` : ""}`
-          : conn?.state === "down" ? `連線中斷，顯示 ${conn.lastAt || "—"} 最後資料，重新連線中…`
-          : isTradingHours() ? "連線中…" : `非交易時段${ix?.time ? ` · 指數 ${ix.time.slice(0, 5)}` : ""}`}
+          : conn?.state === "down" && trading ? `連線中斷，顯示 ${conn.lastAt || "—"} 最後資料，重新連線中…`
+          : trading ? "連線中…" : `非交易時段・顯示最後收盤資料${ix?.time ? `（指數 ${ix.time.slice(0, 5)}）` : ""}`}
       </span>
     </div>
   );
