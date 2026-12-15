@@ -395,7 +395,8 @@ def get_adjusted_daily_history(ticker: str, period: str) -> list[dict]:
         hit = _adj_hist_cache.get(key)
         if hit and time.time() - hit[0] < _ADJ_HIST_TTL:
             return hit[1]
-    days = min({"5d": 5, "1mo": 30, "3mo": 90, "6mo": 180}.get(period, 365), 365)
+    # Fugle 規定區間要「少於一年」，365 天（含頭尾）會被拒絕
+    days = min({"5d": 5, "1mo": 30, "3mo": 90, "6mo": 180}.get(period, 364), 364)
     bars = _adjusted_bars(ticker, (now - timedelta(days=days)).strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d"))
     listed_from = get_first_candle_date(ticker)
     if listed_from:
