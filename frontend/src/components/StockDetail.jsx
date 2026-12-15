@@ -8,7 +8,7 @@ import { getStock, getStockLiveQuote, getHistory, getInstitutionalTrades, getInt
 import { OrderBook, TradeList } from "./TradingTerminal";
 import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
-import { dirClass } from "../priceDir";
+import { dirClass, roundTo } from "../priceDir";
 
 const INTERVAL_CONFIG = {
   "15m": { fetchPeriod: "1mo", defaultPeriod: "5d",  periods: ["5d","1mo"] },
@@ -89,8 +89,8 @@ function QuoteSidePanel({ ticker }) {
 }
 
 // L5：法人買賣超四捨五入到整數張（原始資料是股數換算，會有小數）
-const fmtZhang = (v) => (v == null ? "—" : Math.round(v).toLocaleString());
-const fmtZhangAxis = (v) => (Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)}萬` : Math.round(v).toLocaleString());
+const fmtZhang = (v) => (v == null ? "—" : roundTo(v).toLocaleString());
+const fmtZhangAxis = (v) => (Math.abs(v) >= 10000 ? `${roundTo(v / 10000, 1)}萬` : roundTo(v).toLocaleString());
 
 // 這幾種週期的最後一根要接即時價（L9：週K／月K 原本停在載入時的快照）
 const LIVE_BAR_INTERVALS = ["1d", "1wk", "1mo"];
@@ -666,10 +666,10 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               {[...instTrades].reverse().map((r) => (
                 <tr key={r.date}>
                   <td>{r.date.slice(5)}</td>
-                  <td className={r.foreign_net > 0 ? "up" : r.foreign_net < 0 ? "down" : ""}>{fmtZhang(r.foreign_net)}</td>
-                  <td className={r.trust_net > 0 ? "up" : r.trust_net < 0 ? "down" : ""}>{fmtZhang(r.trust_net)}</td>
-                  <td className={r.dealer_net > 0 ? "up" : r.dealer_net < 0 ? "down" : ""}>{fmtZhang(r.dealer_net)}</td>
-                  <td className={r.total_net > 0 ? "up" : r.total_net < 0 ? "down" : ""}>{fmtZhang(r.total_net)}</td>
+                  <td className={dirClass(roundTo(r.foreign_net))}>{fmtZhang(r.foreign_net)}</td>
+                  <td className={dirClass(roundTo(r.trust_net))}>{fmtZhang(r.trust_net)}</td>
+                  <td className={dirClass(roundTo(r.dealer_net))}>{fmtZhang(r.dealer_net)}</td>
+                  <td className={dirClass(roundTo(r.total_net))}>{fmtZhang(r.total_net)}</td>
                 </tr>
               ))}
             </tbody>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews, getTodayFocusSummary } from "../api";
 import { hasTodayCloseData, isTradingHours } from "../marketHours";
 import InstitutionalHistory from "./InstitutionalHistory";
+import { fmtSigned as fmtSignedShared, dirClass, roundTo } from "../priceDir";
 import DataStamp from "./DataStamp";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
@@ -11,13 +12,10 @@ const SCAN_LABELS = {
   ma_squeeze:            "⚡ 鳥嘴與分歧",
 };
 
-const upDown = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+const upDown = (v) => (v == null ? "" : dirClass(roundTo(v, 3)));   // R3：用顯示的值上色，畫面 0 不會變綠
 
-function fmtSigned(v, suffix = "") {
-  if (v == null) return "—";
-  const sign = v > 0 ? "+" : "";
-  return `${sign}${v.toLocaleString()}${suffix}`;
-}
+// R3：改用共用版本，避免四捨五入後出現「-0」
+const fmtSigned = (v, suffix = "") => fmtSignedShared(v, { digits: 3, suffix });
 
 function TaiexCard({ taiex }) {
   if (!taiex || taiex.price == null) {

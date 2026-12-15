@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 import { getMarketInstitutionalHistory } from "../api";
+import { fmtSigned, dirClass, roundTo } from "../priceDir";
 
 const WHO = [
   { key: "foreign", label: "外資",   color: "#38bdf8" },
@@ -14,8 +15,8 @@ const MARKETS = [
   { key: "_tpex", label: "上櫃" },
 ];
 
-const upDown = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
-const fmt = (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
+const upDown = (v) => (v == null ? "" : dirClass(roundTo(v, 2)));   // R3：用顯示的值上色，畫面 0 不會變綠
+const fmt = (v) => fmtSigned(v, { digits: 2 });   // R3：共用版本會把 -0 正規化成 0
 const round2 = (v) => Math.round(v * 100) / 100;
 
 // 大盤狀態：全市場三大法人買賣超歷史（億元）彈窗，可切天數與上市/上櫃；點背景、✕ 或按 Esc 關閉
