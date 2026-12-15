@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { getTradeValueRanking, getTurnoverRanking, getMoversRanking, getIndustryPerformance } from "../api";
 import { isTradingHours } from "../marketHours";
+import { dirClass, fmtSigned } from "../priceDir";
+import { Card, PillGroup, DataTable, ChangeText } from "./ui";
 
 const TABS = [
   { key: "value",    label: "成交值" },
@@ -71,56 +73,38 @@ export default function TradeValueRanking({ onSelect, onSelectIndustry }) {
     industry: "依 TWSE 產業大分類計算各產業平均漲跌幅（盤中即時），找出當天熱門產業。快取 5 分鐘。",
   };
 
+  const live = isTradingHours();
   return (
     <div className="page ds-page ranking-page">
       <div className="ranking-header">
         <h2>排行榜</h2>
-        <div className="ranking-meta">
-          {time && <span className="ranking-time">更新：{time}</span>}
-          <button className="refresh-btn" onClick={() => load(activeTab, true)} disabled={isLoading}>
-            {isLoading ? "載入中..." : "↻ 重新整理"}
-          </button>
-        </div>
+        <button className="refresh-btn" onClick={() => load(activeTab, true)} disabled={isLoading}>
+          {isLoading ? "載入中..." : "↻ 重新整理"}
+        </button>
       </div>
 
-      <div className="ranking-tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            className={`ranking-tab ${activeTab === t.key ? "active" : ""}`}
-            onClick={() => setActiveTab(t.key)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <PillGroup label="排行類型" className="ranking-pills" value={activeTab} onChange={setActiveTab}
+        options={TABS.map((t) => ({ value: t.key, label: t.label }))} />
 
-      <p className="ranking-hint">{HINTS[activeTab]}</p>
-
-      {err && <p className="error">❌ {err}</p>}
-      {!isLoading && !err && stocks.length === 0 && (
-        <p className="no-data">暫無資料（可能尚未收盤）</p>
-      )}
-
-      {stocks.length > 0 && (
-        <div className="ranking-table-wrap">
-          {activeTab === "industry" ? (
-            <IndustryTable industries={stocks} onSelect={onSelectIndustry} />
-          ) : activeTab === "turnover" ? (
-            <TurnoverTable stocks={stocks} onSelect={onSelect} />
-          ) : (
-            <ValueTable stocks={stocks} onSelect={onSelect} showVolume={activeTab !== "value"} />
-          )}
-        </div>
-      )}
+      <Card
+        className="ranking-card"
+        title={TABS.find((t) => t.key === activeTab)?.label + (activeTab === "industry" ? "表現" : "排行")}
+        stamp={time ? `${live ? "盤中 · 每分鐘更新" : "盤後收盤資料"} · 更新 ${time}` : null}
+        state={isLoading && stocks.length === 0 ? "loading" : err && stocks.length === 0 ? "error" : stocks.length === 0 ? "empty" : "ok"}
+        onRetry={() => load(activeTab, true)}
+        errorText={`載入失敗：${err}`}
+        emptyText="暫無資料（可能尚未收盤）"
+        skeletonHeight={420}
+      >
+        {activeTab === "industry" ? (
+          <IndustryTable industries={stocks} onSelect={onSelectIndustry} />
+        ) : (
+          <RankTable stocks={stocks} onSelect={onSelect} mode={activeTab} live={live} />
+        )}
+        <p className="ui-footnote">{HINTS[activeTab]}</p>
+      </Card>
     </div>
   );
-}
-
-function RowWrapper({ s, children }) {
-  const up   = s.change > 0;
-  const down = s.change < 0;
-  return <tr className={up ? "row-up" : down ? "row-down" : ""}>{children}</tr>;
 }
 
 function isLimitUp(s) {
@@ -133,35 +117,31 @@ function isLimitDown(s) {
   return s.change_pct != null && s.change_pct <= -9.5;
 }
 
-function CloseCell({ s }) {
-  const up   = isLimitUp(s);
-  const down = isLimitDown(s);
-  const style = up
-    ? { background: "color-mix(in srgb, var(--up) 30%, transparent)", borderRadius: 4, padding: "2px 6px" }
-    : down
-    ? { background: "color-mix(in srgb, var(--down) 25%, transparent)", borderRadius: 4, padding: "2px 6px" }
-    : {};
-  return <td><span style={style}>{s.close ?? "—"}</span></td>;
-}
+const fmtZhang = (v) => (v != null ? v.toLocaleString() : "—");
 
-function ChangeCells({ s }) {
-  const sign = s.change > 0 ? "+" : "";
-  return (
-    <>
-      <td>{s.change != null ? `${sign}${s.change}` : "—"}</td>
-      <td>{s.change_pct != null ? `${sign}${s.change_pct}%` : "—"}</td>
-    </>
-  );
-}
-
-function ExchangeBadge({ exchange }) {
-  return (
-    <td className="exchange-badge-cell">
-      <span className={`exchange-badge ${exchange === "上市" ? "listed" : "otc"}`}>
-        {exchange}
+// U3 排行表：首欄「名次＋股名代號」固定（窄版橫向捲動時不會不見），前三名名次琥珀，整列點擊跳個股頁
+function RankTable({ stocks, onSelect, mode, live }) {
+  const rows = stocks.map((s, i) => ({ ...s, rank: i + 1 }));
+  const columns = [
+    { key: "rank", label: "股票", sortable: true, sortValue: (r) => -r.rank, render: (r) => (
+      <span className="rank-stock">
+        <span className={`rank-num ${r.rank <= 3 ? "is-top" : ""}`}>{r.rank}</span>
+        <span className="rank-name">{r.name}</span>
+        <span className="rank-code num">{r.ticker}</span>
       </span>
-    </td>
-  );
+    ) },
+    { key: "close", label: live ? "現價" : "收盤", num: true, render: (r) => (
+      <span className={`${dirClass(r.change)} ${isLimitUp(r) ? "limit-up-chip" : isLimitDown(r) ? "limit-down-chip" : ""}`}>{r.close ?? "—"}</span>
+    ) },
+    { key: "change_pct", label: "漲跌幅", num: true, sortable: true, render: (r) => <ChangeText pct={r.change_pct} /> },
+    { key: "change", label: "漲跌", num: true, sortable: true, render: (r) => <span className={dirClass(r.change)}>{r.change != null ? fmtSigned(r.change, { digits: 2 }) : "—"}</span> },
+    mode === "turnover"
+      ? { key: "turnover_pct", label: "週轉率", num: true, sortable: true, render: (r) => (r.turnover_pct != null ? `${r.turnover_pct}%` : "—") }
+      : { key: "trade_value_yi", label: "成交值（億）", num: true, sortable: true },
+    { key: "trade_volume_zhang", label: "成交量（張）", num: true, sortable: true, render: (r) => fmtZhang(r.trade_volume_zhang) },
+    { key: "exchange", label: "市場", align: "center", render: (r) => <span className={`exchange-badge ${r.exchange === "上市" ? "listed" : "otc"}`}>{r.exchange}</span> },
+  ];
+  return <DataTable className="ranking-table" columns={columns} rows={rows} rowKey={(r) => r.ticker} onRowClick={(r) => onSelect(r.ticker)} />;
 }
 
 // 手機版排行榜卡片列表，取代原本很擠的橫向表格（桌面版仍用 <table>，這個只在手機寬度顯示）
@@ -203,100 +183,15 @@ export function MobileRankList({ stocks, onSelect, showVolume = false }) {
   );
 }
 
-function ValueTable({ stocks, onSelect, showVolume = false }) {
-  return (
-    <>
-      <table className="result-table">
-        <thead>
-          <tr>
-            <th>#</th><th>代號</th><th>名稱</th>
-            <th>{isTradingHours() ? "現價" : "收盤"}</th><th>漲跌</th><th>漲跌幅</th>
-            <th>成交值(億)</th>{showVolume && <th>成交量(張)</th>}<th>市場</th><th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {stocks.map((s, i) => (
-            <RowWrapper key={s.ticker} s={s}>
-              <td className="rank-num">{i + 1}</td>
-              <td className="col-ticker">{s.ticker}</td>
-              <td className="col-name">{s.name}</td>
-              <CloseCell s={s} />
-              <ChangeCells s={s} />
-              <td className="trade-value-cell">{s.trade_value_yi ?? "—"}</td>
-              {showVolume && (
-                <td>{s.trade_volume_zhang != null ? s.trade_volume_zhang.toLocaleString() : "—"}</td>
-              )}
-              <ExchangeBadge exchange={s.exchange} />
-              <td><button className="view-btn" data-open-tab onClick={() => onSelect(s.ticker)}>查看</button></td>
-            </RowWrapper>
-          ))}
-        </tbody>
-      </table>
-      <MobileRankList stocks={stocks} onSelect={onSelect} showVolume={showVolume} />
-    </>
-  );
-}
-
 function IndustryTable({ industries, onSelect }) {
-  return (
-    <table className="result-table">
-      <thead>
-        <tr>
-          <th>#</th><th>產業</th><th>平均漲跌幅</th><th>成交值(億)</th><th>檔數</th>
-        </tr>
-      </thead>
-      <tbody>
-        {industries.map((ind, i) => {
-          const up   = ind.avg_change_pct > 0;
-          const down = ind.avg_change_pct < 0;
-          const sign = up ? "+" : "";
-          return (
-            <tr
-              key={ind.industry}
-              className={`industry-row-clickable ${up ? "row-up" : down ? "row-down" : ""}`}
-              onClick={() => onSelect(ind.industry)}
-            >
-              <td className="rank-num">{i + 1}</td>
-              <td className="col-name">{ind.industry}</td>
-              <td>{sign}{ind.avg_change_pct}%</td>
-              <td className="trade-value-cell">{ind.trade_value_yi}</td>
-              <td>{ind.stock_count}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
-function TurnoverTable({ stocks, onSelect }) {
-  return (
-    <>
-      <table className="result-table">
-        <thead>
-          <tr>
-            <th>#</th><th>代號</th><th>名稱</th>
-            <th>{isTradingHours() ? "現價" : "收盤"}</th><th>漲跌</th><th>漲跌幅</th>
-            <th>週轉率</th><th>成交量(張)</th><th>市場</th><th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {stocks.map((s, i) => (
-            <RowWrapper key={s.ticker} s={s}>
-              <td className="rank-num">{i + 1}</td>
-              <td className="col-ticker">{s.ticker}</td>
-              <td className="col-name">{s.name}</td>
-              <CloseCell s={s} />
-              <ChangeCells s={s} />
-              <td className="trade-value-cell">{s.turnover_pct != null ? `${s.turnover_pct}%` : "—"}</td>
-              <td>{s.trade_volume_zhang != null ? s.trade_volume_zhang.toLocaleString() : "—"}</td>
-              <ExchangeBadge exchange={s.exchange} />
-              <td><button className="view-btn" data-open-tab onClick={() => onSelect(s.ticker)}>查看</button></td>
-            </RowWrapper>
-          ))}
-        </tbody>
-      </table>
-      <MobileRankList stocks={stocks} onSelect={onSelect} />
-    </>
-  );
+  const rows = industries.map((d, i) => ({ ...d, rank: i + 1 }));
+  const columns = [
+    { key: "rank", label: "產業", sortable: true, sortValue: (r) => -r.rank, render: (r) => (
+      <span className="rank-stock"><span className={`rank-num ${r.rank <= 3 ? "is-top" : ""}`}>{r.rank}</span><span className="rank-name">{r.industry}</span></span>
+    ) },
+    { key: "avg_change_pct", label: "平均漲跌幅", num: true, sortable: true, render: (r) => <ChangeText pct={r.avg_change_pct} /> },
+    { key: "trade_value_yi", label: "成交值（億）", num: true, sortable: true },
+    { key: "stock_count", label: "檔數", num: true, sortable: true },
+  ];
+  return <DataTable className="ranking-table" columns={columns} rows={rows} rowKey={(r) => r.industry} onRowClick={(r) => onSelect(r.industry)} />;
 }
