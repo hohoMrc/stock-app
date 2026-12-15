@@ -42,7 +42,7 @@ function TipBox({ active, payload, prevClose }) {
   );
 }
 
-export default function IndexIntradayCard({ prevClose, status, dataDate }) {
+export default function IndexIntradayCard({ prevClose, status, dataDate, dayHigh, dayLow }) {
   const [points, setPoints] = useState(null);
   const [error, setError] = useState(false);
 
@@ -89,9 +89,10 @@ export default function IndexIntradayCard({ prevClose, status, dataDate }) {
         <p className="mo-empty">{status === "closed" ? "今日休市，無當日走勢" : status === "pre" ? "尚未開盤，09:00 後顯示當日走勢" : "暫無走勢資料"}</p>
       ) : (
         <>
+          {/* 標頭的最高／最低用報價的盤中高低點（與狀態列一致）；圖上的點標在分 K 收盤的最高／最低位置 */}
           <div className="mo-hilo num">
-            <span>最高 <b className="up">{fmtNum(hi.price)}</b> <span className="mo-dim">{hi.time}</span></span>
-            <span>最低 <b className="down">{fmtNum(lo.price)}</b> <span className="mo-dim">{lo.time}</span></span>
+            <span>最高 <b className="up">{fmtNum(dayHigh ?? hi.price)}</b> <span className="mo-dim">{hi.time}</span></span>
+            <span>最低 <b className="down">{fmtNum(dayLow ?? lo.price)}</b> <span className="mo-dim">{lo.time}</span></span>
           </div>
           <ResponsiveContainer width="100%" height={220}>
             <ComposedChart data={data} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} syncId="mo-ix">

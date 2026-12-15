@@ -347,7 +347,8 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
           <HeroStrip taiex={taiex} breadth={data.breadth} futuresQuote={data.futures?.quote}
             status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
           <AiSummaryCard />
-          <IndexIntradayCard prevClose={data.taiex?.prev_close} status={status} dataDate={data.taiex?.data_date} />
+          <IndexIntradayCard prevClose={data.taiex?.prev_close} status={status} dataDate={data.taiex?.data_date}
+            dayHigh={data.taiex?.high} dayLow={data.taiex?.low} />
           <InstitutionalCard />
 
           <div className="market-overview-cols">

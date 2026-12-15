@@ -95,6 +95,8 @@
 .mo-minibars { display: inline-flex; gap: 3px; height: 26px; width: 70px; }
 .mo-minibar-slot { flex: 1; display: flex; height: 100%; }
 .mo-minibar { width: 100%; border-radius: 2px; background: var(--dim); }
+.mo-minibar.up-bg { background: var(--up); }
+.mo-minibar.down-bg { background: var(--down); }
 .mo-subcard { margin-top: 12px; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); }
 .mo-subcard-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .mo-fut-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -102,3 +104,29 @@
 .mo-fut-grid b { font-size: 16px; }
 .mo-delta { font-size: 11px; }
 .mo-card .up { color: var(--up); } .mo-card .down { color: var(--down); }
+
+/* ── M4 產業強弱、亮點、漲跌幅王 ── */
+.mo-sub-title { font-size: 12px; font-weight: 700; color: var(--dim); margin: 8px 0 2px; }
+.mo-ind-row, .mo-hl-row {
+  display: grid; align-items: center; gap: 8px; width: 100%;
+  background: none; border: none; border-bottom: 1px solid var(--border);
+  color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 7px 2px; cursor: pointer;
+}
+.mo-ind-row:hover, .mo-hl-row:hover { background: var(--surface2); }
+.mo-ind-row { grid-template-columns: minmax(5em, 1fr) 1.2fr 4.6em; }
+.mo-ind-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-ind-bar { position: relative; height: 8px; }
+.mo-ind-axis { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--border); }
+.mo-ind-fill { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.mo-ind-pct { text-align: right; }
+.mo-hl-row { grid-template-columns: 1fr auto; }
+.mo-hl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-hl-reason { grid-column: 1 / -1; font-size: 12px; color: var(--dim); display: flex; gap: 6px; align-items: center; }
+.mo-mover-row { grid-template-columns: 1fr auto 5em; }
+.mo-mover-row > :last-child { text-align: right; }
+.mo-tabs { display: flex; gap: 4px; }
+.mo-tabs button {
+  background: none; border: none; border-bottom: 2px solid transparent; color: var(--dim);
+  font-weight: 700; font-size: 14px; padding: 2px 6px 4px; cursor: pointer;
+}
+.mo-tabs button.active { color: var(--gold); border-bottom-color: var(--gold); }
