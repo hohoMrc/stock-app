@@ -524,3 +524,43 @@ def get_signal_overview(days: int = 180) -> list[dict]:
     # 成績好的排前面；還算不出超額報酬的（期貨、累積中）排到最後
     summary.sort(key=lambda x: (x["excess_20d"] is not None, x["excess_20d"] or 0, x["count"]), reverse=True)
     return summary
+
+
+_highlights_cache: dict = {}
+
+
+def get_market_highlights(limit: int = 5) -> dict:
+    """大盤頁「今日掃描亮點」（M4／A4）：只取策略成績單判定「有效」「普通」的股票策略，
+    跟成績單同一套標準（近 180 天、get_scan_verdict）。無效／樣本不足／期貨策略一律不放。
+    每檔帶 scan_date（訊號日＝掃描依據的收盤日）。快取 30 分鐘。"""
+    import time
+    from datetime import timedelta
+    from app.db import get_day_change_pct
+    hit = _highlights_cache.get("v")
+    if hit and time.monotonic() - hit[0] < 1800:
+        return hit[1]
+
+    since = (date.today() - timedelta(days=180)).strftime("%Y-%m-%d")
+    strategies, items = [], []
+    for scan_type, label in SCAN_LABELS.items():
+        if scan_type in FUTURES_SCAN_TYPES:
+            continue
+        verdict = get_scan_verdict(scan_type, since)["verdict"]
+        if verdict not in ("有效", "普通"):
+            continue
+        recent = get_recent_scan_signals(scan_type, since, limit=200)
+        scan_date = recent[0]["signal_date"] if recent else None
+        todays = [r for r in recent if r["signal_date"] == scan_date]
+        strategies.append({"scan_type": scan_type, "label": label, "verdict": verdict,
+                           "scan_date": scan_date, "count": len(todays)})
+        for r in todays:
+            items.append({"ticker": r["ticker"], "name": r["name"], "scan_type": scan_type,
+                          "reason": f"{label}訊號", "verdict": verdict, "scan_date": scan_date,
+                          "change_pct": get_day_change_pct(r["ticker"], scan_date)})
+
+    # 有效排在普通前面；同判定依訊號日新到舊
+    items.sort(key=lambda x: (x["verdict"] != "有效", x["scan_date"] or ""), reverse=False)
+    items.sort(key=lambda x: x["scan_date"] or "", reverse=True)
+    result = {"strategies": strategies, "items": items[:limit]}
+    _highlights_cache["v"] = (time.monotonic(), result)
+    return result

@@ -1,4 +1,5 @@
 from typing import Optional
+from app.db import get_latest_candle_date
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
@@ -52,13 +53,15 @@ async def weekly_surge_scan(
     force: bool = Query(default=False),
 ):
     results = scan_all_weekly_surge(min_weekly_change, min_volume, min_capital, force=force)
-    return {"count": len(results), "stocks": results}
+    # A4：只新增 scan_date（從 DB 日 K 掃描，依據的是 DB 最新收盤日）
+    return {"count": len(results), "stocks": results, "scan_date": get_latest_candle_date()}
 
 
 @router.get("/scan/ma-squeeze")
 async def ma_squeeze_scan(limit: int = Query(default=200, le=500), force: bool = Query(default=False)):
     results = scan_ma_squeeze(limit, force=force)
-    return {"count": len(results), "stocks": results}
+    # A4：只新增 scan_date（從 DB 日 K 掃描，依據的是 DB 最新收盤日）
+    return {"count": len(results), "stocks": results, "scan_date": get_latest_candle_date()}
 
 
 @router.get("/scan/weekly-pullback-ma54")

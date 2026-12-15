@@ -796,6 +796,24 @@ def get_market_holidays(year: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def get_latest_candle_date() -> str | None:
+    """DB 日 K 最新日期＝從 DB 掃描的結果所依據的收盤日（A4 scan_date）。"""
+    with _conn() as conn:
+        row = conn.execute("SELECT MAX(date) AS d FROM candles WHERE ticker='2330'").fetchone()
+    return row["d"] if row else None
+
+
+def get_day_change_pct(ticker: str, day: str) -> float | None:
+    """某檔在 day（含）以前最後一根日 K 的漲跌幅（%），用 DB 原始收盤價。"""
+    with _conn() as conn:
+        rows = conn.execute(
+            "SELECT close FROM candles WHERE ticker=? AND date<=? ORDER BY date DESC LIMIT 2", (ticker, day)
+        ).fetchall()
+    if len(rows) < 2 or not rows[1]["close"]:
+        return None
+    return round((rows[0]["close"] - rows[1]["close"]) / rows[1]["close"] * 100, 2)
+
+
 def get_institutional_market_counts(since: str) -> dict[str, tuple[int, int]]:
     """回傳 since（含）之後每個日期的（上市筆數, 上櫃筆數），用來判斷哪個市場哪天缺資料。"""
     with _conn() as conn:

@@ -103,6 +103,13 @@ async def market_today_focus_summary(force: bool = Query(default=False)):
             "stale": result["stale"] if result else False}
 
 
+@router.get("/highlights")
+async def market_highlights():
+    """A4／M4：今日掃描亮點，只含策略成績單判定有效／普通的股票策略。"""
+    from app.services.signal_tracking import get_market_highlights
+    return await run_in_threadpool(get_market_highlights)
+
+
 @router.get("/breadth")
 async def market_breadth():
     """漲跌家數（給大盤狀態盤中每分鐘自動更新用，不用重抓整包 overview）。"""
