@@ -50,67 +50,46 @@ async def weekly_surge_scan(
     min_capital: float = Query(default=2.0),
     force: bool = Query(default=False),
 ):
-    try:
-        results = scan_all_weekly_surge(min_weekly_change, min_volume, min_capital, force=force)
-        return {"count": len(results), "stocks": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    results = scan_all_weekly_surge(min_weekly_change, min_volume, min_capital, force=force)
+    return {"count": len(results), "stocks": results}
 
 
 @router.get("/scan/ma-squeeze")
 async def ma_squeeze_scan(limit: int = Query(default=200, le=500), force: bool = Query(default=False)):
-    try:
-        results = scan_ma_squeeze(limit, force=force)
-        return {"count": len(results), "stocks": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    results = scan_ma_squeeze(limit, force=force)
+    return {"count": len(results), "stocks": results}
 
 
 @router.get("/scan/weekly-pullback-ma54")
 async def weekly_pullback_ma54_scan(limit: int = Query(default=500, le=500), force: bool = Query(default=False)):
-    try:
-        results = await run_in_threadpool(scan_weekly_pullback_ma54, limit, force)
-        return {"count": len(results), "stocks": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    results = await run_in_threadpool(scan_weekly_pullback_ma54, limit, force)
+    return {"count": len(results), "stocks": results}
 
 
 @router.get("/scan/near-ema60/watchlist")
 async def near_ema60_watchlist():
-    try:
-        from app.services.signal_tracking import get_ema60_watchlist_view
-        results = await run_in_threadpool(get_ema60_watchlist_view)
-        return {"count": len(results), "stocks": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    from app.services.signal_tracking import get_ema60_watchlist_view
+    results = await run_in_threadpool(get_ema60_watchlist_view)
+    return {"count": len(results), "stocks": results}
 
 
 @router.get("/scan/near-ema60/breakouts")
 async def near_ema60_breakouts():
-    try:
-        from app.services.signal_tracking import get_ema60_breakout_tracking
-        results = await run_in_threadpool(get_ema60_breakout_tracking)
-        return {"count": len(results), "stocks": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    from app.services.signal_tracking import get_ema60_breakout_tracking
+    results = await run_in_threadpool(get_ema60_breakout_tracking)
+    return {"count": len(results), "stocks": results}
 
 
 @router.get("/ranking/trade-value")
 async def trade_value_ranking(limit: int = Query(default=50, le=100), force: bool = Query(default=False)):
-    try:
-        stocks = get_trade_value_ranking(limit, force=force)
-        return {"count": len(stocks), "stocks": stocks}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stocks = get_trade_value_ranking(limit, force=force)
+    return {"count": len(stocks), "stocks": stocks}
 
 
 @router.get("/ranking/turnover")
 async def turnover_ranking(limit: int = Query(default=50, le=100), force: bool = Query(default=False)):
-    try:
-        stocks = get_turnover_ranking(limit, force=force)
-        return {"count": len(stocks), "stocks": stocks}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stocks = get_turnover_ranking(limit, force=force)
+    return {"count": len(stocks), "stocks": stocks}
 
 
 @router.get("/ranking/movers")
@@ -121,62 +100,44 @@ async def movers_ranking(
 ):
     if direction not in ("up", "down"):
         raise HTTPException(status_code=400, detail="direction 需為 up 或 down")
-    try:
-        stocks = get_movers_ranking(direction, limit, force=force)
-        return {"count": len(stocks), "stocks": stocks}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stocks = get_movers_ranking(direction, limit, force=force)
+    return {"count": len(stocks), "stocks": stocks}
 
 
 @router.get("/ranking/industry")
 async def industry_performance_ranking(force: bool = Query(default=False)):
-    try:
-        industries = await run_in_threadpool(get_industry_performance, force)
-        return {"count": len(industries), "industries": industries}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    industries = await run_in_threadpool(get_industry_performance, force)
+    return {"count": len(industries), "industries": industries}
 
 
 @router.get("/dividends/upcoming")
 async def upcoming_dividends(days: int = Query(default=60, le=180), force: bool = Query(default=False)):
-    try:
-        rows = await run_in_threadpool(get_upcoming_dividends, days, force)
-        return {"count": len(rows), "dividends": rows}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    rows = await run_in_threadpool(get_upcoming_dividends, days, force)
+    return {"count": len(rows), "dividends": rows}
 
 
 @router.get("/watchlist-quotes")
 async def watchlist_quotes(tickers: str = Query(..., min_length=1)):
     ticker_list = [t.strip() for t in tickers.split(",") if t.strip()][:100]
-    try:
-        stocks = await run_in_threadpool(get_watchlist_quotes, ticker_list)
-        return {"count": len(stocks), "stocks": stocks}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stocks = await run_in_threadpool(get_watchlist_quotes, ticker_list)
+    return {"count": len(stocks), "stocks": stocks}
 
 
 @router.post("/screen")
 async def screen(filters: ScreenFilter):
-    try:
-        results = await run_in_threadpool(screen_stocks, filters.tickers, filters.model_dump(exclude={"tickers"}))
-        return {"count": len(results), "stocks": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    results = await run_in_threadpool(screen_stocks, filters.tickers, filters.model_dump(exclude={"tickers"}))
+    return {"count": len(results), "stocks": results}
 
 
 @router.get("/industry/{industry}")
 async def get_by_industry(industry: str, exclude: str = "", use_parent: bool = Query(default=False)):
-    try:
-        stocks, resolved_industry = get_stocks_by_industry(industry, exclude_ticker=exclude or None, use_parent=use_parent)
-        return {
-            "industry": industry,
-            "resolved_industry": resolved_industry,
-            "count": len(stocks),
-            "stocks": stocks,
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stocks, resolved_industry = get_stocks_by_industry(industry, exclude_ticker=exclude or None, use_parent=use_parent)
+    return {
+        "industry": industry,
+        "resolved_industry": resolved_industry,
+        "count": len(stocks),
+        "stocks": stocks,
+    }
 
 
 @router.get("/industry/{industry}/top-movers")
@@ -188,54 +149,36 @@ async def get_industry_top_movers(
 ):
     if direction not in ("up", "down"):
         raise HTTPException(status_code=400, detail="direction 需為 up 或 down")
-    try:
-        stocks = await run_in_threadpool(get_industry_top_stocks, industry, limit, direction, force)
-        return {"industry": industry, "count": len(stocks), "stocks": stocks}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stocks = await run_in_threadpool(get_industry_top_stocks, industry, limit, direction, force)
+    return {"industry": industry, "count": len(stocks), "stocks": stocks}
 
 
 @router.get("/{ticker}/orderbook")
 async def get_orderbook(ticker: str):
-    try:
-        return get_stock_orderbook(ticker)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return get_stock_orderbook(ticker)
 
 
 @router.get("/{ticker}/institutional-trades")
 async def get_institutional_trades(ticker: str, days: int = Query(default=30, le=90)):
-    try:
-        records = await run_in_threadpool(get_institutional_trades_history, ticker, days)
-        return {"ticker": ticker, "count": len(records), "records": records}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    records = await run_in_threadpool(get_institutional_trades_history, ticker, days)
+    return {"ticker": ticker, "count": len(records), "records": records}
 
 
 @router.get("/{ticker}/trades")
 async def get_trades(ticker: str, limit: int = Query(default=30, le=100)):
-    try:
-        return {"ticker": ticker, "trades": get_stock_trades(ticker, limit)}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return {"ticker": ticker, "trades": get_stock_trades(ticker, limit)}
 
 
 @router.get("/{ticker}/intraday-chart")
 async def get_intraday_chart_endpoint(ticker: str):
-    try:
-        points = await run_in_threadpool(get_intraday_chart, ticker)
-        return {"ticker": ticker, "points": points}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    points = await run_in_threadpool(get_intraday_chart, ticker)
+    return {"ticker": ticker, "points": points}
 
 
 @router.get("/{ticker}/intraday-candles")
 async def get_intraday_candles_endpoint(ticker: str, timeframe: str = Query(default="15", pattern="^(15|60)$")):
-    try:
-        candles = await run_in_threadpool(get_intraday_candles, ticker, timeframe)
-        return {"ticker": ticker, "timeframe": timeframe, "candles": candles}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    candles = await run_in_threadpool(get_intraday_candles, ticker, timeframe)
+    return {"ticker": ticker, "timeframe": timeframe, "candles": candles}
 
 
 @router.get("/{ticker}/history")
@@ -244,31 +187,20 @@ async def get_history(
     period: str = Query(default="3mo", pattern="^(1d|3d|5d|1mo|3mo|6mo|1y|2y|5y)$"),
     interval: str = Query(default="1d", pattern="^(1m|5m|15m|60m|1d|1wk|1mo)$"),
 ):
-    try:
-        history = get_stock_history(ticker, period, interval)
-        return {"ticker": ticker, "period": period, "interval": interval, "data": history}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    history = get_stock_history(ticker, period, interval)
+    return {"ticker": ticker, "period": period, "interval": interval, "data": history}
 
 
 @router.get("/{ticker}")
 async def get_stock(ticker: str):
-    try:
-        info = get_stock_info(ticker)
-        if not info.get("price"):
-            raise HTTPException(status_code=404, detail=f"找不到股票 {ticker}")
-        return info
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    info = get_stock_info(ticker)
+    if not info.get("price"):
+        raise HTTPException(status_code=404, detail=f"找不到股票 {ticker}")
+    return info
 
 
 @router.get("/{ticker}/live-quote")
 async def get_live_quote(ticker: str):
     """輕量版即時報價（不像 /api/stocks/{ticker} 快取5分鐘），
     供看盤/個股查詢頁K線每10秒輪詢校正用。"""
-    try:
-        return await run_in_threadpool(get_stock_live_quote, ticker)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(get_stock_live_quote, ticker)

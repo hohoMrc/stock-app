@@ -13,10 +13,7 @@ VALID_PRODUCTS   = {"TXF", "TMF"}
 async def futures_quote(product: str = Query(default="TXF")):
     if product not in VALID_PRODUCTS:
         raise HTTPException(status_code=400, detail="product 需為 TXF 或 TMF")
-    try:
-        return await run_in_threadpool(get_futures_quote, _current_symbol(product))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(get_futures_quote, _current_symbol(product))
 
 
 @router.get("/candles")
@@ -28,36 +25,24 @@ async def futures_candles(
         raise HTTPException(status_code=400, detail=f"timeframe 需為 {VALID_TIMEFRAMES}")
     if product not in VALID_PRODUCTS:
         raise HTTPException(status_code=400, detail="product 需為 TXF 或 TMF")
-    try:
-        symbol = _current_symbol(product)
-        data   = await run_in_threadpool(get_futures_candles, symbol, timeframe)
-        return {"timeframe": timeframe, "data": data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    symbol = _current_symbol(product)
+    data   = await run_in_threadpool(get_futures_candles, symbol, timeframe)
+    return {"timeframe": timeframe, "data": data}
 
 
 @router.get("/institutional")
 async def institutional_positions():
-    try:
-        data = await run_in_threadpool(get_institutional_positions)
-        return {"data": data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    data = await run_in_threadpool(get_institutional_positions)
+    return {"data": data}
 
 
 @router.get("/ut-bot-signals")
 async def ut_bot_signals():
-    try:
-        data = await run_in_threadpool(get_ut_bot_tracking)
-        return {"data": data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    data = await run_in_threadpool(get_ut_bot_tracking)
+    return {"data": data}
 
 
 @router.get("/supertrend-signals")
 async def supertrend_signals():
-    try:
-        data = await run_in_threadpool(get_supertrend_tracking)
-        return {"data": data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    data = await run_in_threadpool(get_supertrend_tracking)
+    return {"data": data}

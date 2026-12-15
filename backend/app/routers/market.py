@@ -64,61 +64,40 @@ def _build_overview(force: bool = False) -> dict:
 
 @router.get("/overview")
 async def market_overview(force: bool = Query(default=False)):
-    try:
-        return await run_in_threadpool(_build_overview, force)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(_build_overview, force)
 
 
 @router.get("/calendar/weekly")
 async def market_weekly_calendar(days: int = Query(default=8, le=30), force: bool = Query(default=False)):
-    try:
-        days_list = await run_in_threadpool(get_weekly_calendar, days, force)
-        return {"days": days_list}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    days_list = await run_in_threadpool(get_weekly_calendar, days, force)
+    return {"days": days_list}
 
 
 @router.get("/news/premarket")
 async def market_premarket_news(limit: int = Query(default=15, le=50), force: bool = Query(default=False)):
-    try:
-        items = await run_in_threadpool(get_premarket_news, limit, force)
-        return {"count": len(items), "items": items}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    items = await run_in_threadpool(get_premarket_news, limit, force)
+    return {"count": len(items), "items": items}
 
 
 @router.get("/news/today-focus")
 async def market_today_focus(limit: int = Query(default=10, le=50), force: bool = Query(default=False)):
-    try:
-        items = await run_in_threadpool(get_today_focus, limit, force)
-        return {"count": len(items), "items": items}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    items = await run_in_threadpool(get_today_focus, limit, force)
+    return {"count": len(items), "items": items}
 
 
 @router.get("/news/today-summary")
 async def market_today_focus_summary(force: bool = Query(default=False)):
-    try:
-        summary = await run_in_threadpool(get_today_focus_summary, force)
-        return {"summary": summary}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    summary = await run_in_threadpool(get_today_focus_summary, force)
+    return {"summary": summary}
 
 
 @router.get("/breadth")
 async def market_breadth():
     """漲跌家數（給大盤狀態盤中每分鐘自動更新用，不用重抓整包 overview）。"""
-    try:
-        return await run_in_threadpool(get_market_breadth)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(get_market_breadth)
 
 
 @router.get("/institutional-history")
 async def institutional_history(days: int = Query(default=20, ge=1, le=120)):
     """全市場三大法人買賣超歷史（億元），新到舊。"""
-    try:
-        return {"records": await run_in_threadpool(get_market_institutional_history, days)}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return {"records": await run_in_threadpool(get_market_institutional_history, days)}

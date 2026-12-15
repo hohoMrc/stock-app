@@ -11,25 +11,16 @@ VALID_STRATEGIES = {"longterm", "shortterm", "daytrade"}
 async def portfolio(strategy: str):
     if strategy not in VALID_STRATEGIES:
         raise HTTPException(status_code=400, detail="strategy 需為 longterm、shortterm 或 daytrade")
-    try:
-        return await run_in_threadpool(get_claude_portfolio, strategy)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(get_claude_portfolio, strategy)
 
 
 @router.get("/performance/{strategy}")
 async def performance(strategy: str):
     if strategy not in VALID_STRATEGIES:
         raise HTTPException(status_code=400, detail="strategy 需為 longterm、shortterm 或 daytrade")
-    try:
-        return await run_in_threadpool(get_claude_performance, strategy)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(get_claude_performance, strategy)
 
 
 @router.get("/config")
 async def config():
-    try:
-        return await run_in_threadpool(get_claude_strategy_summary)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return await run_in_threadpool(get_claude_strategy_summary)

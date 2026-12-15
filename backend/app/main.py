@@ -1,7 +1,10 @@
+import logging
 import os
 import threading
+import uuid
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from app.routers import stocks
@@ -43,6 +46,27 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="台股分析工具", version="1.0.0", lifespan=lifespan)
+
+_log = logging.getLogger("uvicorn.error")
+
+
+# 1.3：全域錯誤處理。路由不再各自把例外原文丟給前端（detail=str(e) 會洩漏內部路徑、SQL、上游 URL），
+# 未預期的例外一律回通用文案＋錯誤代碼，完整 traceback 連同同一個代碼寫進 log（journalctl -u stock-app 可查）。
+# 刻意的 HTTPException（404 找不到股票、400 業務錯誤）不經過這裡，照原本訊息回傳。
+# 用 middleware 而不是 exception_handler(Exception)：後者在 CORS middleware 外層執行，
+# 回應會少了 CORS 標頭，瀏覽器擋下後前端連錯誤文案都讀不到。這個 middleware 必須在 CORS 之前註冊（＝在它內層）。
+@app.middleware("http")
+async def _catch_unhandled(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        err_id = uuid.uuid4().hex[:8]
+        _log.exception("[%s] %s %s 未處理的例外", err_id, request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"服務暫時無法使用，請稍後再試（錯誤代碼 {err_id}）", "error_id": err_id},
+        )
+
 
 # 1.5：允許來源改由環境變數 CORS_ORIGINS（逗號分隔）設定；正式機不設就只放正式網域，
 # 本機開發在 backend/.env 加上 http://localhost:5173
