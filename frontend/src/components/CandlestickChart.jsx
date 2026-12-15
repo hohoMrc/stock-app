@@ -8,6 +8,10 @@ const cssVar = (name, fallback) => {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 };
 
+// 漲紅跌綠用全站同一份 --up／--down（App.css），K 棒、量、MACD 柱、圖例都用這組
+const UP   = cssVar("--up", "#f0524f");
+const DOWN = cssVar("--down", "#2fb37c");
+
 const MA_CONFIG = [
   { key: "ma5",   period: 5,  label: "MA5",   color: cssVar("--ma5", "#f0a43a") },
   { key: "ma10",  period: 10, label: "MA10",  color: "#38bdf8" },
@@ -112,7 +116,7 @@ function calcMACD(data, fast = 12, slow = 26, signal = 9) {
       histArr.push({
         time:  data[i].date,
         value: parseFloat(h.toFixed(4)),
-        color: h >= 0 ? "rgba(220,38,38,0.65)" : "rgba(22,163,74,0.65)",
+        color: h >= 0 ? `${UP}a6` : `${DOWN}a6`,
       });
     }
   }
@@ -295,9 +299,9 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
 
     // pane 0: K 線 + MA + BOLL
     candleSeriesRef.current = chart.addSeries(CandlestickSeries, {
-      upColor:        "#dc2626", downColor:        "#16a34a",
-      borderUpColor:  "#dc2626", borderDownColor:  "#16a34a",
-      wickUpColor:    "#dc2626", wickDownColor:    "#16a34a",
+      upColor:        UP, downColor:        DOWN,
+      borderUpColor:  UP, borderDownColor:  DOWN,
+      wickUpColor:    UP, wickDownColor:    DOWN,
     });
     MA_CONFIG.forEach(({ key, color }) => {
       maSeriesRefs.current[key] = chart.addSeries(LineSeries, {
@@ -510,7 +514,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
     const volData = data.map((d) => ({
       time:  d.date,
       value: d.volume != null ? Math.round(d.volume / 1000) : 0,
-      color: (d.close >= d.open) ? "rgba(220,38,38,0.55)" : "rgba(22,163,74,0.55)",
+      color: (d.close >= d.open) ? `${UP}8c` : `${DOWN}8c`,
     }));
     volSeriesRef.current?.setData(volData);
 
@@ -594,7 +598,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
   const bar     = hoveredBar  ?? lastBar;
   const mac     = hoveredMACD ?? lastMACD;
   const kd      = hoveredKD   ?? lastKD;
-  const clrC    = bar?.change > 0 ? "#dc2626" : bar?.change < 0 ? "#16a34a" : "#64748b";
+  const clrC    = bar?.change > 0 ? UP : bar?.change < 0 ? DOWN : "#64748b";
   const sign    = (v) => v > 0 ? "+" : "";
 
   const kPaneHeight      = height;
@@ -693,7 +697,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
               <>
                 <span style={{ color: "#fbbf24" }}>DIF: {mac.dif?.toFixed(4)}</span>
                 <span style={{ color: "#60a5fa" }}>DEA: {mac.dea?.toFixed(4)}</span>
-                <span style={{ color: mac.hist >= 0 ? "#dc2626" : "#16a34a" }}>
+                <span style={{ color: mac.hist >= 0 ? UP : DOWN }}>
                   MACD: {mac.hist?.toFixed(4)}
                 </span>
               </>
