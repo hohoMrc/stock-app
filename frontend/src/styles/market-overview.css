@@ -57,3 +57,20 @@
   .mo-hero-block:first-child { border-top: none; border-bottom: none; }
   .mo-hero-index { font-size: 38px; }
 }
+
+/* ── 卡片共用標頭（M6：標題左、資料時間／來源右） ── */
+.mo-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.mo-card-title { margin: 0; font-size: 15px; font-weight: 900; color: var(--text); }
+.mo-stamp { font-size: 11px; color: var(--dim); }
+.mo-empty { color: var(--dim); font-size: 13px; margin: 6px 0; }
+.mo-retry {
+  margin-left: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--gold); font-size: 12px; cursor: pointer;
+}
+.mo-footnote { font-size: 11px; color: var(--dim); margin: 10px 0 0; }
+.mo-skel-line { height: 14px; margin: 8px 0; }
+.mo-skel-line.short { width: 60%; }
+
+/* ── M2 AI 摘要 ── */
+.mo-ai-body p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; color: var(--text); }
+.mo-ai-stale { font-size: 12px; color: var(--gold); background: var(--warn-bg); padding: 6px 10px; border-radius: var(--radius-sm); margin: 0 0 8px; }

@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews, getTodayFocusSummary } from "../api";
+import { getMarketOverview, getMarketBreadth, getIndustryTopMovers, getWeeklyCalendar, getPremarketNews } from "../api";
 import { hasTodayCloseData, isTradingHours } from "../marketHours";
 import InstitutionalHistory from "./InstitutionalHistory";
 import { fmtSigned as fmtSignedShared, dirClass, roundTo } from "../priceDir";
 import DataStamp from "./DataStamp";
 import HeroStrip from "./market/HeroStrip";
+import AiSummaryCard from "./market/AiSummaryCard";
 import { marketStatus } from "./market/marketStatus";
 import "../styles/market-overview.css";
 
@@ -407,6 +408,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
         <>
           <HeroStrip taiex={taiex} breadth={data.breadth} futuresQuote={data.futures?.quote}
             status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
+          <AiSummaryCard />
           <BreadthAndInstitutional institutional={data.institutional} />
           <div className="inst-history-toggle-row">
             <button className="inst-history-toggle" onClick={() => setShowInstHistory(true)}>
@@ -434,7 +436,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
 
           {/* M5：原本「盤前快訊」「今日焦點」是同一批新聞重複列兩次，合併成一區；
               用最新新聞清單（盤前還沒有今天新聞時也不會空白），非今天的新聞會標日期 */}
-          <NewsList title="新聞焦點" icon="📰" fetcher={getPremarketNews} emptyText="暫無最新新聞" summaryFetcher={getTodayFocusSummary} />
+          <NewsList title="新聞焦點" icon="📰" fetcher={getPremarketNews} emptyText="暫無最新新聞" />
         </>
       )}
     </div>
