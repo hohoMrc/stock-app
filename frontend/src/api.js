@@ -23,6 +23,8 @@ api.interceptors.response.use(
 
 export const searchStocks = (q) => api.get("/api/stocks/search", { params: { q } });
 export const getStock = (ticker) => api.get(`/api/stocks/${ticker}`);
+// D5：個股綜合評分（規則式，非 AI），以最近已收盤日為基準
+export const getStockScore = (ticker) => api.get(`/api/stocks/${ticker}/score`);
 export const getStockLiveQuote = (ticker) => api.get(`/api/stocks/${ticker}/live-quote`);
 export const getHistory = (ticker, period = "3mo", interval = "1d") => api.get(`/api/stocks/${ticker}/history`, { params: { period, interval } });
 export const screenStocks = (filters) => api.post("/api/stocks/screen", filters);

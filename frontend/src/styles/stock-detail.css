@@ -1,0 +1,105 @@
+/* D2／D3：個股頁新版面。只作用在 .sd-page 底下，其他頁不受影響（全站推廣是 D6）。 */
+
+/* 用 container query：個股頁也會出現在選股的「快速查看」面板裡，寬度跟視窗不同 */
+.sd-page { font-family: var(--font-ui); container-type: inline-size; }
+.sd-page h2, .sd-page h3 { font-weight: 900; }
+.sd-page button { min-height: var(--touch-min); }
+
+/* Hero + 評分卡並排；手機上下堆疊 */
+.sd-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+@container (max-width: 900px) {
+  .sd-top { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Hero ── */
+.sd-hero { display: flex; flex-direction: column; gap: 12px; }
+.sd-hero-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sd-hero-name h2 { margin: 0; font-size: 22px; color: var(--text); }
+.sd-hero-code { color: var(--dim); font-size: 15px; }
+.sd-hero-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sd-hero-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.sd-hero-price .sd-price { font-size: 44px; line-height: 1.05; font-weight: 900; }
+.sd-hero-price .sd-change { font-size: 17px; font-weight: 700; }
+.sd-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sd-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@container (min-width: 560px) { .sd-stats { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.sd-summary { margin: 0; color: var(--text); font-size: 14px; line-height: 1.6; }
+.sd-summary b { color: var(--gold); }
+.sd-warnings {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  background: var(--warn-bg);
+  border: 1px solid rgba(245, 181, 68, 0.35);
+  border-radius: var(--radius-sm);
+  color: var(--gold);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.sd-hero .data-stamp { align-self: flex-start; }
+
+/* ── 評分卡 ── */
+.score-card { display: flex; flex-direction: column; gap: 12px; }
+.score-card-head, .sd-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.score-card-head h3, .sd-section-head h3 { margin: 0; font-size: 16px; }
+.score-card-top { display: flex; align-items: center; gap: 14px; }
+.score-ring-value { font-size: 26px; font-weight: 900; fill: var(--text); }
+.score-label { font-size: 20px; font-weight: 900; color: var(--gold); }
+.score-card-sub, .score-card-hint, .score-part-note { font-size: 12px; color: var(--dim); }
+.score-card-hint { margin: 4px 0; }
+.score-parts { display: flex; flex-direction: column; gap: 12px; }
+.score-part { display: flex; flex-direction: column; gap: 5px; }
+.score-part-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--text); }
+.score-part-head b { font-size: 16px; }
+.score-part-weight { color: var(--dim); font-size: 12px; }
+.score-reasons, .score-notes { margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--dim); line-height: 1.55; }
+.score-reasons li::before { content: "・"; }
+.score-notes { color: var(--gold); }
+
+/* ── 技術指標格：手機 2、平板 3、桌機 5 欄 ── */
+.sd-section { margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+.indicator-grid, .fund-quick-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 560px) { .indicator-grid, .fund-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 900px) { .indicator-grid, .fund-quick-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ── 評分說明（可摺疊）── */
+.score-method { margin-bottom: 16px; }
+.score-method summary { cursor: pointer; font-weight: 700; color: var(--text); min-height: var(--touch-min); display: flex; align-items: center; }
+.score-method-body { font-size: 13px; color: var(--dim); line-height: 1.7; }
+.score-method-body b { color: var(--text); }
+
+/* ── 既有區塊套新卡片樣式（走勢、K 線、法人、營收）── */
+.sd-page .chart-section,
+.sd-page .institutional-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+/* 個股頁內的選中態改琥珀（導覽列等全站元素維持青色） */
+.sd-page .chart-type-btns button.active,
+.sd-page .period-btns button.active,
+.sd-page .mobile-detail-tabs button.active,
+.sd-page .terminal-list-tabs button.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+
+@media (max-width: 767px) {
+  .sd-hero-price .sd-price { font-size: 36px; }
+  .ds-card { padding: 14px; }
+}
