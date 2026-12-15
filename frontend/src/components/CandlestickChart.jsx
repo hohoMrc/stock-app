@@ -593,6 +593,12 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
   }, [showBOLL]);
 
   const toggleMA = (key) => setActiveMA((p) => ({ ...p, [key]: !p[key] }));
+  const basisTag = priceBasis ? `（${priceBasis}）` : "";
+  const shownMA = maForInterval(interval).filter(({ key }) => activeMA[key]);
+  const maLabel = [
+    shownMA.filter((m) => !m.ema).map((m) => m.period),
+    shownMA.filter((m) => m.ema).map((m) => m.period),
+  ].map((ps, i) => (ps.length ? `${i ? "EMA" : "MA"}(${ps.join(",")})` : "")).filter(Boolean).join(" ");
 
   const isUnix  = data?.length > 0 && typeof data[0].date === "number";
   const bar     = hoveredBar  ?? lastBar;
@@ -651,13 +657,19 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
 
         {/* 行 2: MA 值 */}
         <div className="chart-info-line">
-          <span className="ci-label">MA(5,10,30,60){priceBasis ? `（${priceBasis}）` : ""}</span>
-          {bar?.ma && maForInterval(interval).map(({ key, label, color }) =>
+          {/* T5：標籤由目前開著的均線組出來，和右邊列出的數值一一對應（原本寫死 MA(5,10,30,60) 卻列出 MA20） */}
+          <span className="ci-label">{maLabel || "均線"}{basisTag}</span>
+          {bar?.ma && shownMA.map(({ key, label, color }) =>
             bar.ma[key] != null ? (
               <span key={key} style={{ color }}>{label}: {bar.ma[key]}</span>
             ) : null
           )}
         </div>
+        {priceBasis === "原始" && (
+          <div className="chart-info-line ci-basis-note">
+            圖上均線、MACD、KD 以原始價計算；評分與指標格用還原權息價，有除權息時兩邊數字不同屬正常。
+          </div>
+        )}
 
         {/* 行 3: BOLL（僅 showBOLL 時顯示） */}
         {showBOLL && (
@@ -692,7 +704,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
         {/* MACD 副圖標籤（可選） */}
         {showMACD && (
           <div className="kd-label-bar" style={{ top: macdTop }}>
-            <span className="kd-label-title">MACD(12,26,9)</span>
+            <span className="kd-label-title">MACD(12,26,9){basisTag}</span>
             {mac ? (
               <>
                 <span style={{ color: "#fbbf24" }}>DIF: {mac.dif?.toFixed(4)}</span>
@@ -707,7 +719,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
 
         {/* KD 副圖標籤 */}
         <div className="kd-label-bar" style={{ top: kdTop }}>
-          <span className="kd-label-title">KD(9)</span>
+          <span className="kd-label-title">KD(9){basisTag}</span>
           {kd ? (
             <>
               <span className="kd-k-val">K: {kd.k?.toFixed(2)}</span>

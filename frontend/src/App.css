@@ -3078,3 +3078,10 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .job-runs-table tr.job-failed td { background: rgba(220, 38, 38, 0.08); }
 .job-runs-table tr.job-warning td { background: rgba(250, 204, 21, 0.08); }
 .job-message { font-size: 11px; color: var(--text-secondary); white-space: normal; max-width: 360px; margin-top: 2px; }
+
+/* T5：K 線原始價說明，手機也要換行完整顯示（不套資訊列的橫捲／淡出） */
+.chart-info-line.ci-basis-note {
+  display: block; white-space: normal; overflow: visible;
+  mask-image: none; -webkit-mask-image: none;
+  font-size: 11px; color: var(--dim); min-height: 0;
+}

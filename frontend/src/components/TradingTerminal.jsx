@@ -683,6 +683,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
                   period={chartPeriod}
                   interval={chartInterval}
                   showMACD={false}
+                  priceBasis="原始"
                 />
               ) : (
                 <div className="terminal-loading">無圖表資料</div>

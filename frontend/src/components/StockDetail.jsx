@@ -624,7 +624,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         <div className="kline-body-inner" style={{ opacity: chartLoading ? 0.35 : 1, transition: "opacity 0.15s" }}>
         {history.length > 0 ? (
           chartType === "candle" ? (
-            <CandlestickChart data={history} period={period} interval={interval} height={320} priceBasis={interval === "1d" ? (adjustedK ? "還原" : "原始") : null} defaultMA={SCAN_DEFAULT_MA[scanContext] ?? null} fill={klineFull} />
+            <CandlestickChart data={history} period={period} interval={interval} height={320} priceBasis={adjustedK && interval === "1d" ? "還原" : "原始"} defaultMA={SCAN_DEFAULT_MA[scanContext] ?? null} fill={klineFull} />
           ) : (
             <ResponsiveContainer width="100%" height={klineFull ? "100%" : 320}>
               <LineChart data={history}>
