@@ -26,7 +26,9 @@ export const getStock = (ticker) => api.get(`/api/stocks/${ticker}`);
 // D5：個股綜合評分（規則式，非 AI），以最近已收盤日為基準
 export const getStockScore = (ticker) => api.get(`/api/stocks/${ticker}/score`);
 export const getStockLiveQuote = (ticker) => api.get(`/api/stocks/${ticker}/live-quote`);
-export const getHistory = (ticker, period = "3mo", interval = "1d") => api.get(`/api/stocks/${ticker}/history`, { params: { period, interval } });
+// adjusted：S4 還原權息日 K（只支援 interval=1d）
+export const getHistory = (ticker, period = "3mo", interval = "1d", adjusted = false) =>
+  api.get(`/api/stocks/${ticker}/history`, { params: adjusted ? { period, interval, adjusted: true } : { period, interval } });
 export const screenStocks = (filters) => api.post("/api/stocks/screen", filters);
 export const scanWeeklySurge = (params) => api.get("/api/stocks/scan/weekly-surge", { params });
 export const scanMaSqueeze   = (limit = 200) => api.get("/api/stocks/scan/ma-squeeze",  { params: { limit } });

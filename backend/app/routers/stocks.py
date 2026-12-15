@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
+from app.services.stock_score import get_adjusted_daily_history
 from app.services.stock_data import get_stock_info, get_stock_history, screen_stocks, get_stocks_by_industry, scan_all_weekly_surge, scan_ma_squeeze, scan_weekly_pullback_ma54, search_stocks, get_trade_value_ranking, get_turnover_ranking, get_movers_ranking, get_industry_performance, get_industry_top_stocks, get_upcoming_dividends, get_stock_orderbook, get_stock_trades, get_watchlist_quotes, get_institutional_trades_history, get_intraday_chart, get_intraday_candles, get_stock_live_quote
 
 router = APIRouter(prefix="/api/stocks", tags=["stocks"])
@@ -186,7 +187,13 @@ async def get_history(
     ticker: str,
     period: str = Query(default="3mo", pattern="^(1d|3d|5d|1mo|3mo|6mo|1y|2y|5y)$"),
     interval: str = Query(default="1d", pattern="^(1m|5m|15m|60m|1d|1wk|1mo)$"),
+    adjusted: bool = Query(default=False, description="S4：日 K 改用還原權息價（只支援 interval=1d）"),
 ):
+    if adjusted:
+        if interval != "1d":
+            raise HTTPException(400, "還原權息只支援日 K")
+        history = await run_in_threadpool(get_adjusted_daily_history, ticker, period)
+        return {"ticker": ticker, "period": period, "interval": interval, "adjusted": True, "data": history}
     history = get_stock_history(ticker, period, interval)
     return {"ticker": ticker, "period": period, "interval": interval, "data": history}
 

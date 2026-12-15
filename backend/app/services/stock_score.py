@@ -380,6 +380,31 @@ def _adjusted_bars(ticker: str, from_d: str, to_d: str) -> list[dict]:
     return sorted(bars, key=lambda b: b["date"])
 
 
+_adj_hist_cache: dict[tuple, tuple[float, list]] = {}
+_ADJ_HIST_TTL = 600  # 秒；還原日 K 一天只會因除權息變一次，盤中最後一根交給前端即時價合併
+
+
+def get_adjusted_daily_history(ticker: str, period: str) -> list[dict]:
+    """S4：K 線圖「還原權息」用的日 K，跟評分同一來源、同樣排除掛牌前的興櫃交易。
+    Fugle 一次最多一年，期間超過一年也只給一年（K 線圖日線本來就抓 1y）。"""
+    import time
+    from app.db import get_first_candle_date
+    now = datetime.now(TZ)
+    key = (ticker, period)
+    with _cache_lock:
+        hit = _adj_hist_cache.get(key)
+        if hit and time.time() - hit[0] < _ADJ_HIST_TTL:
+            return hit[1]
+    days = min({"5d": 5, "1mo": 30, "3mo": 90, "6mo": 180}.get(period, 365), 365)
+    bars = _adjusted_bars(ticker, (now - timedelta(days=days)).strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d"))
+    listed_from = get_first_candle_date(ticker)
+    if listed_from:
+        bars = [b for b in bars if b["date"] >= listed_from]
+    with _cache_lock:
+        _adj_hist_cache[key] = (time.time(), bars)
+    return bars
+
+
 def get_stock_score(ticker: str) -> dict | None:
     """回傳 D5 契約的 dict；完全沒有 K 線（代號不存在）回 None。"""
     now = datetime.now(TZ)

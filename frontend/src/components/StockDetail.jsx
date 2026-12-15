@@ -105,6 +105,9 @@ const EXCHANGE_LABELS = { TW: "上市・證交所", TWO: "上櫃・櫃買中心"
 
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
+  // S4：K 線「還原權息」開關，預設原始價（跟盤面一致）；只有日 K 能切
+  const [adjustedK, setAdjustedK] = useState(false);
+  const lastIntervalRef = useRef(null);
   const score = useStockScore(ticker);   // D3：評分獨立載入，失敗不影響其他區塊
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [mobileTab, setMobileTab] = useState("quote"); // 手機版分頁："quote"|"kline"|"inst"|"rev"，桌面版不生效
@@ -158,7 +161,10 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
 
   useEffect(() => {
     const cfg = INTERVAL_CONFIG[interval];
-    setPeriod(cfg.defaultPeriod);
+    // 只有換週期才重設顯示區間；切還原權息不要把使用者選的區間打回預設
+    if (lastIntervalRef.current !== interval) setPeriod(cfg.defaultPeriod);
+    lastIntervalRef.current = interval;
+    const useAdjusted = adjustedK && interval === "1d";
     const intradayTimeframe = interval === "15m" ? "15" : interval === "60m" ? "60" : null;
     // 只有真的換股票才要擋整頁顯示「載入中」；單純切K線區間/週期（ticker沒變）
     // 不用重打 getStock（報價跟interval無關），也不用整頁重載，只換圖表資料即可直接切換。
@@ -183,7 +189,15 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           currentInfo = infoRes.data;
           setInfo(currentInfo);
         }
-        const histRes = await getHistory(ticker, cfg.fetchPeriod, interval);
+        let histRes;
+        try {
+          histRes = await getHistory(ticker, cfg.fetchPeriod, interval, useAdjusted);
+        } catch (e) {
+          if (!useAdjusted) throw e;
+          // 還原日 K 拿不到就退回原始價並關掉開關，不讓 K 線整塊空白
+          histRes = await getHistory(ticker, cfg.fetchPeriod, interval);
+          if (alive) setAdjustedK(false);
+        }
         if (!alive) return;
         let hist = histRes.data.data;
         if (LIVE_BAR_INTERVALS.includes(interval)) {
@@ -225,7 +239,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
       } catch (_) {}
     }, 10_000);
     return () => { alive = false; clearInterval(pollRef.current); };
-  }, [ticker, interval]);
+  }, [ticker, interval, adjustedK]);
 
   // 三大法人買賣超（近30天）＋月營收，只需在切換股票時抓一次，不用跟報價一樣輪詢
   useEffect(() => {
@@ -548,6 +562,16 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
                   {label}
                 </button>
               ))}
+              {chartType === "candle" && interval === "1d" && (
+                <button
+                  className={adjustedK ? "active" : ""}
+                  aria-pressed={adjustedK}
+                  onClick={() => setAdjustedK((v) => !v)}
+                  title="開啟後 K 棒與均線改用還原權息價，數字跟上方綜合評分、技術指標一致；關閉為原始成交價（跟盤面、券商 App 一致）"
+                >
+                  還原權息
+                </button>
+              )}
               <button
                 className={`chart-more-toggle ${chartOptionsExpanded ? "active" : ""}`}
                 onClick={() => setChartOptionsExpanded((v) => !v)}
@@ -600,7 +624,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         <div className="kline-body-inner" style={{ opacity: chartLoading ? 0.35 : 1, transition: "opacity 0.15s" }}>
         {history.length > 0 ? (
           chartType === "candle" ? (
-            <CandlestickChart data={history} period={period} interval={interval} height={320} defaultMA={SCAN_DEFAULT_MA[scanContext] ?? null} fill={klineFull} />
+            <CandlestickChart data={history} period={period} interval={interval} height={320} priceBasis={interval === "1d" ? (adjustedK ? "還原" : "原始") : null} defaultMA={SCAN_DEFAULT_MA[scanContext] ?? null} fill={klineFull} />
           ) : (
             <ResponsiveContainer width="100%" height={klineFull ? "100%" : 320}>
               <LineChart data={history}>

@@ -198,7 +198,7 @@ const KD_PANE_HEIGHT   = 100;
 
 const DEFAULT_ACTIVE_MA = { ma5: false, ma10: false, ma20: false, ma30: false, ma60: false, ema10: true, ema60: true, ma18: true, ma54: true };
 
-export default function CandlestickChart({ data, period = "3mo", interval = "1d", height = 320, defaultMA = null, showMACD = true, fill = false }) {
+export default function CandlestickChart({ data, period = "3mo", interval = "1d", height = 320, defaultMA = null, showMACD = true, fill = false, priceBasis = null }) {
   const containerRef    = useRef(null);
   const chartRef        = useRef(null);
   const candleSeriesRef = useRef(null);
@@ -647,7 +647,7 @@ export default function CandlestickChart({ data, period = "3mo", interval = "1d"
 
         {/* 行 2: MA 值 */}
         <div className="chart-info-line">
-          <span className="ci-label">MA(5,10,30,60)</span>
+          <span className="ci-label">MA(5,10,30,60){priceBasis ? `（${priceBasis}）` : ""}</span>
           {bar?.ma && maForInterval(interval).map(({ key, label, color }) =>
             bar.ma[key] != null ? (
               <span key={key} style={{ color }}>{label}: {bar.ma[key]}</span>
