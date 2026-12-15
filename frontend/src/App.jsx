@@ -523,6 +523,10 @@ export default function App() {
               onClick={() => setActivePage("dashboard")}
             >大盤狀態</button>
             <button
+              className={activePage === "terminal" ? "active" : ""}
+              onClick={() => setActivePage("terminal")}
+            >看盤</button>
+            <button
               className={["search", "detail", "industry"].includes(activePage) ? "active" : ""}
               onClick={() => setActivePage("search")}
             >個股查詢</button>
