@@ -562,7 +562,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12.5px;   /* L6：原 11px 太小 */
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   min-height: 18px;
@@ -3093,3 +3093,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 /* L4：大盤頁卡片（產業強弱、漲跌幅王、台指期卡）原本有 up/down class 但沒有對應顏色 */
 .market-panel .up   { color: var(--up); }
 .market-panel .down { color: var(--down); }
+
+/* L6：個股基本面卡縮高 */
+.fund-grid { gap: 8px; }
+.fund-grid .info-item { padding: 8px 12px; gap: 2px; }
+.fund-grid .info-value { font-size: 15px; }

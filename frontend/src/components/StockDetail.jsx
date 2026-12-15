@@ -609,7 +609,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         {/* 本益比／淨值比／殖利率、融資融券都是證交所／櫃買中心盤後公布，標出是哪一天的資料 */}
         <DataStamp note={`本益比・淨值比：${info.fundamentals_date ? `資料日期 ${info.fundamentals_date}` : "尚無資料"} · 融資融券：${info.margin_date ? `資料日期 ${info.margin_date}` : "尚無資料"} · 來源 證交所／櫃買中心（盤後公布）`} />
       </div>
-      <div className={`info-grid tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
+      <div className={`info-grid fund-grid tab-quote ${mobileTab === "quote" ? "mobile-active" : ""}`}>
         <InfoItem label="52週高" value={info.week_52_high ?? "—"} />
         <InfoItem label="52週低" value={info.week_52_low ?? "—"} />
         <InfoItem label="本益比" value={info.pe_ratio ?? "—"} />
@@ -795,7 +795,11 @@ function RevenueSection({ rows, active }) {
               <XAxis dataKey="ym" tick={{ fontSize: 11 }} minTickGap={40} tickFormatter={(v) => v.replace("-", "/")} />
               <YAxis yAxisId="price" tick={{ fontSize: 11 }} width={44} />
               <YAxis yAxisId="rev" orientation="right" tick={{ fontSize: 11 }} width={44} tickFormatter={(v) => `${v}億`} />
+              {/* L6：預設白底 tooltip 在深色主題下對比太低，改深底 */}
               <Tooltip
+                contentStyle={{ background: "#111827", border: "1px solid #334155", borderRadius: 6 }}
+                labelStyle={{ color: "#e2e8f0" }}
+                itemStyle={{ color: "#e2e8f0" }}
                 labelFormatter={(l) => l.replace("-", "/")}
                 formatter={(v, name) => (name === "月營收" ? [`${v} 億`, name] : [v, name])}
               />
