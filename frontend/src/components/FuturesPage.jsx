@@ -3,9 +3,11 @@ import FullscreenIcon from "./FullscreenIcon";
 import { createChart, CandlestickSeries, LineSeries, HistogramSeries, createSeriesMarkers } from "lightweight-charts";
 import {
   getFuturesQuote, getFuturesCandles, getFuturesInstitutional, getUtBotSignals, getSupertrendSignals,
-  placeFuturesOrder, getFuturesPaperAccount, getFuturesPaperPositions,
+  placeFuturesOrder, getFuturesPaperAccount, getFuturesPaperPositions, getMarketOverview,
 } from "../api";
 import { isFuturesTradingHours } from "../marketHours";
+import { dirClass, fmtSigned } from "../priceDir";
+import { Card, Pill, StatGrid, StatCell, ChangeText } from "./ui";
 
 // D6：顏色從 CSS 變數讀，跟全站 token 只維護一份
 function cssVar(name, fallback) {
@@ -211,10 +213,10 @@ const PRODUCTS = [
 
 
 const IDENTITY_LABEL = { foreign: "外資", trust: "投信", dealer: "自營商" };
-const IDENTITY_COLOR = { foreign: "#38bdf8", trust: "#f59e0b", dealer: "#a78bfa" };
 
-function QuoteHeader({ quote, loading, livePrice, priceFlash, lastClose }) {
-  if (loading) return <div className="futures-quote-loading">載入中...</div>;
+// U3 台指期頂部狀態列（比照大盤頁 M1）：大字價、漲跌、時段 pill、開高低、昨結算（夜盤為日盤收）、期現貨價差
+function QuoteHeader({ quote, loading, livePrice, priceFlash, lastClose, taiex }) {
+  if (loading) return <Card className="futures-hero" state="loading" skeletonHeight={96} />;
   if (!quote)  return null;
   const isLive       = (livePrice ?? quote.price) != null;
   // 還沒開盤成交時，優先顯示K線圖上最新一根的收盤價（實際成交過的價格），
@@ -223,35 +225,40 @@ function QuoteHeader({ quote, loading, livePrice, priceFlash, lastClose }) {
   const displayPrice = isLive ? (livePrice ?? quote.price) : (lastClose ?? quote.prev_close);
   const change    = isLive && quote.prev_close ? Math.round(displayPrice - quote.prev_close) : (isLive ? quote.change : null);
   const changePct = isLive && quote.prev_close ? Math.round((displayPrice - quote.prev_close) / quote.prev_close * 10000) / 100 : (isLive ? quote.change_pct : null);
-  const hasChange = change != null;
-  const up = hasChange && change >= 0;
+  const night = quote.session === "night";
+  const trading = isFuturesTradingHours();
+  const session = !trading ? "休市" : night ? "夜盤" : "日盤";
+  // 價差：期貨價 − 加權指數；夜盤時加權是日盤收盤，標明不是即時價差（A8）
+  const spread = displayPrice != null && taiex?.price ? Math.round((displayPrice - taiex.price) * 100) / 100 : null;
   return (
-    <div className="futures-quote">
-      <div className="futures-quote-main">
-        <span className="futures-symbol">{quote.symbol}</span>
-        <span className="futures-name">{quote.name}</span>
-        <span className={`futures-price ${hasChange ? (up ? "up" : "down") : ""} ${priceFlash ? `flash-${priceFlash}` : ""}`}>
+    <Card className="futures-hero">
+      <div className="futures-hero-main">
+        <div className="futures-hero-label">
+          <span className="futures-symbol">{quote.symbol}</span>
+          <span className="futures-name">{quote.name}</span>
+          <Pill tone={session === "休市" ? undefined : "accent"}>{session}</Pill>
+          {isLive && trading && <span className="futures-live-dot" title="即時報價">●</span>}
+        </div>
+        <div className={`futures-price num ${dirClass(change)} ${priceFlash ? `flash-${priceFlash}` : ""}`}>
           {displayPrice != null ? displayPrice.toLocaleString() : "—"}
-        </span>
-        {hasChange ? (
-          <span className={`futures-change ${up ? "up" : "down"}`}>
-            {up ? "▲" : "▼"} {Math.abs(change)} ({up ? "+" : ""}{changePct}%)
-          </span>
-        ) : (
-          <span className="futures-change">尚無成交（顯示最後收盤）</span>
-        )}
-        <span className="futures-live-dot" title="即時報價">●</span>
+        </div>
+        {change != null
+          ? <ChangeText as="div" className="futures-change" change={change} pct={changePct} />
+          : <div className="futures-change ui-stamp">尚無成交（顯示最後收盤）</div>}
       </div>
-      <div className="futures-quote-detail">
-        <span>{quote.session === "night" ? "日盤收" : "昨收"} <b>{quote.prev_close?.toLocaleString()}</b></span>
-        <span>開盤 <b>{quote.open?.toLocaleString()}</b></span>
-        <span>最高 <b className="up">{quote.high?.toLocaleString()}</b></span>
-        <span>最低 <b className="down">{quote.low?.toLocaleString()}</b></span>
-        <span>成交量 <b>{quote.volume?.toLocaleString()}</b></span>
-        {quote.bid != null && <span title="現在想賣，大約成交在這個價位">買價 <b className="up">{quote.bid.toLocaleString()}</b></span>}
-        {quote.ask != null && <span title="現在想買，大約成交在這個價位">賣價 <b className="down">{quote.ask.toLocaleString()}</b></span>}
-      </div>
-    </div>
+      <StatGrid min={96} className="futures-hero-stats">
+        <StatCell label={night ? "日盤收" : "昨結算"} value={quote.prev_close?.toLocaleString()} />
+        <StatCell label="開盤" value={quote.open?.toLocaleString()} />
+        <StatCell label="最高" value={quote.high?.toLocaleString()} valueClass={quote.high != null && quote.prev_close ? dirClass(quote.high - quote.prev_close) : ""} />
+        <StatCell label="最低" value={quote.low?.toLocaleString()} valueClass={quote.low != null && quote.prev_close ? dirClass(quote.low - quote.prev_close) : ""} />
+        <StatCell label="成交量（口）" value={quote.volume?.toLocaleString()} />
+        <StatCell label={night ? "價差（vs 日盤加權收盤）" : "期現貨價差"}
+          value={spread != null ? `${spread > 0 ? "+" : ""}${spread} ${spread > 0 ? "正" : spread < 0 ? "逆" : ""}` : null}
+          valueClass={dirClass(spread)} />
+        {quote.bid != null && <StatCell label="買價" value={quote.bid.toLocaleString()} title="現在想賣，大約成交在這個價位" />}
+        {quote.ask != null && <StatCell label="賣價" value={quote.ask.toLocaleString()} title="現在想買，大約成交在這個價位" />}
+      </StatGrid>
+    </Card>
   );
 }
 
@@ -648,65 +655,57 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
 });
 
 function InstitutionalChart({ data }) {
-  if (!data.length) return <div className="futures-inst-empty">三大法人未沖銷部位尚無資料（期交所盤後約 15:00 公布）</div>;
-
-  const latest = data[data.length - 1];
   const roles  = ["foreign", "trust", "dealer"];
-  const shown  = data.slice(-15);
+  if (!data.length) {
+    return (
+      <Card title="三大法人台指期未沖銷淨部位（口）" state="empty"
+        emptyText="三大法人未沖銷部位尚無資料（期交所盤後約 15:00 公布）" />
+    );
+  }
+  const latest = data[data.length - 1];
+  const prev   = data.length > 1 ? data[data.length - 2] : null;
+  const shown  = data.slice(-30);
   // 長度依畫面上這幾天的最大絕對值縮放（原本固定除以 5000 口，外資動輒 9 萬口，每條都頂滿看不出變化）
   const scale  = Math.max(...shown.flatMap(d => roles.map(r => Math.abs(d[r] ?? 0))), 1);
 
   return (
-    <div className="futures-institutional">
-      <h3 className="futures-section-title">三大法人台指期未沖銷淨部位（口）</h3>
-
-      {/* 今日數字 */}
-      <div className="inst-today">
-        <span className="inst-date">
-          資料日期 {latest.date} · 來源 期交所（盤後公布）· 資料自 {data[0].date} 起累積（{data.length} 個交易日）
-        </span>
+    <Card className="futures-institutional" title="三大法人台指期未沖銷淨部位（口）"
+      stamp={`${latest.date} · 來源 期交所（盤後公布）`}>
+      <StatGrid min={110}>
         {roles.map(r => {
           const val = latest[r] ?? 0;
+          const delta = prev ? val - (prev[r] ?? 0) : null;
           return (
-            <div key={r} className="inst-card">
-              <span className="inst-label" style={{ color: IDENTITY_COLOR[r] }}>
-                {IDENTITY_LABEL[r]}
-              </span>
-              <span className={`inst-value ${val >= 0 ? "up" : "down"}`}>
-                {val >= 0 ? "+" : ""}{val?.toLocaleString()}
-              </span>
-            </div>
+            <StatCell key={r} label={IDENTITY_LABEL[r]} valueClass={dirClass(val)}
+              value={<>{fmtSigned(val, { digits: 0 })}{delta != null && <span className={`inst-delta ${dirClass(delta)}`}> {fmtSigned(delta, { digits: 0 })}</span>}</>} />
           );
         })}
-      </div>
+      </StatGrid>
 
-      {/* 近期趨勢 bar chart */}
+      {/* 近 30 日：每列一天、三欄一個身分，長條往右＝淨多（紅）、往左＝淨空（綠）；新日期在上 */}
+      <div className="inst-grid-head"><span />{roles.map(r => <span key={r}>{IDENTITY_LABEL[r]}</span>)}</div>
       <div className="inst-bars">
-        {/* 新的日期排在上面 */}
         {[...shown].reverse().map(d => (
           <div key={d.date} className="inst-bar-row">
-            <span className="inst-bar-date">{d.date?.slice(5)}</span>
+            <span className="inst-bar-date num">{d.date?.slice(5)}</span>
             {roles.map(r => {
               const val = d[r] ?? 0;
-              const w   = Math.abs(val) / scale * 100;
+              const w   = `${Math.abs(val) / scale * 50}%`;
               return (
-                <div key={r} className="inst-bar-wrap" title={`${IDENTITY_LABEL[r]}: ${val}`}>
-                  <div
-                    className={`inst-bar ${val >= 0 ? "bar-up" : "bar-down"}`}
-                    style={{ width: `${w}%`, backgroundColor: IDENTITY_COLOR[r] }}
-                  />
+                <div key={r} className="inst-bar-wrap" title={`${d.date} ${IDENTITY_LABEL[r]}：${val.toLocaleString()} 口`}>
+                  <span className="inst-axis" />
+                  <span className={`inst-bar ${val >= 0 ? "up-bg" : "down-bg"}`}
+                    style={val >= 0 ? { left: "50%", width: w } : { right: "50%", width: w }} />
                 </div>
               );
             })}
           </div>
         ))}
       </div>
-      <div className="inst-legend">
-        {roles.map(r => (
-          <span key={r} style={{ color: IDENTITY_COLOR[r] }}>● {IDENTITY_LABEL[r]}</span>
-        ))}
-      </div>
-    </div>
+      <p className="ui-footnote">
+        資料自 {data[0].date} 起累積（{data.length} 個交易日）；數字旁為較前一交易日增減。紅＝淨多、綠＝淨空，長條長度依畫面上最大值縮放。
+      </p>
+    </Card>
   );
 }
 
@@ -1008,6 +1007,12 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
     return () => clearTimeout(retryTimer);
   }, [timeframe, product]);
 
+  // 期現貨價差用的加權指數（只取一次；夜盤時就是日盤收盤）
+  const [taiex, setTaiex] = useState(null);
+  useEffect(() => {
+    getMarketOverview().then((res) => setTaiex(res.data?.taiex || null)).catch(() => {});
+  }, []);
+
   return (
     <div className="page ds-page futures-page">
       {/* 商品切換 */}
@@ -1026,6 +1031,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
       <QuoteHeader
         quote={quote} loading={quoteLoading} livePrice={livePrice} priceFlash={priceFlash}
         lastClose={candles.length ? candles[candles.length - 1].close : null}
+        taiex={taiex}
       />
 
       <QuickOrderPanel

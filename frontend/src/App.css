@@ -3230,3 +3230,22 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .terminal-page .terminal-wrap { height: auto; }
   .terminal-page .terminal-wrap.terminal-mobile-list { height: calc(100dvh - 48px - 56px - 56px - env(safe-area-inset-bottom)); }
 }
+
+/* ── U3 台指期：頂部狀態列卡（比照大盤 M1）、法人部位改正負色雙向長條 ── */
+.futures-hero { display: grid; grid-template-columns: minmax(220px, auto) 1fr; gap: 20px; align-items: center; }
+.futures-hero-label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+.futures-hero .futures-price { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 4px 0; }
+.futures-hero .futures-change { font-size: 15px; font-weight: 700; }
+.futures-hero-stats { align-self: stretch; }
+.inst-delta { font-size: 12px; font-weight: 600; }
+.inst-grid-head, .futures-institutional .inst-bar-row { display: grid; grid-template-columns: 44px repeat(3, 1fr); gap: 8px; align-items: center; }
+.inst-grid-head { font-size: 11px; color: var(--dim); margin: 14px 0 4px; text-align: center; }
+.futures-institutional .inst-bars { gap: 3px; }
+.futures-institutional .inst-bar-wrap { position: relative; height: 10px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.futures-institutional .inst-axis { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.futures-institutional .inst-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; opacity: .85; }
+.up-bg { background: var(--up); } .down-bg { background: var(--down); }
+@media (max-width: 640px) {
+  .futures-hero { grid-template-columns: 1fr; gap: 12px; }
+  .futures-hero .futures-price { font-size: 34px; }
+}
