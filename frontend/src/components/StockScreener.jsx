@@ -263,7 +263,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
   const PATTERN_LABEL = { bird_beak: "⚡ 鳥嘴與分歧", divergence: "⚡ 鳥嘴與分歧" };
 
   return (
-    <div className="page">
+    <div className="page ds-page screener-page">
       <h2>選股篩選</h2>
       <p className="ranking-hint">
         全市場類的篩選（週漲幅急漲／鳥嘴與分歧／週K拉回54MA／貼線觀察名單）都是讀資料庫收盤價，

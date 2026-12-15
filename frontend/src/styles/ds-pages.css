@@ -111,3 +111,31 @@
   border-radius: var(--radius);
   padding: 0 12px;
 }
+
+/* ── 選股篩選（StockScreener）── */
+.screener-page .filter-form { background: var(--surface); border-color: var(--border); border-radius: var(--radius); }
+.screener-page .filter-section-title { color: var(--text); font-weight: 900; letter-spacing: 0.04em; }
+/* 型態類預設鈕原本是綠色漸層，容易跟「跌」的綠色混淆，改成中性卡內小格；選中仍走琥珀外框 */
+.screener-page .preset-btn--pattern {
+  background: var(--surface2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.screener-page .preset-btn--pattern:hover {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: none;
+}
+.screener-page .pattern-tag { color: var(--gold); }
+.screener-page .pattern-btn { border-radius: 999px; }
+/* 未選中才換底色，不能蓋掉 .pattern-btn.active 的琥珀選中態 */
+.screener-page .pattern-btn:not(.active) { background: var(--surface2); border-color: var(--border); }
+.screener-page .result-table { border-radius: var(--radius); background: var(--surface); }
+.screener-page .result-table th { color: var(--dim); font-weight: 700; }
+.screener-page .result-table td { border-bottom-color: var(--border); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.screener-page .result-table td.col-name { font-family: var(--font-ui); }
+.screener-page .ranking-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+/* 策略判定徽章（佳／普通／差）刻意不用紅綠，維持原本配色與判定，只改成膠囊形 */
+.screener-page .verdict-badge { border-radius: 999px; }
+.screener-page .screener-verdict-line { background: var(--surface2); border-radius: var(--radius-sm); }
