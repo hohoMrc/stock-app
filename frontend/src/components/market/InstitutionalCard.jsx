@@ -121,6 +121,8 @@ export default function InstitutionalCard() {
             })}
           </div>
         )}
+        {/* V1 決定：保留增減，但寫清楚是哪兩天比較，避免誤讀成今日變化 */}
+        {futLast && futPrev && <p className="ui-footnote mo-fut-note">增減＝{md(futLast.date)} 對 {md(futPrev.date)}</p>}
       </div>
       {showHistory && <InstitutionalHistory onClose={() => setShowHistory(false)} />}
     </Card>

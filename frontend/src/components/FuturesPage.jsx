@@ -683,6 +683,7 @@ function InstitutionalChart({ data, pending }) {
           );
         })}
       </StatGrid>
+      {prev && <p className="ui-footnote">增減＝{latest.date} 對 {prev.date}（口）</p>}
 
       {/* 近 30 日：每列一天、三欄一個身分，長條往右＝淨多（紅）、往左＝淨空（綠）；新日期在上 */}
       <div className="inst-grid-head"><span />{roles.map(r => <span key={r}>{IDENTITY_LABEL[r]}</span>)}</div>
