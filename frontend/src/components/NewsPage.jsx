@@ -99,6 +99,10 @@ export default function NewsPage({ onSelectStock }) {
           title={{ pre: "盤前新聞重點", intraday: "盤中新聞重點", post: "盤後新聞重點", closed: "休市日新聞重點" }[summary.phase] || "新聞重點"}
           stamp={`AI 摘要 · ${summary.created_at ? `產生於 ${fmtCreated(summary.created_at)}` : summary.date}`}>
           {/* T3：標題跟著產生時的盤勢階段；盤勢變了後端會重產，重產失敗才會是 stale */}
+          {/* V4：核對沒過改用降級模板時明講，並告知下次自動重試時間 */}
+          {summary.is_fallback && (
+            <p className="news-stale">AI 摘要這次沒通過數字核對，暫時只列官方數字；{summary.retry_at ? `${summary.retry_at} 起` : "稍後"}重新整理頁面會自動重產。</p>
+          )}
           {summary.stale && (
             <p className="news-stale">新聞重點暫時無法更新，以下為 {summary.created_at ? fmtCreated(summary.created_at) : summary.date} 產生的內容，可能與目前盤勢不同。</p>
           )}

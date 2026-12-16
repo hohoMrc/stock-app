@@ -458,6 +458,11 @@ def init_db():
             conn.execute("ALTER TABLE news_summaries ADD COLUMN phase TEXT")
         except Exception:
             pass
+        # Migration: V4 降級模板標記（核對沒過改用模板時為 1，之後每 10 分鐘自動重產，成功才換掉）
+        try:
+            conn.execute("ALTER TABLE news_summaries ADD COLUMN is_fallback INTEGER NOT NULL DEFAULT 0")
+        except Exception:
+            pass
         # Migration: 期貨成交紀錄加「成本價」欄位（平倉那筆紀錄順便存當初的建倉均價，
         # 不然只看得到平倉價跟已實現損益，看不出這趟交易的成本是多少）
         try:
@@ -1984,24 +1989,27 @@ def cancel_stock_conditional_order(user_id: int, order_id: int) -> bool:
         return cur.rowcount > 0
 
 
-def save_news_summary(date: str, summary: str, stock_watch: list | None = None, phase: str | None = None):
+def save_news_summary(date: str, summary: str, stock_watch: list | None = None, phase: str | None = None,
+                      is_fallback: bool = False):
     """存每日新聞重點摘要（AI整理）+ 台股觀察個股清單（直接從新聞關聯個股產生），一天一筆（盤後重產會覆寫）。"""
     with _conn() as conn:
         conn.execute(
-            "INSERT OR REPLACE INTO news_summaries(date, summary, stock_watch_json, created_at, phase) VALUES (?, ?, ?, ?, ?)",
-            (date, summary, json.dumps(stock_watch or [], ensure_ascii=False), time.time(), phase)
+            "INSERT OR REPLACE INTO news_summaries(date, summary, stock_watch_json, created_at, phase, is_fallback) VALUES (?, ?, ?, ?, ?, ?)",
+            (date, summary, json.dumps(stock_watch or [], ensure_ascii=False), time.time(), phase, 1 if is_fallback else 0)
         )
 
 
 def get_latest_news_summary() -> dict | None:
     with _conn() as conn:
         row = conn.execute(
-            "SELECT date, summary, stock_watch_json, created_at, phase FROM news_summaries ORDER BY date DESC LIMIT 1"
+            "SELECT date, summary, stock_watch_json, created_at, phase, is_fallback FROM news_summaries ORDER BY date DESC LIMIT 1"
         ).fetchone()
     if not row:
         return None
     result = dict(row)
     result["stock_watch"] = json.loads(result.pop("stock_watch_json") or "[]")
+    # 加欄位前存的降級模板旗標是 0，用模板固定句子辨識（news_summary.fallback_summary）
+    result["is_fallback"] = bool(result.get("is_fallback")) or "新聞重點暫時無法通過數字核對" in (result.get("summary") or "")
     return result
 
 

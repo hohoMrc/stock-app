@@ -93,16 +93,20 @@ def _close_facts() -> dict | None:
 
 # 「36,071 點」「36071.5點」：萬點以上才當成加權指數點位（漲跌點數都是三四位數，不會誤判）
 _INDEX_PTS = re.compile(r"(\d{2},?\d{3}(?:\.\d+)?)\s*點")
-# 「台積電…2000 元」：台積電後面 12 個字內出現的價格
-_TSMC_PRICE = re.compile(r"台積電[^\n。；]{0,12}?(\d{3,4}(?:\.\d+)?)\s*元")
+# 「台積電…2000 元」「台積電收 2,020 元」：台積電後面 12 個字內出現的價格（V4：允許千分位逗號，
+# 舊版只吃到「020」誤判不符）
+_TSMC_PRICE = re.compile(r"台積電[^\n。；]{0,12}?(\d{1,2},\d{3}(?:\.\d+)?|\d{3,4}(?:\.\d+)?)\s*元")
+# 目標價、預估價不是收盤價：不跟收盤比，改要求數字在新聞標題原文出現（V4：高盛目標價 3,500 元被誤判）
+_TARGET_WORDS = re.compile(r"目標價|目標|預估|上看|喊到|評價")
 
 
 _FOREIGN_INDEX = re.compile(r"道瓊|那斯達克|那指|費半|標普|S&P|日經|韓股|港股|恆生|陸股|上證|美股|歐股")
 
 
-def _bad_number_lines(text: str, facts: dict) -> list[int]:
+def _bad_number_lines(text: str, facts: dict, titles: str = "") -> list[int]:
     """回傳數字跟收盤數據對不上的行號：指數差超過 0.02%（約 7 點）、台積電差超過 0.5%。
-    該行提到國際指數時不檢查點位（道瓊等也是萬點以上）。"""
+    該行提到國際指數時不檢查點位（道瓊等也是萬點以上）。
+    台積電價格前面是「目標價」等字眼時不當成收盤價，改查新聞標題原文有沒有這個數字。"""
     bad = []
     for i, line in enumerate(text.split("\n")):
         for m in ([] if _FOREIGN_INDEX.search(line) else _INDEX_PTS.finditer(line)):
@@ -112,7 +116,13 @@ def _bad_number_lines(text: str, facts: dict) -> list[int]:
                 break
         else:
             for m in _TSMC_PRICE.finditer(line):
-                if abs(float(m.group(1)) - facts["tsmc"]) / facts["tsmc"] > 0.005:
+                num = m.group(1).replace(",", "")
+                if _TARGET_WORDS.search(m.group(0)):
+                    if not _num_in_titles(num, titles):
+                        bad.append(i)
+                        break
+                    continue
+                if abs(float(num) - facts["tsmc"]) / facts["tsmc"] > 0.005:
                     bad.append(i)
                     break
     return bad
@@ -171,9 +181,10 @@ def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None 
     pcts = [facts.get("taiex_change_pct"), facts.get("tsmc_change_pct")] if facts else []
     yis = ([inst["total"]] + [inst[k][m] for k in ("foreign", "trust", "dealer") for m in ("all", "twse", "tpex")
                              if inst[k][m] is not None]) if inst else []
-    bad_idx = set(_bad_number_lines(text, facts)) if facts else set()
+    bad_idx = set(_bad_number_lines(text, facts, titles)) if facts else set()
     for i in bad_idx:
-        problems.append(f"指數或台積電數字與收盤不符：{lines[i].strip()[:40]}")
+        # V4：寫出整句和當下核對值，之後才查得到是哪個數字對不上
+        problems.append(f"指數或台積電數字與收盤不符（收盤：指數 {facts['taiex']:g}、台積電 {facts['tsmc']:g}）：{lines[i].strip()}")
     for i, line in enumerate(lines):
         if i in bad_idx or not line.strip():
             continue
@@ -247,10 +258,11 @@ def _fmt_change(v) -> str:
     return f"，{'上漲' if v > 0 else '下跌' if v < 0 else '平盤'} {abs(v):g}"
 
 
-def summarize_news(news_items: list[dict]) -> str:
+def summarize_news(news_items: list[dict], with_meta: bool = False):
     """用 Groq (gpt-oss) 整理今日財經新聞重點（純文字摘要）。
     個股清單改用 build_stock_watch() 直接從新聞自帶的關聯個股欄位產生，不用AI猜，
     這裡只需要負責把當天的新聞脈絡整理成幾點重點。
+    with_meta=True 時回傳 (text, is_fallback)，讓新聞頁知道是降級模板、之後要自動重產（V4）。
     """
     client = Groq(api_key=os.getenv("GROQ_API_KEY"))
     now = datetime.now(TW_TZ)
@@ -339,8 +351,10 @@ def summarize_news(news_items: list[dict]) -> str:
         problems = check_summary(text, inst, raw_titles, facts)
         if problems:
             print(f"[news] 重產後仍未過，改用模板：{problems}")
-            return fallback_summary(phase, facts, inst)
-    return _fix_stale_today(text, today)
+            fb = fallback_summary(phase, facts, inst)
+            return (fb, True) if with_meta else fb
+    out = _fix_stale_today(text, today)
+    return (out, False) if with_meta else out
 
 
 _LINE_DATE = re.compile(r"(\d{1,2})/(\d{1,2})")

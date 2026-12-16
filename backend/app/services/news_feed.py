@@ -199,9 +199,14 @@ def get_news_page_summary() -> dict | None:
     latest = get_latest_news_summary()
 
     def _out(row: dict, stale: bool) -> dict:
-        return {**row, "phase": _PHASE_CODE.get(row.get("phase")), "stale": stale}
+        out = {**row, "phase": _PHASE_CODE.get(row.get("phase")), "stale": stale}
+        if row.get("is_fallback"):
+            # V4：降級模板不掛到隔天，產生後每 NEWS_TTL 自動重試；前端顯示下次重試時間
+            out["retry_at"] = datetime.fromtimestamp(row["created_at"] + NEWS_TTL, TW_TZ).strftime("%H:%M")
+        return out
 
-    fresh = latest and latest["date"] == today and latest.get("phase") == phase
+    fresh = (latest and latest["date"] == today and latest.get("phase") == phase
+             and not (latest.get("is_fallback") and time.time() - latest["created_at"] >= NEWS_TTL))
     if fresh:
         return _out(latest, False)
     # 其他請求正在重產、或剛失敗過：先回舊的並標 stale
@@ -211,8 +216,13 @@ def get_news_page_summary() -> dict | None:
         news = get_hot_news(30)
         if not news:
             raise RuntimeError("抓不到新聞")
-        text = summarize_news(news)
-        save_news_summary(today, text, build_stock_watch(news), phase)
+        text, is_fb = summarize_news(news, with_meta=True)
+        if is_fb and latest and latest["date"] == today and latest.get("phase") == phase and not latest.get("is_fallback"):
+            # 同一階段已有正常摘要時，重產失敗不拿模板蓋掉它
+            return _out(latest, True)
+        save_news_summary(today, text, build_stock_watch(news), phase, is_fallback=is_fb)
+        if is_fb:
+            print(f"[news] 新聞頁摘要仍為降級模板，{NEWS_TTL // 60} 分鐘後自動重試")
         return _out(get_latest_news_summary(), False)
     except Exception as e:
         print(f"[news] 新聞頁摘要重產失敗: {e}")
