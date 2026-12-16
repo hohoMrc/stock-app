@@ -121,3 +121,15 @@
   background: var(--surface2); border: 1px solid var(--gold); color: var(--gold);
   font-weight: 700; font-size: 14px;
 }
+
+/* 評分卡比報價卡高時，左欄下方會空一大塊：寬版讓評分卡跨兩列，
+   當日走勢接在報價卡下方補滿左欄；窄版（≤900）維持單欄、DOM 順序（報價→評分→分頁→走勢） */
+.sd-top > .ui-card.sd-hero { grid-column: 1; grid-row: 1; }
+.sd-top > .score-card { grid-column: 2; grid-row: 1 / span 2; }
+.sd-top > .intraday-section { grid-column: 1; grid-row: 2; margin: 0; min-width: 0; }
+.sd-top > .mobile-detail-tabs { grid-column: 1 / -1; }
+@container (max-width: 900px) {
+  .sd-top > .ui-card.sd-hero, .sd-top > .score-card, .sd-top > .intraday-section, .sd-top > .mobile-detail-tabs {
+    grid-column: 1; grid-row: auto;
+  }
+}

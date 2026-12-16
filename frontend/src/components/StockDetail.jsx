@@ -421,7 +421,6 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           </div>
         </section>
         <ScoreCard state={score} />
-      </div>
 
       <div className="mobile-detail-tabs">
         {[
@@ -542,6 +541,7 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
         </div>
         <QuoteSidePanel ticker={ticker} />
         </div>
+      </div>
       </div>
 
       <div className={`chart-section tab-kline ${mobileTab === "kline" ? "mobile-active" : ""} ${klineFull ? "is-fullscreen" : ""}`}>
