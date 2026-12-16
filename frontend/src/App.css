@@ -3303,3 +3303,23 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .so-method ul { margin: 10px 0 0; padding-left: 20px; color: var(--dim); font-size: 13px; line-height: 1.7; }
 .so-method b { color: var(--text); }
 @media (max-width: 640px) { .so-grid { grid-template-columns: 1fr; } .so-excess { font-size: 24px; } }
+
+/* ── U3 月營收：KPI 卡、pill 篩選、DataTable（首欄固定、年增率長條） ── */
+.revenue-page .rev-kpi-card { margin: 12px 0 14px; }
+.revenue-page .rev-dist { margin-top: 14px; }
+.revenue-page .revenue-ranks { margin: 14px 0 10px; }
+.revenue-page .revenue-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.revenue-page .revenue-filters select, .revenue-page .revenue-search {
+  min-height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface2); color: var(--text); padding: 0 10px;
+}
+.rev-table .rank-stock { display: grid; grid-template-columns: 1.8em auto; column-gap: 6px; }
+.rev-table .rank-stock .rank-num { grid-row: 1 / span 2; align-self: center; }
+.rev-table .rank-stock .rank-code { grid-column: 2; }
+.rev-table .rev-high-badge { margin-left: 6px; }
+.rev-table .rev-yoy-row { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.rev-table .rev-yoy-track { width: 70px; }
+@media (max-width: 640px) {
+  .revenue-page .revenue-ranks, .revenue-page .revenue-month-pills { flex-wrap: nowrap; overflow-x: auto; }
+  .rev-table .rev-yoy-track { display: none; }
+  .rev-table .rank-code { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+}

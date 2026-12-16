@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { getRevenueBoard, getRevenueIndustry } from "../api";
+import { Card, PillGroup, StatGrid, StatCell, DataTable } from "./ui";
 
 // 榜單定義：sortKey / dir 決定預設排序，另附過濾條件
 // baseKey：成長率榜的比較基準欄位，基準太小的會被排除（見 GROWTH_BASE_MIN）
@@ -178,48 +179,49 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
   const high12Accumulating =
     rank === "high12" && board.rows.length > 0 && board.rows.every((r) => r.is_12m_high == null);
 
+  // U3：表格欄位；首欄名次＋股名代號固定；年增率保留長條（以清單 95 百分位為滿格）
+  const revColumns = [
+    { key: "rank", label: "公司", sortable: true, sortValue: (r) => -r.rank, render: (r) => (
+      <span className="rank-stock">
+        <span className={`rank-num ${r.rank <= 3 ? "is-top" : ""}`}>{r.rank}</span>
+        <span className="rank-name">{r.name}{r.is_12m_high === true && <span className="rev-high-badge">新高</span>}</span>
+        <span className="rank-code num">{r.ticker} · {MARKET_LABEL[r.market] || ""}{r.industry ? ` · ${r.industry}` : ""}</span>
+      </span>
+    ) },
+    { key: "rev", label: "當月營收（億）", num: true, sortable: true, render: (r) => fmtRev(r.rev).replace(" 億", "") },
+    { key: "yoy_pct", label: "年增率", num: true, sortable: true, render: (r) => (
+      <span className="rev-yoy-row">
+        <span className="rev-yoy-track" aria-hidden="true">
+          <span className={`rev-yoy-fill ${pctClass(r.yoy_pct)}`} style={{ width: `${Math.min(Math.abs(r.yoy_pct ?? 0) / yoyScale * 100, 100)}%` }} />
+        </span>
+        <PctCell v={r.yoy_pct} className={pctClass(r.yoy_pct)} />
+      </span>
+    ) },
+    { key: "mom_pct", label: "月增", num: true, sortable: true, render: (r) => <PctCell v={r.mom_pct} className={pctClass(r.mom_pct)} /> },
+    { key: "cum_yoy_pct", label: "累計年增", num: true, sortable: true, render: (r) => <PctCell v={r.cum_yoy_pct} className={pctClass(r.cum_yoy_pct)} /> },
+  ];
+
   const ymLabel = ym ? `${ym.slice(0, 4)} 年 ${parseInt(ym.slice(5), 10)} 月` : "";
 
   return (
     <div className="page ds-page revenue-page">
       <div className="revenue-header">
-        <h2>📈 {ymLabel} 營收</h2>
+        <h2>{ymLabel || "月"} 營收</h2>
         {board.months.length > 0 && (
-          <div className="revenue-month-pills">
-            {board.months.slice(0, 6).map((m) => (
-              <button key={m} className={m === ym ? "active" : ""} onClick={() => setYm(m)}>
-                {parseInt(m.slice(5), 10)} 月
-              </button>
-            ))}
-          </div>
+          <PillGroup label="營收月份" className="revenue-month-pills" value={ym} onChange={setYm}
+            options={board.months.slice(0, 6).map((m) => ({ value: m, label: `${parseInt(m.slice(5), 10)} 月` }))} />
         )}
       </div>
-      <p className="revenue-note">
-        資料取自證交所、櫃買中心公開的「上市／上櫃每月營業收入彙總表」，每天自動更新，僅供參考非投資建議。
-      </p>
 
       {/* KPI 統計卡（M9：資料到齊前一律顯示「—」，不先閃「0 萬／0 家」） */}
-      <div className="rev-kpis">
-        <div className="rev-kpi">
-          <div className="rev-kpi-label">全體合計營收</div>
-          <div className="rev-kpi-value">{kpiReady ? fmtRev(kpi.sumRev) : "—"}</div>
-        </div>
-        <div className="rev-kpi">
-          <div className="rev-kpi-label">合計年增率</div>
-          <div className={`rev-kpi-value ${kpiReady ? pctClass(kpi.yoyPct) : ""}`}>{kpiReady ? fmtPct(kpi.yoyPct) : "—"}</div>
-        </div>
-        <div className="rev-kpi">
-          <div className="rev-kpi-label">年增家數</div>
-          <div className="rev-kpi-value">
-            {kpiReady ? <>{kpi.up} <span className="rev-kpi-sub">家 · {kpi.upRatio}%</span></> : "—"}
-          </div>
-        </div>
-        <div className="rev-kpi">
-          <div className="rev-kpi-label">累計年增率</div>
-          <div className={`rev-kpi-value ${kpiReady ? pctClass(kpi.cumYoyPct) : ""}`}>{kpiReady ? fmtPct(kpi.cumYoyPct) : "—"}</div>
-        </div>
-      </div>
-
+      <Card className="rev-kpi-card" title="整月概況"
+        stamp={kpiReady ? `已公告 ${kpi.total.toLocaleString()} 家 · 來源 證交所／櫃買中心彙總表 · 每日更新` : "來源 證交所／櫃買中心彙總表"}>
+        <StatGrid min={130}>
+          <StatCell label="全體合計營收" value={kpiReady ? fmtRev(kpi.sumRev) : "—"} />
+          <StatCell label="合計年增率" value={kpiReady ? fmtPct(kpi.yoyPct) : "—"} valueClass={kpiReady ? pctClass(kpi.yoyPct) : ""} />
+          <StatCell label="年增家數" value={kpiReady ? <>{kpi.up} <span className="rev-kpi-sub">家 · {kpi.upRatio}%</span></> : "—"} />
+          <StatCell label="累計年增率" value={kpiReady ? fmtPct(kpi.cumYoyPct) : "—"} valueClass={kpiReady ? pctClass(kpi.cumYoyPct) : ""} />
+        </StatGrid>
       {/* 年增 / 年減 家數分布長條 */}
       {kpiReady && kpi.counted > 0 && (
         <div className="rev-dist">
@@ -234,6 +236,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
           </div>
         </div>
       )}
+      </Card>
 
       {/* 產業成長榜（熱度長條，可收合） */}
       <button className="revenue-industry-toggle" onClick={() => setShowIndustryBoard((v) => !v)}>
@@ -260,34 +263,25 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
       })()}
 
       {/* 榜單切換 */}
-      <div className="revenue-ranks">
-        {RANKS.map((r) => (
-          <button key={r.id} className={rank === r.id ? "active" : ""} onClick={() => setRank(r.id)}>
-            {r.label}
-          </button>
-        ))}
-      </div>
+      <PillGroup label="榜單" className="revenue-ranks" value={rank} onChange={setRank}
+        options={RANKS.map((r) => ({ value: r.id, label: r.label }))} />
 
       {/* 篩選 + 搜尋 */}
       <div className="revenue-filters">
-        <div className="filter-group">
-          {MARKETS.map((m) => (
-            <button key={m.id} className={market === m.id ? "active" : ""} onClick={() => setMarket(m.id)}>
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <PillGroup label="市場" value={market} onChange={setMarket}
+          options={MARKETS.map((m) => ({ value: m.id, label: m.label }))} />
         <div className="revenue-filter-selects">
-          <select value={scale} onChange={(e) => setScale(e.target.value)}>
+          <select aria-label="營收規模" value={scale} onChange={(e) => setScale(e.target.value)}>
             {SCALE_FILTERS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
-          <select value={industry} onChange={(e) => setIndustry(e.target.value)}>
+          <select aria-label="產業" value={industry} onChange={(e) => setIndustry(e.target.value)}>
             <option value="all">全部產業</option>
             {industries.map((i) => <option key={i} value={i}>{i}</option>)}
           </select>
         </div>
         <input
           className="revenue-search"
+          aria-label="搜尋股名或代號"
           placeholder="搜尋股名或代號"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -301,7 +295,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
         </p>
       )}
 
-      {loading && <p className="loading-hint">營收資料載入中…</p>}
+      {loading && <Card state="loading" skeletonHeight={360} />}
 
       {!loading && high12Accumulating && (
         <p className="no-data">近 12 月新高需要累積 12 個月的歷史資料，目前資料累積中，請之後再看。</p>
@@ -314,50 +308,9 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
       {!loading && rows.length > 0 && (
         <>
           <p className="revenue-count">共 {rows.length} 檔{rows.length > visibleCount ? `，顯示前 ${visibleCount} 檔` : ""}・金額單位：億元</p>
-          <div className="rev-cards">
-            {rows.slice(0, visibleCount).map((r, idx) => (
-              <div key={r.ticker} className="rev-card" onClick={() => onSelect && onSelect(r.ticker)}>
-                <div className="rev-rank">{idx + 1}</div>
-                <div className="rev-card-body">
-                  <div className="rev-card-main">
-                    <div className="rev-card-title">
-                      <b>{r.name}</b> <span className="rev-ticker">{r.ticker}</span>
-                      {r.is_12m_high === true && <span className="rev-high-badge">新高</span>}
-                    </div>
-                    <div className="rev-card-sub">
-                      {MARKET_LABEL[r.market] || ""}{r.industry ? ` · ${r.industry}` : ""}
-                    </div>
-                  </div>
-                  <div className="rev-card-metrics">
-                    <div className="rev-metric">
-                      <div className="rev-metric-val">{fmtRev(r.rev)}</div>
-                      <div className="rev-metric-lbl">當月營收</div>
-                    </div>
-                    <div className="rev-metric rev-metric-yoy">
-                      <div className="rev-yoy-row">
-                        <span className="rev-yoy-track">
-                          <span
-                            className={`rev-yoy-fill ${pctClass(r.yoy_pct)}`}
-                            style={{ width: `${Math.min(Math.abs(r.yoy_pct ?? 0) / yoyScale * 100, 100)}%` }}
-                          />
-                        </span>
-                        <PctCell v={r.yoy_pct} className={`rev-metric-val ${pctClass(r.yoy_pct)}`} />
-                      </div>
-                      <div className="rev-metric-lbl">年增率</div>
-                    </div>
-                    <div className="rev-metric">
-                      <div className={`rev-metric-val ${pctClass(r.mom_pct)}`}><PctCell v={r.mom_pct} /></div>
-                      <div className="rev-metric-lbl">月增</div>
-                    </div>
-                    <div className="rev-metric">
-                      <div className={`rev-metric-val ${pctClass(r.cum_yoy_pct)}`}><PctCell v={r.cum_yoy_pct} /></div>
-                      <div className="rev-metric-lbl">累計年增</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <DataTable key={rank} className="rev-table" columns={revColumns} rowKey={(r) => r.ticker}
+            rows={rows.slice(0, visibleCount).map((r, i) => ({ ...r, rank: i + 1 }))}
+            onRowClick={onSelect ? (r) => onSelect(r.ticker) : undefined} />
           {rows.length > visibleCount && (
             <button className="refresh-btn rev-more" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>
               再顯示 {Math.min(PAGE_SIZE, rows.length - visibleCount)} 檔（剩 {rows.length - visibleCount} 檔）
