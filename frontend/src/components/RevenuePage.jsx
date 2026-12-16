@@ -4,12 +4,12 @@ import { Card, PillGroup, StatGrid, StatCell, DataTable } from "./ui";
 
 // 榜單定義：sortKey / dir 決定預設排序，另附過濾條件
 // baseKey：成長率榜的比較基準欄位，基準太小的會被排除（見 GROWTH_BASE_MIN）
+// V6：原「最新公布」其實就是依營收排序（API 沒有各公司公布時間，無法真的依公布時間排），和「營收規模榜」重複，拿掉
 const RANKS = [
-  { id: "latest",   label: "最新公布",   sortKey: "rev",         dir: "desc" },
+  { id: "scale",    label: "營收規模榜", sortKey: "rev",         dir: "desc" },
   { id: "yoy",      label: "年增榜",     sortKey: "yoy_pct",     dir: "desc", baseKey: "rev_ly" },
   { id: "mom",      label: "月增榜",     sortKey: "mom_pct",     dir: "desc", baseKey: "rev_prev" },
   { id: "cum_yoy",  label: "累計年增榜", sortKey: "cum_yoy_pct", dir: "desc", baseKey: "cum_ly" },
-  { id: "scale",    label: "營收規模榜", sortKey: "rev",         dir: "desc" },
   { id: "high12",   label: "近12月新高", sortKey: "rev",         dir: "desc", only12mHigh: true },
   { id: "yoy_drop", label: "年減最多",   sortKey: "yoy_pct",     dir: "asc",  baseKey: "rev_ly" },
   { id: "mine",     label: "我的自選",   sortKey: "yoy_pct",     dir: "desc", onlyWatch: true },
@@ -77,7 +77,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
   const [loading, setLoading] = useState(true);
   const [ym, setYm] = useState(null);
 
-  const [rank, setRank] = useState("latest");
+  const [rank, setRank] = useState("scale");
   const [market, setMarket] = useState("all");
   const [scale, setScale] = useState("all");
   const [industry, setIndustry] = useState("all");
@@ -143,7 +143,8 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
     const q = query.trim().toLowerCase();
     let list = board.rows.filter((r) => {
       if (market !== "all" && r.market !== market) return false;
-      if ((r.rev ?? 0) < scaleMin) return false;
+      // V6：「不限規模」不篩；舊寫法 rev < 0 也會被濾掉，當月營收為負的 8 家證券／投資公司因此和「已公告家數」對不上
+      if (scaleMin > 0 && (r.rev ?? 0) < scaleMin) return false;
       if (industry !== "all" && r.industry !== industry) return false;
       if (rankDef.only12mHigh && r.is_12m_high !== true) return false;
       if (rankDef.onlyWatch && !watchSet.has(r.ticker)) return false;
