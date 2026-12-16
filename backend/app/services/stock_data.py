@@ -2626,6 +2626,7 @@ def get_watchlist_quotes(tickers: list[str]) -> list[dict]:
                 "trade_volume_zhang": int(total.get("tradeVolume") or 0) or None,
                 "is_limit_up":        bool(data.get("isLimitUpPrice")),
                 "is_limit_down":      bool(data.get("isLimitDownPrice")),
+                "quote_date":         data.get("date"),   # V7：自選頁依實際資料日期標「12/16 收盤價」
             }
         except Exception:
             return ticker, {}

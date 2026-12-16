@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { getWatchlistQuotes } from "../api";
 import WatchAddBox from "./WatchAddBox";
-import { isTradingHours, hasTodayCloseData } from "../marketHours";
+import { isTradingHours } from "../marketHours";
 import { Card, Pill, DataTable, ChangeText } from "./ui";
 
 // 後端不同來源回傳的交易所欄位有的是原始代碼（TW/TWO），有的已經是中文，統一轉成手機版卡片用的縮寫
@@ -120,6 +120,10 @@ export default function WatchList({
     ) },
   ].filter(Boolean);
 
+  // V7：依報價實際資料日期標示（取最新那天），不再用時鐘猜「今天／前一交易日」
+  const quoteDate = stocks.map((x) => x.quote_date).filter(Boolean).sort().pop();
+  const closeLabel = quoteDate ? `${quoteDate.slice(5).replace("-", "/")} 收盤價` : "最近收盤價";
+
   return (
     <div className="page ds-page watchlist-page">
       <h2>自選清單</h2>
@@ -136,7 +140,7 @@ export default function WatchList({
       )}
 
       <Card className="wl-card" title={`我的自選（${watchlist.length}）`}
-        stamp={updatedAt ? (live ? `盤中 · 每 30 秒更新 · ${updatedAt}` : `${hasTodayCloseData() ? "今天" : "前一交易日"}收盤價 · 更新 ${updatedAt}`) : null}
+        stamp={updatedAt ? (live ? `盤中即時價 · 每 30 秒更新 · ${updatedAt}` : `${closeLabel} · 更新 ${updatedAt}`) : null}
         state={watchlist.length > 0 && loading ? "loading" : "ok"} skeletonHeight={240}>
         {onAdd && <WatchAddBox watchlist={watchlist} onAdd={onAdd} />}
 
