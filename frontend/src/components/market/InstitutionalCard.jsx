@@ -40,6 +40,7 @@ function MiniBars({ values }) {
 export default function InstitutionalCard() {
   const [records, setRecords] = useState(null);   // 新到舊
   const [fut, setFut] = useState(null);
+  const [futPending, setFutPending] = useState(null);   // 最近交易日但期交所尚未公布的日期
   const [error, setError] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -49,7 +50,7 @@ export default function InstitutionalCard() {
       .then((res) => setRecords(res.data.records || []))
       .catch(() => setError(true));
     getFuturesInstitutional()
-      .then((res) => setFut(res.data.data || []))
+      .then((res) => { setFut(res.data.data || []); setFutPending(res.data.pending_date || null); })
       .catch(() => setFut([]));
   };
   useEffect(load, []);
@@ -97,7 +98,10 @@ export default function InstitutionalCard() {
       <div className="mo-subcard">
         <div className="mo-subcard-head">
           <span>台指期法人未平倉（口）</span>
-          <span className="ui-stamp">{futLast ? `${md(futLast.date)} · 來源 期交所` : "期交所盤後公布"}</span>
+          {/* V1：最近交易日還沒公布時明講「待公布」，下面沿用最近已公布日，不顯示 0 */}
+          <span className="ui-stamp">{futPending
+            ? `${md(futPending)} 待公布（期交所約 15:00 後）${futLast ? `，以下為 ${md(futLast.date)}` : ""}`
+            : futLast ? `${md(futLast.date)} · 來源 期交所` : "期交所盤後公布"}</span>
         </div>
         {fut == null ? (
           <Skeleton className="mo-skel-line" />

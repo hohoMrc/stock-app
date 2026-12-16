@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Query, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from app.services.futures_data import get_futures_quote, get_futures_candles, get_institutional_positions, _current_symbol
+from app.services.futures_data import get_futures_quote, get_futures_candles, get_institutional_positions_payload, _current_symbol
 from app.services.futures_signals import get_ut_bot_tracking, get_supertrend_tracking
 
 router = APIRouter(prefix="/api/futures", tags=["futures"])
@@ -32,8 +32,7 @@ async def futures_candles(
 
 @router.get("/institutional")
 async def institutional_positions():
-    data = await run_in_threadpool(get_institutional_positions)
-    return {"data": data}
+    return await run_in_threadpool(get_institutional_positions_payload)
 
 
 @router.get("/ut-bot-signals")

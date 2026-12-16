@@ -508,6 +508,10 @@ def _fetch_inst_positions_csv(start: date, end: date) -> dict[str, dict]:
         key = _INST_ROLE.get(cols[2].strip())
         if not key:
             continue
+        # 期交所當天約 13:45 起先放「交易口數」，未平倉欄位全是 0，約 15:00 正式公布才填數字；
+        # 多方、空方未平倉都是 0 代表還沒公布，整列跳過，不能當成部位歸零存進 DB（V1）
+        if int(cols[9] or 0) == 0 and int(cols[11] or 0) == 0:
+            continue
         day = cols[0].strip().replace("/", "-")
         out.setdefault(day, {})[key] = int(cols[13])   # 多空未平倉口數淨額
     return out
@@ -550,7 +554,8 @@ def sync_institutional_positions(days: int = 7) -> int:
         raise RuntimeError("期交所法人部位抓取失敗：" + "；".join(errors))
     n = 0
     for day, v in data.items():
-        if {"foreign", "trust", "dealer"} <= v.keys():   # 三種身份都有才存，避免半套
+        # 三種身份都有才存，避免半套；三個淨額全是 0 實務上不可能，視為未公布（OpenAPI 備援沒有多空明細可判斷）
+        if {"foreign", "trust", "dealer"} <= v.keys() and any(v[k] for k in ("foreign", "trust", "dealer")):
             db.save_futures_inst_positions(day, v["foreign"], v["trust"], v["dealer"])
             n += 1
     return n
@@ -569,17 +574,31 @@ def get_institutional_positions() -> list:
     from app import db
     from app.services.market_calendar import last_trading_day
 
-    rows = db.get_futures_inst_positions(30)
+    # 舊版曾把「未公布」存成三個 0（V1），讀取時一併濾掉，才會觸發補抓、也不會顯示成部位歸零
+    def _published(rs):
+        return [r for r in rs if r["foreign"] or r["trust"] or r["dealer"]]
+
+    rows = _published(db.get_futures_inst_positions(31))[-30:]
     ltd = last_trading_day(date.today())
     latest = rows[-1]["date"] if rows else None
     if (latest is None or (ltd and latest < ltd.isoformat())) and time.monotonic() - _inst_sync_at > 1800:
         _inst_sync_at = time.monotonic()
         try:
             if sync_institutional_positions():
-                rows = db.get_futures_inst_positions(30)
+                rows = _published(db.get_futures_inst_positions(31))[-30:]
         except Exception as e:
             print(f"[TAIFEX] {e}")
     return rows
+
+
+def get_institutional_positions_payload() -> dict:
+    """給 /api/futures/institutional：資料＋「最近交易日但期交所還沒公布」的日期（前端顯示待公布，不顯示 0）。"""
+    from app.services.market_calendar import last_trading_day
+    rows = get_institutional_positions()
+    ltd = last_trading_day(date.today())
+    latest = rows[-1]["date"] if rows else None
+    pending = ltd.isoformat() if ltd and (latest is None or latest < ltd.isoformat()) else None
+    return {"data": rows, "pending_date": pending}
 
 # ── WebSocket 即時訂閱管理 ───────────────────────────────
 import asyncio

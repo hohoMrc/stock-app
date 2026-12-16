@@ -654,7 +654,7 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
   );
 });
 
-function InstitutionalChart({ data }) {
+function InstitutionalChart({ data, pending }) {
   const roles  = ["foreign", "trust", "dealer"];
   if (!data.length) {
     return (
@@ -670,7 +670,9 @@ function InstitutionalChart({ data }) {
 
   return (
     <Card className="futures-institutional" title="三大法人台指期未沖銷淨部位（口）"
-      stamp={`${latest.date} · 來源 期交所（盤後公布）`}>
+      stamp={pending
+        ? `${pending} 待公布（期交所約 15:00 後），以下為 ${latest.date}`
+        : `${latest.date} · 來源 期交所（盤後公布）`}>
       <StatGrid min={110}>
         {roles.map(r => {
           const val = latest[r] ?? 0;
@@ -874,6 +876,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
   const [quote,        setQuote]        = useState(null);
   const [candles,      setCandles]      = useState([]);
   const [institutional, setInstitutional] = useState([]);
+  const [instPending, setInstPending] = useState(null);   // V1：最近交易日尚未公布的日期
   const [utBotSignals, setUtBotSignals]   = useState([]);
   const [supertrendSignals, setSupertrendSignals] = useState([]);
   const [quoteLoading,  setQuoteLoading]  = useState(true);
@@ -976,7 +979,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
 
   useEffect(() => {
     getFuturesInstitutional()
-      .then(r => setInstitutional(r.data.data || []))
+      .then(r => { setInstitutional(r.data.data || []); setInstPending(r.data.pending_date || null); })
       .catch(() => {});
     getUtBotSignals()
       .then(r => setUtBotSignals(r.data.data || []))
@@ -1112,7 +1115,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
       }
       </div>
 
-      <InstitutionalChart data={institutional} />
+      <InstitutionalChart data={institutional} pending={instPending} />
 
       <SignalTracking
         title="UT Bot 訊號追蹤"
