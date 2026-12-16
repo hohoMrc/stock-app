@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getSignalOverview, screenStocks, scanWeeklySurge, scanMaSqueeze, scanWeeklyPullbackMa54, getEma60Watchlist, getEma60Breakouts } from "../api";
+import { getSignalOverview, screenStocks, scanWeeklySurge, scanMaSqueeze, scanWeeklyPullbackMa54, getEma60Watchlist, getEma60Breakouts, getScanBaseDate } from "../api";
 import { hasTodayCloseData } from "../marketHours";
 import { Card, PillGroup, DataTable, ChangeText, StrategyBadge } from "./ui";
 import { dirClass, fmtSigned } from "../priceDir";
@@ -68,6 +68,13 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
   const [autoDefaultDone, setAutoDefaultDone] = useState(false);
   // T4：DB 日 K 掃描（週漲幅、鳥嘴）回傳的掃描基準日（DB 最新收盤日），顯示在結果標題
   const [scanDate, setScanDate] = useState(null);
+
+  // V5：掃描前就標示基準日（DB 最新收盤日）；無效策略點下去先確認
+  const [baseDate, setBaseDate] = useState(null);
+  const [confirmKey, setConfirmKey] = useState(null);
+  useEffect(() => {
+    getScanBaseDate().then((res) => setBaseDate(res.data.scan_date || null)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     getSignalOverview(180)
@@ -314,6 +321,9 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
         options={[{ value: "quick", label: "快速篩選（策略）" }, { value: "condition", label: "條件篩選" }]} />
 
       {/* 快捷條件按鈕 */}
+      {screenerTab === "quick" && baseDate && (
+        <p className="screener-base-date">掃描基準：<b className="num">{baseDate.slice(5).replace("-", "/")}</b> 收盤（資料庫最新日 K；當日收盤資料約 15:30 後更新）</p>
+      )}
       {screenerTab === "quick" && (
       <div className="preset-bar">
         {[
@@ -329,11 +339,13 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
             title: "最近30天內從貼線觀察名單噴出的股票，噴出後不會消失，繼續放這裡讓你追蹤後續表現。累計漲幅＝(目前股價－觸發價)÷觸發價，即時計算、每次打開頁面都會用最新報價更新；5日/10日/20日報酬＝觸發日之後第5/10/20個交易日的收盤價相對觸發價的漲跌幅，是固定值，交易日數一累積夠就自動算好存起來，之後不會再變動" },
         ].map(({ key, label, sub, onClick, title }) => {
           const v = verdicts?.[PRESET_SCAN_TYPE[key]];
+          const invalid = v?.verdict === "無效";
           return (
-            <div key={key} className="preset-item">
+            <div key={key} className={`preset-item${invalid ? " is-invalid" : ""}`}>
               <button
                 className={`preset-btn preset-btn--pattern ${resultMode === key ? "active" : ""}`}
-                onClick={onClick}
+                onClick={invalid ? () => setConfirmKey(key) : () => { setConfirmKey(null); onClick(); }}
+                aria-describedby={invalid ? `invalid-${key}` : undefined}
                 disabled={loading}
                 title={title}
               >
@@ -341,6 +353,15 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
                 {sub && <span className="preset-btn-sub">{sub}</span>}
               </button>
               <div className="preset-verdict">
+                {confirmKey === key && (
+                  <div className="preset-invalid-confirm" id={`invalid-${key}`} role="alert">
+                    此策略回測判定<b>無效</b>{v?.excess_20d != null ? `（20 日超額 ${fmtSigned(v.excess_20d, { digits: 2, suffix: "%" })}）` : ""}，結果僅供參考。
+                    <span className="preset-invalid-actions">
+                      <button type="button" onClick={() => { setConfirmKey(null); onClick(); }}>仍要掃描</button>
+                      <button type="button" onClick={() => setConfirmKey(null)}>取消</button>
+                    </span>
+                  </div>
+                )}
                 {verdicts == null ? (
                   <span className="preset-verdict-loading">判定載入中…</span>
                 ) : (

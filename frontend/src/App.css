@@ -3436,3 +3436,14 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 }
 .paper-smart-ticker:focus { outline: none; border-color: var(--accent); }
 .paper-confirm-actions .detail-btn { width: auto; flex: 0 0 auto; padding: 0 20px; }
+
+/* V5：選股無效策略灰掉（仍可點，點了先確認）；掃描前標基準日 */
+.screener-base-date { margin: 0 0 8px; font-size: 13px; color: var(--dim); }
+.screener-base-date b { color: var(--text); }
+.preset-item.is-invalid .preset-btn { opacity: .45; filter: grayscale(.8); border-style: dashed; }
+.preset-item.is-invalid .verdict-badge { text-decoration: line-through; opacity: .7; }
+.preset-item.is-invalid .preset-excess { opacity: .6; }
+.preset-invalid-confirm { flex-basis: 100%; margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--text); font-size: 12px; line-height: 1.6; }
+.preset-invalid-actions { display: inline-flex; gap: 6px; margin-left: 6px; }
+.preset-invalid-actions button { min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; }
+.preset-invalid-actions button:first-child { border-color: var(--accent); color: var(--accent); }

@@ -143,4 +143,5 @@ export const getClaudePerformance    = (strategy) => api.get(`/api/claude-trader
 export const getSignalOverview = (days = 180) => api.get("/api/signals/overview", { params: { days } });
 
 // 系統監控
+export const getScanBaseDate = () => api.get("/api/stocks/scan/base-date");
 export const getSystemStatus = () => api.get("/api/system/status");

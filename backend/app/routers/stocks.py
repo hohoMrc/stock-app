@@ -45,6 +45,12 @@ async def search(q: str = Query(..., min_length=1)):
     return {"results": results}
 
 
+@router.get("/scan/base-date")
+async def scan_base_date():
+    """V5：DB 日 K 掃描的基準日（DB 最新收盤日），讓選股頁在按掃描前就能標示。"""
+    return {"scan_date": await run_in_threadpool(get_latest_candle_date)}
+
+
 @router.get("/scan/weekly-surge")
 async def weekly_surge_scan(
     min_weekly_change: float = Query(default=20.0),
