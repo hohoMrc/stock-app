@@ -139,7 +139,6 @@
 .revenue-page .rev-dist-legend { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .revenue-page .rev-yoy-track,
 .revenue-page .rev-heat-track { background: var(--surface2); }
-.revenue-page .revenue-month-pills button:not(.active) { background: var(--surface2); }
 
 /* ── 新聞（NewsPage）── */
 .news-page .analysis-section { background: var(--surface); border-color: var(--border); border-radius: var(--radius); box-shadow: none; }
