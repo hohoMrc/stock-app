@@ -68,7 +68,7 @@ export default function TerminalStatusBar({ conn }) {
         {live ? `即時更新中${conn.lastAt ? ` · ${conn.lastAt}` : ""}`
           : conn?.state === "down" && trading ? `連線中斷，顯示 ${conn.lastAt || "—"} 最後資料，重新連線中…`
           : trading ? "連線中…"
-          : `非交易時段・顯示${ix?.date ? ` ${ix.date.slice(5).replace("-", "/")}` : "最後"}收盤資料（${ix?.time ? ix.time.slice(0, 5) : "13:30"}）${fetchedAt ? `・頁面更新 ${fetchedAt}` : ""}`}
+          : `非交易時段・顯示${ix?.date ? ` ${ix.date.slice(5).replace("-", "/")} ` : "最後"}收盤資料（${ix?.time ? ix.time.slice(0, 5) : "13:30"}）${fetchedAt ? `・頁面更新 ${fetchedAt}` : ""}`}
       </span>
     </div>
   );
