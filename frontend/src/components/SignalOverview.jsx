@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { getSignalOverview, getClaudePerformance, getPaperPerformance, getFuturesPaperPerformance } from "../api";
+import { Card, StatGrid, StatCell, StrategyBadge } from "./ui";
 
 const pctClass = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
 const renderPct = (v) => (v != null ? `${v > 0 ? "+" : ""}${v}%` : "—");
 
-const VERDICT_CLASS = { "有效": "good", "普通": "fair", "無效": "bad", "樣本不足": "pending" };
+const VERDICTS = ["有效", "普通", "無效", "樣本不足"];
 
 // 各帳戶績效個別抓：自己的模擬帳戶要登入才拿得到，某一個失敗不該讓整頁都空掉
 const safe = (p) => p.then((res) => res.data).catch(() => null);
@@ -50,65 +51,80 @@ export default function SignalOverview({ focus = null }) {
   const monthlySignals = signals.filter((s) => s.monthly_excess?.length);
   const months = [...new Set(monthlySignals.flatMap((s) => s.monthly_excess.map((m) => m.month)))].sort();
 
+  // U3 頂部摘要：各判定幾個＋一句話結論（無效就照實講）
+  const counts = Object.fromEntries(VERDICTS.map((v) => [v, signals.filter((x) => (x.verdict || "樣本不足") === v).length]));
+  const conclusion = counts["有效"] > 0
+    ? `${counts["有效"]} 個策略回測打贏大盤 2% 以上，可以優先參考；其餘不建議單獨使用。`
+    : counts["普通"] > 0
+      ? "目前沒有判定「有效」的策略；「普通」只小贏大盤，扣掉交易成本後可能就沒有優勢。"
+      : "目前沒有任何策略穩定贏過大盤，訊號只能當觀察名單，不建議照著買。";
+
   return (
     <div className="page ds-page signal-overview-page">
       <h2>策略成績單</h2>
-      <p className="ranking-hint">
-        每個訊號都假設「訊號當天收盤買進，抱 N 個交易日」，再跟<b>同一天全市場平均</b>抱一樣久的報酬比較。
-        「超額報酬」是訊號比大盤多賺的部分，這個才是訊號真正的價值：大盤一起漲時，隨便買也會賺錢。
-        判定標準：已滿 20 日的訊號 ≥ 30 筆才判定，20 日超額報酬 ≥ +2% 為有效、≥ +0.5% 為普通、其餘為無效。
-      </p>
-      <p className="ranking-hint">
-        注意「打贏大盤比例」：就算平均超額是正的，只要這個比例低於 50%，就代表賺錢靠的是少數大漲股。
-        這種訊號不能只挑一兩檔賭，要分散買進、設好停損，讓贏家把報酬拉上來。
-      </p>
 
       {loading ? (
-        <p className="no-data">載入中...</p>
+        <Card state="loading" skeletonHeight={320} />
       ) : (
         <>
-          <h3 className="paper-section-title">各訊號成效（近180天）</h3>
+          <Card className="so-summary" title="總覽" stamp="近 180 天訊號 · 每日收盤後更新">
+            <StatGrid min={96}>
+              <StatCell label="策略總數" value={signals.length} />
+              {VERDICTS.map((v) => (
+                <StatCell key={v} label={<StrategyBadge verdict={v}>{v}</StrategyBadge>} value={counts[v]} />
+              ))}
+            </StatGrid>
+            <p className="so-conclusion">{conclusion}</p>
+          </Card>
+
           {signals.length === 0 ? (
-            <p className="no-data">目前還沒有任何訊號資料</p>
+            <Card state="empty" emptyText="目前還沒有任何訊號資料" />
           ) : (
-            <div className="ranking-table-wrap">
-              <table className="result-table">
-                <thead>
-                  <tr>
-                    <th>訊號</th><th>判定</th><th>訊號數</th><th>已滿20日</th>
-                    <th>20日超額報酬</th><th>打贏大盤比例</th><th>20日勝率</th>
-                    <th>20日平均報酬</th><th>20日中位數</th><th>5日平均</th><th>10日平均</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {signals.map((s) => (
-                    <tr key={s.scan_type} id={`signal-row-${s.scan_type}`} className={focus === s.scan_type ? "signal-row-focus" : ""}>
-                      <td className="col-ticker">{s.label}</td>
-                      <td>
-                        {s.verdict ? (
-                          <span className={`exchange-badge verdict-badge ${VERDICT_CLASS[s.verdict]}`}>{s.verdict}</span>
-                        ) : "—"}
-                      </td>
-                      <td>{s.count}</td>
-                      <td>{s.mature_count}</td>
-                      <td className={pctClass(s.excess_20d)}><b>{renderPct(s.excess_20d)}</b></td>
-                      <td>{s.beat_market_rate != null ? `${s.beat_market_rate}%` : "—"}</td>
-                      <td>{s.win_rate != null ? `${s.win_rate}%` : "累積中"}</td>
-                      <td className={pctClass(s.avg_return_20d)}>{renderPct(s.avg_return_20d)}</td>
-                      <td className={pctClass(s.median_return_20d)}>{renderPct(s.median_return_20d)}</td>
-                      <td className={pctClass(s.avg_return_5d)}>{renderPct(s.avg_return_5d)}</td>
-                      <td className={pctClass(s.avg_return_10d)}>{renderPct(s.avg_return_10d)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="so-grid">
+              {signals.map((s) => (
+                <Card key={s.scan_type} id={`signal-row-${s.scan_type}`}
+                  className={`so-card ${focus === s.scan_type ? "signal-row-focus" : ""} verdict-${s.verdict || "樣本不足"}`}
+                  title={s.label} actions={<StrategyBadge verdict={s.verdict} />}>
+                  <div className="so-headline">
+                    <span className="ui-stat-label">20 日超額報酬（vs 同日全市場平均）</span>
+                    <b className={`so-excess num ${pctClass(s.excess_20d)}`}>{renderPct(s.excess_20d)}</b>
+                  </div>
+                  <StatGrid min={84}>
+                    <StatCell label="打贏大盤比例" value={s.beat_market_rate != null ? `${s.beat_market_rate}%` : "—"}
+                      valueClass={s.beat_market_rate != null && s.beat_market_rate < 50 ? "so-warn" : ""} />
+                    <StatCell label="20 日勝率" value={s.win_rate != null ? `${s.win_rate}%` : "累積中"} />
+                    <StatCell label="樣本（已滿20日／全部）" value={`${s.mature_count}／${s.count}`} />
+                  </StatGrid>
+                  <table className="so-returns">
+                    <thead><tr><th>持有</th><th>5 日</th><th>10 日</th><th>20 日</th><th>20 日中位數</th></tr></thead>
+                    <tbody><tr>
+                      <th>平均報酬</th>
+                      {[s.avg_return_5d, s.avg_return_10d, s.avg_return_20d, s.median_return_20d].map((v, i) => (
+                        <td key={i} className={`num ${pctClass(v)}`}>{renderPct(v)}</td>
+                      ))}
+                    </tr></tbody>
+                  </table>
+                  {s.beat_market_rate != null && s.beat_market_rate < 50 && s.excess_20d > 0 && (
+                    <p className="ui-footnote">打贏大盤不到一半，平均賺錢靠少數大漲股：要分散買、設停損，不能只挑一兩檔。</p>
+                  )}
+                </Card>
+              ))}
             </div>
           )}
 
+          <details className="so-method ui-card">
+            <summary>回測方法與限制（請先看）</summary>
+            <ul>
+              <li>每個訊號假設「訊號當天收盤買進，抱 N 個交易日」，再跟<b>同一天全市場平均</b>抱一樣久的報酬比較；多出來的部分就是超額報酬。大盤一起漲時隨便買也會賺，所以只看超額報酬。</li>
+              <li>判定：已滿 20 日的訊號 ≥ 30 筆才判定；20 日超額 ≥ +2% 為有效、≥ +0.5% 為普通，其餘為無效，不足 30 筆為樣本不足。</li>
+              <li><b>未扣交易成本</b>：報酬用收盤價直接算，沒有扣手續費與證交稅（一買一賣約 0.585%）。超額報酬低於這個數字的策略，實際交易很可能是虧的。</li>
+              <li><b>樣本偏誤</b>：停牌、下市等算不出後續報酬的訊號不列入統計，可能讓結果偏樂觀；訊號是每天收盤掃描當下記錄，不是事後回頭挑，沒有「用未來資料」的問題。</li>
+              <li>只統計近 180 天：行情型態改變時，過去有效的策略可能失效，請搭配下方逐月表看穩定度。</li>
+            </ul>
+          </details>
           {monthlySignals.length > 0 && (
-            <>
-              <h3 className="paper-section-title">逐月 20 日超額報酬（依訊號發出月份）</h3>
-              <p className="ranking-hint">
+            <Card className="so-monthly" title="逐月 20 日超額報酬" stamp="依訊號發出月份 · 括號為筆數">
+              <p className="ui-footnote">
                 看訊號是不是每個月都穩定贏大盤，還是只靠某一個月撐起來。只靠單月的訊號，換了行情很可能就失效。
                 括號裡是該月的訊號筆數，筆數太少的月份參考價值低。
               </p>
@@ -137,11 +153,11 @@ export default function SignalOverview({ focus = null }) {
                   </tbody>
                 </table>
               </div>
-            </>
+            </Card>
           )}
 
-          <h3 className="paper-section-title">模擬帳戶實際績效</h3>
-          <p className="ranking-hint">
+          <Card className="so-perf" title="模擬帳戶實際績效" stamp="已扣手續費與稅">
+          <p className="ui-footnote">
             實際模擬下單、有算手續費和稅的結果。勝率低不一定是壞事，要一起看「損益比」：
             平均獲利遠大於平均虧損，勝率低也能賺錢；損益比接近 1 又頻繁交易，手續費會慢慢把本金吃掉。
           </p>
@@ -174,6 +190,7 @@ export default function SignalOverview({ focus = null }) {
               </tbody>
             </table>
           </div>
+          </Card>
         </>
       )}
     </div>

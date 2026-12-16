@@ -3283,3 +3283,23 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .screener-results { margin-top: 12px; }
 .screener-results .rank-stock { flex-direction: column; align-items: flex-start; gap: 0; }
 .screener-results .rank-code { display: inline-flex; gap: 4px; align-items: center; }
+
+/* ── U3 策略成績單：摘要卡、每策略一卡、方法與限制摺疊 ── */
+.signal-overview-page .ui-card + .ui-card, .signal-overview-page .so-grid, .signal-overview-page .so-method { margin-top: 14px; }
+.so-conclusion { margin: 12px 0 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.so-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.so-card { scroll-margin-top: 80px; }
+.so-card.verdict-有效 { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.so-card.verdict-無效 .ui-card-title { color: var(--dim); }
+.so-headline { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.so-excess { font-size: 28px; font-weight: 900; }
+.so-warn { color: var(--accent); }
+.so-returns { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+.so-returns th { color: var(--dim); font-weight: 500; font-size: 11px; text-align: right; padding: 4px 6px; }
+.so-returns th:first-child { text-align: left; }
+.so-returns td { text-align: right; padding: 4px 6px; }
+.so-method { padding: 14px 18px; }
+.so-method summary { cursor: pointer; font-weight: 700; color: var(--text); min-height: 32px; display: flex; align-items: center; }
+.so-method ul { margin: 10px 0 0; padding-left: 20px; color: var(--dim); font-size: 13px; line-height: 1.7; }
+.so-method b { color: var(--text); }
+@media (max-width: 640px) { .so-grid { grid-template-columns: 1fr; } .so-excess { font-size: 24px; } }
