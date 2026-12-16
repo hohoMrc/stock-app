@@ -73,7 +73,11 @@ export default function SignalOverview({ focus = null }) {
       ) : (
         <>
           <Card className="so-summary" title="總覽"
-            stamp={`近 180 天訊號 · 資料截至 ${asOf ? asOf.slice(5).replace("-", "/") + " 收盤" : "—"}${latestSig ? ` · 最新訊號 ${latestSig.slice(5).replace("-", "/")}` : ""}${latestMature ? ` · 20 日報酬已結算到 ${latestMature.slice(5).replace("-", "/")} 的訊號` : ""} · 每日收盤後更新`}>
+            stamp={`近 180 天訊號 · 報酬計算至 ${asOf ? asOf.slice(5).replace("-", "/") + " 收盤" : "—"}${latestSig ? ` · 最近一筆訊號發出日 ${latestSig.slice(5).replace("-", "/")}` : ""}${latestMature ? ` · 20 日報酬已結算到 ${latestMature.slice(5).replace("-", "/")} 發出的訊號` : ""} · 每日收盤後更新`}>
+          {/* 兩個日期語意不同：盤中／期貨策略當天就記錄訊號，報酬要等該日收盤日 K 進資料庫（約 15:30）才算得到 */}
+          {latestSig && asOf && latestSig > asOf && (
+            <p className="ui-footnote">「最近一筆訊號發出日」比「報酬計算至」新：盤中與期貨策略當天就記錄訊號，報酬要等當日收盤資料約 15:30 進資料庫後才開始計算。</p>
+          )}
             <StatGrid min={96}>
               <StatCell label="策略總數" value={signals.length} />
               {VERDICTS.map((v) => (

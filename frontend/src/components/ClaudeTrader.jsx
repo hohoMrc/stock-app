@@ -89,7 +89,7 @@ export default function ClaudeTrader({ onSelect }) {
       )}
 
       {loading ? (
-        <Card state="loading" skeletonHeight={260} />
+        <Card state="loading" skeletonHeight={260} loadingText="正在讀取 Claude 模擬帳戶的資產、持股與成交紀錄…" />
       ) : !account ? (
         <Card state="empty" emptyText="帳戶尚未建立，等排程第一次執行後就會出現" />
       ) : (

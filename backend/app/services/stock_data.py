@@ -3175,11 +3175,14 @@ def get_institutional_summary() -> dict:
     用交易所官方的金額統計（不是逐檔張數 × 股價估算），收盤後約 15:00 才公布，
     之前欄位會是 None，前端要處理缺值。上市/上櫃任一邊還沒公布時合計也給 None，避免只加到一半。5分鐘快取。
     """
-    cached = _cache_get(_ranking_cache, "institutional_summary", RANKING_TTL)
-    if cached is not None:
-        return cached
-
     today = date.today()
+    hit = _ranking_cache.get("institutional_summary")
+    if hit and hit[1].get("date") == today.strftime("%Y-%m-%d"):
+        # 尚未公布（欄位為 None）只快取 60 秒：公布後約 1 分鐘內就抓到，不用等 5 分鐘快取過期
+        ttl = RANKING_TTL if hit[1].get("foreign_net_yi") is not None else 60
+        if time.time() - hit[0] < ttl:
+            return hit[1]
+
     markets = {}
     for key, fn in (("twse", _institutional_amounts_twse), ("tpex", _institutional_amounts_tpex)):
         try:

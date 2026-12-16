@@ -4,10 +4,15 @@ import { useMemo, useState } from "react";
 // columns：[{ key, label, align: "left"|"right"|"center", num, sortable, render(row), sortValue(row), width }]
 export default function DataTable({
   columns, rows, rowKey, onRowClick, defaultSort, stickyFirst = true, empty = "沒有資料", className = "", rowClassName,
+  sort: sortProp, onSortChange,
 }) {
-  const [sort, setSort] = useState(defaultSort || null);   // { key, dir: "asc"|"desc" }
+  // 受控模式（給了 onSortChange）：排序由父層對「全部資料」做，這裡只畫箭頭，不再排切片後的 rows
+  const controlled = !!onSortChange;
+  const [sortState, setSortState] = useState(defaultSort || null);   // { key, dir: "asc"|"desc" }
+  const sort = controlled ? sortProp : sortState;
+  const setSort = controlled ? (fn) => onSortChange(fn(sortProp)) : setSortState;
   const sorted = useMemo(() => {
-    if (!sort) return rows;
+    if (!sort || controlled) return rows;
     const col = columns.find((c) => c.key === sort.key);
     if (!col) return rows;
     const val = col.sortValue || ((r) => r[col.key]);
@@ -19,7 +24,7 @@ export default function DataTable({
       const d = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), "zh-TW");
       return sort.dir === "asc" ? d : -d;
     });
-  }, [rows, sort, columns]);
+  }, [rows, sort, columns, controlled]);
 
   const toggle = (c) => {
     if (!c.sortable) return;

@@ -100,7 +100,10 @@ async def market_today_focus_summary(force: bool = Query(default=False)):
     return {"summary": result["text"] if result else None,
             "generated_at": result["generated_at"] if result else None,
             "phase": result["phase"] if result else None,     # A3：只新增欄位
-            "stale": result["stale"] if result else False}
+            "stale": result["stale"] if result else False,
+            # 與新聞頁共用的降級標記：前端顯示「核對未過，HH:MM 自動重試」
+            "is_fallback": result.get("is_fallback", False) if result else False,
+            "retry_at": result.get("retry_at") if result else None}
 
 
 @router.get("/highlights")

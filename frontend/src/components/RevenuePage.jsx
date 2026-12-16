@@ -84,6 +84,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
   const [query, setQuery] = useState("");
   const [showIndustryBoard, setShowIndustryBoard] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [colSort, setColSort] = useState(null);   // 點欄位排序：對全部符合條件的公司排，不只排已顯示的前 N 檔
 
   useEffect(() => {
     setLoading(true);
@@ -168,6 +169,7 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
 
   // 換榜單／篩選就回到前 100 檔
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [rows]);
+  useEffect(() => { setColSort(null); }, [rank]);
 
   // 年增率長條的刻度：用清單中 |yoy| 的 95 百分位當滿格，避免極端值壓扁其他
   const yoyScale = useMemo(() => {
@@ -201,6 +203,21 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
     { key: "mom_pct", label: "月增", num: true, sortable: true, render: (r) => <PctCell v={r.mom_pct} className={pctClass(r.mom_pct)} /> },
     { key: "cum_yoy_pct", label: "累計年增", num: true, sortable: true, render: (r) => <PctCell v={r.cum_yoy_pct} className={pctClass(r.cum_yoy_pct)} /> },
   ];
+
+  // 名次＝榜單預設排序的位置；欄位排序在全部資料上做，再切出前 N 檔顯示
+  const sortedRows = useMemo(() => {
+    const ranked = rows.map((r, i) => ({ ...r, rank: i + 1 }));
+    if (!colSort) return ranked;
+    // 「公司」欄依名次排（同 revColumns 的 sortValue），其餘欄位依數值
+    const val = colSort.key === "rank" ? (r) => -r.rank : (r) => r[colSort.key];
+    return ranked.sort((a, b) => {
+      const va = val(a), vb = val(b);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return colSort.dir === "asc" ? va - vb : vb - va;
+    });
+  }, [rows, colSort]);
 
   const ymLabel = ym ? `${ym.slice(0, 4)} 年 ${parseInt(ym.slice(5), 10)} 月` : "";
 
@@ -308,9 +325,10 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
 
       {!loading && rows.length > 0 && (
         <>
-          <p className="revenue-count">共 {rows.length} 檔{rows.length > visibleCount ? `，顯示前 ${visibleCount} 檔` : ""}・金額單位：億元</p>
+          <p className="revenue-count">共 {rows.length} 檔{rows.length > visibleCount ? `，顯示前 ${visibleCount} 檔` : ""}{colSort ? `（已依「${revColumns.find((c) => c.key === colSort.key)?.label}」對全部 ${rows.length} 檔排序）` : ""}・金額單位：億元</p>
           <DataTable key={rank} className="rev-table" columns={revColumns} rowKey={(r) => r.ticker}
-            rows={rows.slice(0, visibleCount).map((r, i) => ({ ...r, rank: i + 1 }))}
+            sort={colSort} onSortChange={(s) => { setColSort(s); setVisibleCount(PAGE_SIZE); }}
+            rows={sortedRows.slice(0, visibleCount)}
             onRowClick={onSelect ? (r) => onSelect(r.ticker) : undefined} />
           {rows.length > visibleCount && (
             <button className="refresh-btn rev-more" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>

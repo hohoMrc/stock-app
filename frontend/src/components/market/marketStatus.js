@@ -25,3 +25,9 @@ export const md = (iso) => (iso ? `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}` : "
 
 export const fmtNum = (v, digits = 2) =>
   v == null ? "—" : Number(v).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+// 盤後法人公布時段（14:55～18:00，台北時間）：官方約 15:00 公布，這段時間資料還沒到就輪詢補抓
+export function inPublishWindow() {
+  const t = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false }).slice(0, 5);
+  return t >= "14:55" && t < "18:00";
+}

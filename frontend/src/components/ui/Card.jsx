@@ -3,7 +3,7 @@ import { ErrorState, EmptyState, Skeleton } from "./State";
 // U1 Card：標題列（標題＋右上角資料時間／來源／動作）＋內容區。
 // state：loading（骨架）／error（錯誤＋重試）／empty（空狀態）／ok；只影響這張卡，不拖垮整頁
 export default function Card({
-  title, stamp, actions, state = "ok", onRetry, errorText, emptyText, skeletonHeight = 140,
+  title, stamp, actions, state = "ok", onRetry, errorText, emptyText, loadingText = "載入中…", skeletonHeight = 140,
   className = "", as: Tag = "section", children, ...rest
 }) {
   return (
@@ -21,7 +21,7 @@ export default function Card({
       {state === "loading" ? (
         <div className="ui-loading" role="status">
           <Skeleton height={skeletonHeight} />
-          <span className="ui-loading-text">載入中…</span>
+          <span className="ui-loading-text">{loadingText}</span>
         </div>
       )
         : state === "error" ? <ErrorState onRetry={onRetry}>{errorText}</ErrorState>

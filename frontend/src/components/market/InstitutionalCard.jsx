@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMarketInstitutionalHistory, getFuturesInstitutional } from "../../api";
 import { dirClass, fmtSigned } from "../../priceDir";
-import { md, twToday } from "./marketStatus";
+import { md, twToday, inPublishWindow } from "./marketStatus";
 import InstitutionalHistory from "../InstitutionalHistory";
 import { Card, EmptyState, ErrorState, Skeleton } from "../ui";
 
@@ -37,7 +37,7 @@ function MiniBars({ values }) {
   );
 }
 
-export default function InstitutionalCard() {
+export default function InstitutionalCard({ isTradingDay }) {
   const [records, setRecords] = useState(null);   // 新到舊
   const [fut, setFut] = useState(null);
   const [futPending, setFutPending] = useState(null);   // 最近交易日但期交所尚未公布的日期
@@ -54,6 +54,14 @@ export default function InstitutionalCard() {
       .catch(() => setFut([]));
   };
   useEffect(load, []);
+
+  // 盤後公布空窗：交易日 15:00 前後今天的法人（現貨或期貨）還沒到，每 2 分鐘重抓，不用重新整理頁面
+  const waitingToday = (isTradingDay && records?.length > 0 && records[0].date !== twToday()) || futPending === twToday();
+  useEffect(() => {
+    if (!waitingToday) return;
+    const t = setInterval(() => { if (inPublishWindow()) load(); }, 120_000);
+    return () => clearInterval(t);
+  }, [waitingToday]);
 
   const latest = records?.[0];
   const publishedToday = latest?.date === twToday();

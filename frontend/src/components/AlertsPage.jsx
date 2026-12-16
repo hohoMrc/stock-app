@@ -123,7 +123,7 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
       <Card className="alert-list" title={`我的提醒（${alerts.length}）`}
         stamp={quotesAt ? `${quoteLabel} · 更新 ${quotesAt}` : null}
         state={loading ? "loading" : error && alerts.length === 0 ? "error" : alerts.length === 0 ? "empty" : "ok"}
-        onRetry={load} errorText={`載入失敗：${error}`} skeletonHeight={160}
+        onRetry={load} errorText={`載入失敗：${error}`} skeletonHeight={160} loadingText="正在讀取你的到價提醒與目前價…"
         emptyText="尚未設定任何提醒：用上方搜尋框，或在個股頁點「🔔 設定提醒」建立">
         {error && alerts.length > 0 && <p className="error">{error}</p>}
         <DataTable columns={columns} rows={alerts} rowKey={(a) => a.id}

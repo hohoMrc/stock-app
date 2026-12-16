@@ -17,6 +17,19 @@ export default function AiSummaryCard() {
   };
   useEffect(load, []);
 
+  // 降級模板：到後端給的重試時間（HH:MM，台北時間）後自動重抓一次，頁面開著就會換成新摘要
+  const retryAt = state.data?.is_fallback ? state.data.retry_at : null;
+  useEffect(() => {
+    if (!retryAt) return;
+    const [h, m] = retryAt.split(":").map(Number);
+    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+    const target = new Date(now); target.setHours(h, m, 30, 0);
+    const wait = target - now;
+    if (wait < 0 || wait > 30 * 60_000) return;
+    const t = setTimeout(load, wait);
+    return () => clearTimeout(t);
+  }, [retryAt]);
+
   const d = state.data;
   const at = d?.generated_at;   // "2026-12-15 17:25"
   const atLabel = at ? (at.slice(0, 10) === twToday() ? at.slice(11, 16) : `${md(at.slice(0, 10))} ${at.slice(11, 16)}`) : null;
@@ -33,6 +46,9 @@ export default function AiSummaryCard() {
       ) : (
         <>
           {d.stale && <p className="mo-ai-stale">摘要暫時無法產生，以下為 {atLabel} 的摘要</p>}
+          {d.is_fallback && (
+            <p className="mo-ai-stale">AI 摘要這次沒通過數字核對，暫時只列官方數字；{d.retry_at ? `${d.retry_at} 自動重試` : "稍後自動重試"}。</p>
+          )}
           <div className="mo-ai-body">
             {d.summary.split("\n").filter(Boolean).map((line, i) => <p key={i}>{line}</p>)}
           </div>

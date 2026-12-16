@@ -142,6 +142,14 @@ def get_today_focus(limit: int = 10, force: bool = False) -> list:
 _PHASE_CODE = {"盤前": "pre", "盤中": "intraday", "盤後": "post", "休市": "closed"}
 
 
+def _fallback_meta(is_fallback, created_ts: float) -> dict:
+    """大盤頁與新聞頁共用：降級模板產生後每 NEWS_TTL 自動重試，回傳 is_fallback 與下次重試時間 retry_at（HH:MM）。"""
+    if not is_fallback:
+        return {"is_fallback": False}
+    return {"is_fallback": True,
+            "retry_at": datetime.fromtimestamp(created_ts + NEWS_TTL, TW_TZ).strftime("%H:%M")}
+
+
 def get_today_focus_summary(force: bool = False) -> dict | None:
     """用 Groq（跟每天早上 TG 熱門新聞同一套 summarize_news()）把今天的新聞
     標題整理成幾點重點，顯示在「今日焦點」最上面。跟新聞清單用同一個10分鐘
@@ -159,26 +167,35 @@ def get_today_focus_summary(force: bool = False) -> dict | None:
     # A3：只新增 phase（pre/intraday/post/closed，該份摘要產生時的盤勢階段）與 stale（產生失敗回舊摘要）
     def _out(entry: dict, stale: bool) -> dict:
         return {"text": entry["text"], "generated_at": entry["generated_at"],
-                "phase": _PHASE_CODE.get(entry.get("phase"), None), "stale": stale}
+                "phase": _PHASE_CODE.get(entry.get("phase"), None), "stale": stale,
+                **_fallback_meta(entry.get("is_fallback"), entry.get("ts", 0))}
 
     if not force:
         cached = _cache_get(cache_key, NEWS_TTL)
         if cached is not None and cached.get("phase") == phase:
             return _out(cached, False)
+    prev = _news_cache.get(cache_key)
+    prev = prev[1] if prev else None
 
     items = get_today_focus(limit=30, force=force)
     if not items:
         return None
 
     try:
-        summary = summarize_news(items)
+        summary, is_fb = summarize_news(items, with_meta=True)
     except Exception as e:
         print(f"[news] AI 摘要失敗: {e}")
-        stale = _news_cache.get(cache_key)
-        return _out(stale[1], True) if stale else None
+        return _out(prev, True) if prev else None
 
-    entry = {"text": summary, "generated_at": now.strftime("%Y-%m-%d %H:%M"), "phase": phase}
+    # 跟新聞頁同一套：同一盤勢階段已有正常摘要時，重產降級不拿模板蓋掉它（10 分鐘後再試）
+    if is_fb and prev and prev.get("phase") == phase and not prev.get("is_fallback"):
+        _cache_set(cache_key, prev)
+        return _out(prev, True)
+    entry = {"text": summary, "generated_at": now.strftime("%Y-%m-%d %H:%M"), "phase": phase,
+             "is_fallback": is_fb, "ts": time.time()}
     _cache_set(cache_key, entry)
+    if is_fb:
+        print(f"[news] 大盤頁摘要為降級模板，{NEWS_TTL // 60} 分鐘後自動重試")
     return _out(entry, False)
 
 
@@ -199,11 +216,8 @@ def get_news_page_summary() -> dict | None:
     latest = get_latest_news_summary()
 
     def _out(row: dict, stale: bool) -> dict:
-        out = {**row, "phase": _PHASE_CODE.get(row.get("phase")), "stale": stale}
-        if row.get("is_fallback"):
-            # V4：降級模板不掛到隔天，產生後每 NEWS_TTL 自動重試；前端顯示下次重試時間
-            out["retry_at"] = datetime.fromtimestamp(row["created_at"] + NEWS_TTL, TW_TZ).strftime("%H:%M")
-        return out
+        return {**row, "phase": _PHASE_CODE.get(row.get("phase")), "stale": stale,
+                **_fallback_meta(row.get("is_fallback"), row["created_at"])}
 
     fresh = (latest and latest["date"] == today and latest.get("phase") == phase
              and not (latest.get("is_fallback") and time.time() - latest["created_at"] >= NEWS_TTL))

@@ -581,7 +581,12 @@ def get_institutional_positions() -> list:
     rows = _published(db.get_futures_inst_positions(31))[-30:]
     ltd = last_trading_day(date.today())
     latest = rows[-1]["date"] if rows else None
-    if (latest is None or (ltd and latest < ltd.isoformat())) and time.monotonic() - _inst_sync_at > 1800:
+    # 當天 15:00 後（期交所公布時間）每 2 分鐘最多補抓一次，公布後幾分鐘內就有，不用等 15:45 排程；
+    # 其他時候（公布前、或補前一交易日）維持 30 分鐘一次，不狂打期交所
+    now = datetime.now(TZ_TAIPEI)
+    after_publish = ltd == now.date() and (now.hour, now.minute) >= (15, 0)
+    interval = 120 if after_publish else 1800
+    if (latest is None or (ltd and latest < ltd.isoformat())) and time.monotonic() - _inst_sync_at > interval:
         _inst_sync_at = time.monotonic()
         try:
             if sync_institutional_positions():

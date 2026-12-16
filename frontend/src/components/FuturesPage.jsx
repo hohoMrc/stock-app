@@ -6,6 +6,7 @@ import {
   placeFuturesOrder, getFuturesPaperAccount, getFuturesPaperPositions, getMarketOverview,
 } from "../api";
 import { isFuturesTradingHours } from "../marketHours";
+import { twToday, inPublishWindow } from "./market/marketStatus";
 import { dirClass, fmtSigned } from "../priceDir";
 import { Card, Pill, StatGrid, StatCell, ChangeText } from "./ui";
 
@@ -978,10 +979,18 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
     };
   }, [product, wsKey]);
 
+  // V1：今天期交所還沒公布時，公布時段內每 2 分鐘重抓（後端此時也會主動向期交所補抓）
+  const loadInst = () => getFuturesInstitutional()
+    .then(r => { setInstitutional(r.data.data || []); setInstPending(r.data.pending_date || null); })
+    .catch(() => {});
   useEffect(() => {
-    getFuturesInstitutional()
-      .then(r => { setInstitutional(r.data.data || []); setInstPending(r.data.pending_date || null); })
-      .catch(() => {});
+    if (instPending !== twToday()) return;
+    const t = setInterval(() => { if (inPublishWindow()) loadInst(); }, 120_000);
+    return () => clearInterval(t);
+  }, [instPending]);
+
+  useEffect(() => {
+    loadInst();
     getUtBotSignals()
       .then(r => setUtBotSignals(r.data.data || []))
       .catch(() => {});

@@ -102,7 +102,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
         <div className="mo-main">
           <IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
             dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} />
-          <InstitutionalCard />
+          <InstitutionalCard isTradingDay={!!data?.taiex?.is_trading_day} />
           <div className="mo-tail"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></div>
         </div>
         <aside className="mo-side">
