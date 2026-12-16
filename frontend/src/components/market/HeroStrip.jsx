@@ -18,8 +18,8 @@ function IndexBlock({ taiex, status, liveTime }) {
   const caption =
     status === "closed" ? `今日休市・最近交易日 ${md(taiex.last_trading_day || taiex.data_date)}`
     : status === "pre" ? `盤前・${md(taiex.data_date)} 收盤`
-    : status === "intraday" ? `更新 ${liveTime || taiex.time || "—"}`
-    : isToday ? `收盤 ${taiex.time?.slice(0, 5) || "13:30"}` : `${md(taiex.data_date)} 收盤`;
+    : status === "intraday" ? `${md(taiex.data_date)} 盤中・更新 ${liveTime || taiex.time || "—"}`
+    : `${md(taiex.data_date)} 收盤`;   // V3：指數格本身帶資料日期
   const official = taiex.trade_value_official_yi;
   const tv = official ?? taiex.trade_value_yi;
   return (
@@ -38,7 +38,10 @@ function IndexBlock({ taiex, status, liveTime }) {
       </div>
       <div className="mo-hero-meta">
         <span>成交金額 <b className="num">{tv != null ? `${fmtNum(tv, 0)} 億` : "—"}</b>
-          {tv != null && <span className="mo-dim">（{official != null ? "證交所" : "盤中累計"}）</span>}
+          {/* V3：來源照實標。盤後證交所 FMTQIK 還沒公布前，顯示的是 Fugle 全日累計（比官方少約 3%） */}
+          {tv != null && <span className="mo-dim">（{official != null ? "證交所"
+            : status === "intraday" ? "盤中累計・Fugle"
+            : isToday ? "Fugle 全日累計，證交所數字待公布" : "Fugle"}）</span>}
         </span>
         <span className="mo-dim">{caption}</span>
       </div>
