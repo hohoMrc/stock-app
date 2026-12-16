@@ -3323,3 +3323,6 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .rev-table .rev-yoy-track { display: none; }
   .rev-table .rank-code { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
 }
+.so-grid .ui-card { margin-top: 0 !important; }
+.so-card .ui-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.so-card .ui-stat-value { white-space: nowrap; }

@@ -93,7 +93,7 @@ export default function SignalOverview({ focus = null }) {
                     <StatCell label="打贏大盤比例" value={s.beat_market_rate != null ? `${s.beat_market_rate}%` : "—"}
                       valueClass={s.beat_market_rate != null && s.beat_market_rate < 50 ? "so-warn" : ""} />
                     <StatCell label="20 日勝率" value={s.win_rate != null ? `${s.win_rate}%` : "累積中"} />
-                    <StatCell label="樣本（已滿20日／全部）" value={`${s.mature_count}／${s.count}`} />
+                    <StatCell label="樣本數" value={`${s.mature_count}／${s.count}`} title="已滿 20 日／全部訊號" />
                   </StatGrid>
                   <table className="so-returns">
                     <thead><tr><th>持有</th><th>5 日</th><th>10 日</th><th>20 日</th><th>20 日中位數</th></tr></thead>
