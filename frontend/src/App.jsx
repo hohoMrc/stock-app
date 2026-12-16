@@ -484,6 +484,8 @@ export default function App() {
             onUpdateNote={handleUpdateNote}
             onRenameGroup={renameWatchGroup}
             onMoveGroup={moveWatchGroup}
+            username={username}
+            onLogin={() => setShowAuth(true)}
           />
         )}
         {activePage === "ranking" && (

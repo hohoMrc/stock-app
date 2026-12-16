@@ -3361,3 +3361,15 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 }
 .news-page button.news-item-stock:hover { border-color: var(--accent); }
 @media (max-width: 640px) { .news-filters .ui-pill-group { flex-wrap: nowrap; overflow-x: auto; } }
+
+/* ── U3 自選頁：未登入介紹卡、分組 pill＋改名鈕、DataTable ── */
+.watchlist-page .ui-card + .ui-card { margin-top: 14px; }
+.wl-intro-list { margin: 0 0 12px; padding-left: 20px; color: var(--dim); line-height: 1.8; font-size: 14px; }
+.wl-card .wl-groups { margin: 12px 0; flex-wrap: wrap; }
+.wl-group-pill { display: inline-flex; align-items: center; gap: 2px; }
+.wl-rename { min-width: 32px; min-height: 32px; border: none; background: transparent; color: var(--dim); cursor: pointer; border-radius: 8px; }
+.wl-rename:hover { color: var(--accent); }
+.wl-stock { flex-direction: column; align-items: flex-start; gap: 0; }
+.wl-stock .rank-code { display: inline-flex; gap: 4px; align-items: center; }
+.watchlist-page button.note-text { background: transparent; border: none; color: var(--text); cursor: pointer; padding: 4px 0; min-height: 32px; font: inherit; text-align: left; }
+@media (max-width: 640px) { .wl-card .wl-groups { flex-wrap: nowrap; overflow-x: auto; } }
