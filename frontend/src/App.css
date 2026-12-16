@@ -3393,3 +3393,11 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .paper-confirm-body { margin: 0 0 10px; line-height: 1.7; font-size: 14px; }
 .paper-confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
 .paper-confirm-actions button { min-height: 40px; min-width: 88px; }
+
+/* ── U3 提醒頁：頁內新增、DataTable（目前價、距條件、狀態） ── */
+.alerts-page .ui-card + .ui-card { margin-top: 14px; }
+.alert-add-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.alert-add-row .global-search input { width: 260px; height: 40px; }
+.alert-chg { font-size: 12px; margin-left: 4px; }
+.alert-done { color: var(--dim); font-size: 13px; }
+@media (max-width: 640px) { .alert-add-row .global-search, .alert-add-row .global-search input { width: 100%; } }

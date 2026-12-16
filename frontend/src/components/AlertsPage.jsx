@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { getAlerts, deleteAlert } from "../api";
+import { getAlerts, deleteAlert, getWatchlistQuotes } from "../api";
+import { Card, DataTable, Pill, ChangeText } from "./ui";
+import GlobalSearch from "./GlobalSearch";
 import AlertModal from "./AlertModal";
 import LoginIntro from "./LoginIntro";
 
@@ -21,6 +23,8 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingAlert, setEditingAlert] = useState(null);
+  const [creating, setCreating] = useState(null);       // 頁內新增：選好的股票代號
+  const [quotes, setQuotes] = useState({});             // ticker → { name, close, change_pct }
 
   const load = () => {
     setLoading(true);
@@ -32,6 +36,15 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
   };
 
   useEffect(() => { if (username) load(); }, [username]);
+
+  // 補股名與目前價，跟條件價對照（同自選頁的批次報價）
+  useEffect(() => {
+    const tickers = [...new Set(alerts.map((a) => a.ticker))];
+    if (!tickers.length) return;
+    getWatchlistQuotes(tickers)
+      .then((res) => setQuotes(Object.fromEntries((res.data.stocks || []).map((q) => [q.ticker, q]))))
+      .catch(() => {});
+  }, [alerts]);
 
   const handleDelete = async (id) => {
     try {
@@ -57,51 +70,59 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
     );
   }
 
+  const fmtTime = (ts) => new Date(ts * 1000).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+  // 距離條件還差多少：價格提醒才有
+  const gap = (a) => {
+    const c = quotes[a.ticker]?.close;
+    if (c == null || a.alert_type === "scan_signal" || !a.target_price) return null;
+    return Math.round((a.target_price - c) / c * 10000) / 100;
+  };
+  const columns = [
+    { key: "ticker", label: "股票", sortable: true, render: (a) => (
+      <span className="rank-stock wl-stock"><span className="rank-name">{quotes[a.ticker]?.name || a.ticker}</span><span className="rank-code num">{a.ticker}</span></span>
+    ) },
+    { key: "cond", label: "條件", sortable: true, sortValue: (a) => describeCondition(a), render: (a) => describeCondition(a) },
+    { key: "price", label: "目前價", num: true, sortable: true, sortValue: (a) => quotes[a.ticker]?.close, render: (a) => (
+      <span>{quotes[a.ticker]?.close ?? "—"} <ChangeText pct={quotes[a.ticker]?.change_pct} className="alert-chg" /></span>
+    ) },
+    { key: "gap", label: "距條件", num: true, sortable: true, sortValue: gap, render: (a) => {
+      const g = gap(a);
+      return g == null ? "—" : a.active ? `${g > 0 ? "+" : ""}${g}%` : "—";
+    } },
+    { key: "active", label: "狀態", sortable: true, sortValue: (a) => (a.active ? 1 : 0), render: (a) => (
+      a.active ? <Pill tone="accent">等待中</Pill> : <span className="alert-done">已觸發 · {fmtTime(a.triggered_at)}</span>
+    ) },
+    { key: "act", label: "", align: "right", render: (a) => (
+      <span className="watchlist-actions" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="view-btn" onClick={() => setEditingAlert(a)}>編輯</button>
+        <button type="button" className="remove-btn" aria-label={`刪除 ${a.ticker} 的提醒`} onClick={() => handleDelete(a.id)}>刪除</button>
+      </span>
+    ) },
+  ];
+
   return (
     <div className="page ds-page alerts-page">
-      <div className="watchlist-header-row">
-        <h2>提醒</h2>
-      </div>
+      <h2>提醒</h2>
 
-      {error && <p className="error">❌ {error}</p>}
-
-      {loading ? (
-        <p className="loading-hint">載入中...</p>
-      ) : alerts.length === 0 ? (
-        <div className="empty-watchlist">
-          <p>尚未設定任何提醒</p>
-          <p className="empty-hint">在個股頁點擊「🔔 設定提醒」建立</p>
+      <Card className="alert-add" title="新增提醒" stamp="價格提醒盤中約每 2 分鐘檢查；訊號提醒收盤後檢查">
+        <div className="alert-add-row">
+          <GlobalSearch placeholder="搜尋要設提醒的股票" onSelect={(t) => setCreating(t)} />
+          <span className="ui-stamp">選好股票後設定條件（價格突破／跌破、選股訊號）</span>
         </div>
-      ) : (
-        <table className="result-table">
-          <thead>
-            <tr>
-              <th>代號</th>
-              <th>條件</th>
-              <th>狀態</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {alerts.map((a) => (
-              <tr key={a.id}>
-                <td>{a.ticker}</td>
-                <td>{describeCondition(a)}</td>
-                <td>
-                  {a.active
-                    ? "監控中"
-                    : `已於 ${new Date(a.triggered_at * 1000).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })} 觸發`}
-                </td>
-                <td className="watchlist-actions">
-                  {onSelect && <button className="view-btn" data-open-tab onClick={() => onSelect(a.ticker)}>查看</button>}
-                  <button className="view-btn" onClick={() => setEditingAlert(a)}>編輯</button>
-                  <button className="remove-btn" onClick={() => handleDelete(a.id)}>移除</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      </Card>
+
+      <Card className="alert-list" title={`我的提醒（${alerts.length}）`}
+        state={loading ? "loading" : error && alerts.length === 0 ? "error" : alerts.length === 0 ? "empty" : "ok"}
+        onRetry={load} errorText={`載入失敗：${error}`} skeletonHeight={160}
+        emptyText="尚未設定任何提醒：用上方搜尋框，或在個股頁點「🔔 設定提醒」建立">
+        {error && alerts.length > 0 && <p className="error">{error}</p>}
+        <DataTable columns={columns} rows={alerts} rowKey={(a) => a.id}
+          onRowClick={onSelect ? (a) => onSelect(a.ticker) : undefined}
+          defaultSort={{ key: "active", dir: "desc" }} />
+        <p className="ui-footnote">
+          觸發後提醒會停用並在這裡標示觸發時間，可編輯後重新啟用。Telegram 推播目前只發到站方頻道，尚未支援個人通知。
+        </p>
+      </Card>
 
       {editingAlert && (
         <AlertModal
@@ -111,6 +132,9 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
           onClose={() => setEditingAlert(null)}
           onSuccess={load}
         />
+      )}
+      {creating && (
+        <AlertModal ticker={creating} name={quotes[creating]?.name || ""} onClose={() => setCreating(null)} onSuccess={load} />
       )}
     </div>
   );
