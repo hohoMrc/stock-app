@@ -3414,6 +3414,8 @@ def get_stock_orderbook(ticker: str) -> dict:
             "best_bids":   bids,
             "best_asks":   asks,
             "is_realtime": is_realtime,
+            # V2：Fugle 盤後仍回最後五檔（is_realtime 依舊 True），前端要靠資料日期＋時段判斷標示
+            "date":        data.get("date"),
         }
     except Exception as e:
         print(f"[Fugle] orderbook {ticker} 失敗: {e}")

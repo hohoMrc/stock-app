@@ -6,6 +6,7 @@ import { isTradingHours } from "../marketHours";
 import { mergeLiveBar, mergeIntradayBars } from "../chartUtils";
 import { dirClass } from "../priceDir";
 import TerminalStatusBar from "./TerminalStatusBar";
+import { twToday } from "./market/marketStatus";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -712,7 +713,13 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
 export function OrderBook({ data, loading }) {
   const bids = (data.best_bids || []).slice(0, 5);
   const asks = (data.best_asks || []).slice(0, 5);
-  const isRealtime = data.is_realtime;
+  // V2：標示依時段＋資料日期，不看 is_realtime（Fugle 盤後仍回最後五檔，is_realtime 會是 true）
+  const today = twToday();
+  const live = isTradingHours() && (!data.date || data.date === today);
+  const obLabel = live ? "即時"
+    : data.date === today ? "收盤後最後五檔（13:30）"
+    : data.date ? `前一交易日收盤五檔（${data.date.slice(5).replace("-", "/")}）`
+    : "收盤五檔";
 
   if (!loading && bids.length === 0 && asks.length === 0) {
     return (
@@ -734,9 +741,7 @@ export function OrderBook({ data, loading }) {
     <div className="ob-wrap">
       <div className="ob-header-row">
         {!loading && bids.length > 0 && (
-          <span className={`ob-data-tag ${isRealtime ? "ob-tag-live" : "ob-tag-snapshot"}`}>
-            {isRealtime ? "即時" : "收盤快照"}
-          </span>
+          <span className={`ob-data-tag ${live ? "ob-tag-live" : "ob-tag-snapshot"}`}>{obLabel}</span>
         )}
         {loading && <span className="ob-refreshing">刷新中</span>}
       </div>
