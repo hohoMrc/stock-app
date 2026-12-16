@@ -3401,3 +3401,16 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .alert-chg { font-size: 12px; margin-left: 4px; }
 .alert-done { color: var(--dim); font-size: 13px; }
 @media (max-width: 640px) { .alert-add-row .global-search, .alert-add-row .global-search input { width: 100%; } }
+
+/* ── U3 Claude 交易：模擬標示、停用橫幅、績效卡、規則摺疊、表格 ── */
+.claude-trader-page h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.claude-trader-page .ui-card + .ui-card, .claude-trader-page .ct-rules { margin-top: 14px; }
+.ct-paused {
+  margin-bottom: 14px; padding: 12px 14px; border-radius: var(--radius-sm); line-height: 1.7; font-size: 14px;
+  background: var(--warn-bg); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--text);
+}
+.ct-paused b { color: var(--accent); }
+.ct-headline { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ct-headline > div { display: flex; flex-direction: column; gap: 2px; }
+.ct-headline b { font-size: 26px; font-weight: 900; }
+.claude-trader-page .reason-cell { white-space: normal; display: inline-block; min-width: 220px; max-width: 360px; font-size: 13px; color: var(--dim); }
