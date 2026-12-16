@@ -127,3 +127,9 @@
   .pw-right:not(:has(.m-show)) { display: none; }
   .ticket button, .pw-close-btn, .pw-orders-tabs button, .pw-smart-meta button { min-height: 44px; }
 }
+
+/* 900–1099px 仍是雙欄，但底部導覽列（56px）已出現：下單面板高度扣掉它，送出鈕才不會被蓋住 */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .pw-ticket { max-height: calc(100vh - 88px - 56px); }
+}
+.paper-page-actions button { white-space: nowrap; }
