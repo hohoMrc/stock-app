@@ -352,7 +352,8 @@ def compute_score(bars: list[dict], adjusted: bool = True) -> dict:
 
 # ── 取資料（還原價優先）＋快取 ─────────────────────────────
 
-_cache: dict[tuple, dict] = {}
+_cache: dict[tuple, tuple] = {}   # key → (存入時間, 基準日是否落後 cutoff, 結果)
+_STALE_BASIS_TTL = 900
 _cache_lock = threading.Lock()
 
 
@@ -411,9 +412,13 @@ def get_stock_score(ticker: str) -> dict | None:
     now = datetime.now(TZ)
     cutoff = _basis_cutoff(now)
     key = (ticker, cutoff)
+    import time
     with _cache_lock:
-        if key in _cache:
-            return _cache[key]
+        hit = _cache.get(key)
+        # V8：還原日 K 還沒有今天那根時（Fugle 盤後一段時間才補），結果只快取 15 分鐘，補上後自動重算；
+        # 舊版用 (ticker, cutoff) 快取一整天，14:30 後算到的 12/15 會一路掛到隔天
+        if hit and (not hit[1] or time.time() - hit[0] < _STALE_BASIS_TTL):
+            return hit[2]
 
     from_d = (now - timedelta(days=240)).strftime("%Y-%m-%d")
     adjusted = True
@@ -441,5 +446,5 @@ def get_stock_score(ticker: str) -> dict | None:
         with _cache_lock:
             if len(_cache) > 2000:
                 _cache.clear()
-            _cache[key] = result
+            _cache[key] = (time.time(), result["score"]["basisDate"] < cutoff, result)
     return result

@@ -104,6 +104,15 @@ const INTRADAY_X_TICKS = ["09:00", "10:00", "11:00", "12:00", "13:00", "13:30"];
 
 const EXCHANGE_LABELS = { TW: "上市・證交所", TWO: "上櫃・櫃買中心" };
 
+// V8：評分基準說明。盤中評分不變（只用已收盤日 K）；收盤後要等資料源補上當天還原日 K 才重算，後端每 15 分鐘檢查
+function scoreBasisNote(basis, quoteDate, live) {
+  if (!basis) return "評分以已收盤日 K 計算";
+  const b = basis.slice(5).replace("-", "/");
+  if (live) return `評分以 ${b} 收盤計算，盤中不變動`;
+  if (quoteDate && basis < quoteDate) return `評分以 ${b} 收盤計算；${quoteDate.slice(5).replace("-", "/")} 的還原日 K 由資料源盤後補上後自動重算（每 15 分鐘檢查）`;
+  return `評分以 ${b} 收盤計算`;
+}
+
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
   // S4：K 線「還原權息」開關，預設原始價（跟盤面一致）；只有日 K 能切
@@ -396,7 +405,8 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
               {score.data.warnings.map((w) => <li key={w}>⚠ {w}</li>)}
             </ul>
           )}
-          <DataStamp note={`報價${info.quote_date ? ` ${info.quote_date}` : ""}・${live ? "盤中即時更新" : "最近收盤"}・評分以已收盤日 K 計算`} />
+          {/* V8：評分基準日跟報價日不同時講清楚何時更新（資料源還原日 K 盤後一段時間才補上當天那根） */}
+          <DataStamp note={`報價${info.quote_date ? ` ${info.quote_date}` : ""}・${live ? "盤中即時更新" : "最近收盤"}・${scoreBasisNote(score.data?.score?.basisDate, info.quote_date, live)}`} />
           <div className="sd-hero-actions">
             {onToggleWatch && (
               <button
