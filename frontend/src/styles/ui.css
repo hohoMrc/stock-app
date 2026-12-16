@@ -82,3 +82,5 @@
 .ui-chart-readout .up { color: var(--up); } .ui-chart-readout .down { color: var(--down); } .ui-chart-readout .mo-dim { color: var(--dim); }
 .ui-chart-readout { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text); min-height: 18px; margin-bottom: 6px; }
 
+.ui-loading { position: relative; }
+.ui-loading-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; pointer-events: none; }

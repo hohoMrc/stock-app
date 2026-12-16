@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { isTradingHours } from "../marketHours";
 import { getStock, searchStocks, getTradeValueRanking } from "../api";
 
 // 搜尋紀錄存在瀏覽器 localStorage，最多保留 10 檔（最新的在最前面）
@@ -21,6 +22,16 @@ function saveHistory(list) {
 // onFail：查詢失敗時通知外層清掉上一檔的結果，避免舊資料看起來像這次查詢的結果
 // hasResult：外層已經在顯示某一檔時就不放快捷鈕（L8）
 // onPending：S6 查詢中通知外層把舊結果淡化，避免查詢期間舊股資料看起來像這次的結果
+// V9：熱門股價格標資料日期與來源（盤中為即時價、盤後為該日收盤價）
+function hotStamp(hot) {
+  const d = hot.find((h) => h.date)?.date;
+  const src = hot.find((h) => h.source)?.source;
+  if (!d && !src) return "";
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
+  const when = d ? (d === today && isTradingHours() ? "盤中即時價" : `${d.slice(5).replace("-", "/")} 收盤價`) : "";
+  return `・${[when, src && `來源 ${src}`].filter(Boolean).join("・")}`;
+}
+
 export default function StockSearch({ onSelect, onFail, onPending, hasResult = false }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,7 +44,9 @@ export default function StockSearch({ onSelect, onFail, onPending, hasResult = f
   useEffect(() => {
     if (hasResult) return;
     getTradeValueRanking(8)
-      .then((res) => setHot((res.data.stocks || []).slice(0, 8).map((s) => ({ ticker: s.ticker, name: s.name }))))
+      .then((res) => setHot((res.data.stocks || []).slice(0, 8).map((s) => ({
+        ticker: s.ticker, name: s.name, close: s.close, change: s.change, date: s.date, source: s.source,
+      }))))
       .catch(() => setHot([]));
   }, [hasResult]);
   // 下拉目前顯示的是「搜尋紀錄」還是「搜尋建議」
@@ -258,10 +271,11 @@ export default function StockSearch({ onSelect, onFail, onPending, hasResult = f
           )}
           {hot.length > 0 && (
             <div className="search-quick-row">
-              <span className="search-quick-label">熱門（成交值前 8）</span>
+              <span className="search-quick-label">熱門（成交值前 8）{hotStamp(hot)}</span>
               {hot.map((h) => (
                 <button key={h.ticker} type="button" className="search-quick-chip" onClick={() => handleSelect(h.ticker, h.name)}>
                   {h.name} <span>{h.ticker}</span>
+                  {h.close != null && <b className={`num ${h.change > 0 ? "up" : h.change < 0 ? "down" : ""}`}> {h.close}</b>}
                 </button>
               ))}
             </div>

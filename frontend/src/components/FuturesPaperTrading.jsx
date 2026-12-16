@@ -50,6 +50,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
   const [performance, setPerformance] = useState(null);
   const [smartOrders, setSmartOrders] = useState([]);
   const [loadState, setLoadState] = useState("loading");
+  const [loadedAt, setLoadedAt] = useState(null);   // V9：帳戶資料更新時間
   const [mobileTab, setMobileTab] = useState("ticket");
   const [ordersPage, setOrdersPage] = useState(1);
 
@@ -82,6 +83,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
       setPerformance(perf.data);
       setSmartOrders(smart.data.orders);
       setLoadState("ok");
+      setLoadedAt(new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" }));
     } catch {
       setLoadState((s) => (s === "ok" ? "ok" : "error"));
     } finally {
@@ -170,7 +172,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
   };
 
   const summary = (
-    <Card className="pw-summary" title="帳戶摘要" stamp="期貨保證金帳戶 · 保證金與手續費為約略值，不模擬每日結算"
+    <Card className="pw-summary" title="帳戶摘要" stamp={`期貨保證金帳戶 · 保證金與手續費為約略值，不模擬每日結算${loadedAt ? ` · 更新 ${loadedAt}` : ""}`}
       state={loadState === "loading" && !account ? "loading" : loadState === "error" && !account ? "error" : "ok"}
       onRetry={loadAll} errorText="帳戶資料載入失敗" skeletonHeight={70}>
       {account && (

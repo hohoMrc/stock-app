@@ -14,6 +14,7 @@ export default function SignalOverview({ focus = null }) {
   const [signals, setSignals] = useState([]);
   const [perfs, setPerfs] = useState({});
   const [loading, setLoading] = useState(true);
+  const [asOf, setAsOf] = useState(null);   // V9：報酬計算用到的最新收盤日
 
   useEffect(() => {
     setLoading(true);
@@ -28,6 +29,7 @@ export default function SignalOverview({ focus = null }) {
     ])
       .then(([sig, myStock, myFutures, lt, st, dt]) => {
         setSignals(sig?.data || []);
+        setAsOf(sig?.as_of || null);
         setPerfs({ myStock, myFutures, lt, st, dt });
       })
       .finally(() => setLoading(false));
@@ -59,6 +61,9 @@ export default function SignalOverview({ focus = null }) {
       ? "目前沒有判定「有效」的策略；「普通」只小贏大盤，扣掉交易成本後可能就沒有優勢。"
       : "目前沒有任何策略穩定贏過大盤，訊號只能當觀察名單，不建議照著買。";
 
+  const latestSig = signals.map((x) => x.latest_signal_date).filter(Boolean).sort().pop();
+  const latestMature = signals.map((x) => x.latest_mature_date).filter(Boolean).sort().pop();
+
   return (
     <div className="page ds-page signal-overview-page">
       <h2>策略成績單</h2>
@@ -67,7 +72,8 @@ export default function SignalOverview({ focus = null }) {
         <Card state="loading" skeletonHeight={320} />
       ) : (
         <>
-          <Card className="so-summary" title="總覽" stamp="近 180 天訊號 · 每日收盤後更新">
+          <Card className="so-summary" title="總覽"
+            stamp={`近 180 天訊號 · 資料截至 ${asOf ? asOf.slice(5).replace("-", "/") + " 收盤" : "—"}${latestSig ? ` · 最新訊號 ${latestSig.slice(5).replace("-", "/")}` : ""}${latestMature ? ` · 20 日報酬已結算到 ${latestMature.slice(5).replace("-", "/")} 的訊號` : ""} · 每日收盤後更新`}>
             <StatGrid min={96}>
               <StatCell label="策略總數" value={signals.length} />
               {VERDICTS.map((v) => (

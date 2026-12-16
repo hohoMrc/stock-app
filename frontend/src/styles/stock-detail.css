@@ -134,3 +134,7 @@
   }
 }
 .sd-top > .ui-card { margin-bottom: 0; }
+
+/* V9：查無此代號 */
+.sd-notfound h2 { margin: 24px 0 8px; }
+.sd-notfound-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }

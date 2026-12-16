@@ -3447,3 +3447,8 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .preset-invalid-actions { display: inline-flex; gap: 6px; margin-left: 6px; }
 .preset-invalid-actions button { min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; }
 .preset-invalid-actions button:first-child { border-color: var(--accent); color: var(--accent); }
+
+/* V9：桌機主要頁依組別（市場／研究／我的）分群，組名與「更多」選單的分組標題一致 */
+.top-nav-group { display: flex; align-items: center; gap: 4px; }
+.top-nav-group + .top-nav-group { border-left: 1px solid var(--border); padding-left: 6px; margin-left: 2px; }
+.top-nav-group::before { content: attr(aria-label); font-size: 10px; color: var(--dim); letter-spacing: .05em; margin-right: 2px; white-space: nowrap; }

@@ -520,6 +520,9 @@ def get_signal_overview(days: int = 180) -> list[dict]:
             "avg_return_5d":  _avg([flip(r["return_5d"])  for r in rows if r["return_5d"]  is not None]),
             "avg_return_10d": _avg([flip(r["return_10d"]) for r in rows if r["return_10d"] is not None]),
             "avg_return_20d": _avg([flip(r["return_20d"]) for r in rows if r["return_20d"] is not None]),
+            # V9：資料截止（最新訊號日、20 日報酬已結算到哪天的訊號）
+            "latest_signal_date": max(r["signal_date"] for r in rows),
+            "latest_mature_date": max((r["signal_date"] for r in mature), default=None),
         })
     # 成績好的排前面；還算不出超額報酬的（期貨、累積中）排到最後
     summary.sort(key=lambda x: (x["excess_20d"] is not None, x["excess_20d"] or 0, x["count"]), reverse=True)

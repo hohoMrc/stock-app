@@ -104,6 +104,14 @@ const INTRADAY_X_TICKS = ["09:00", "10:00", "11:00", "12:00", "13:00", "13:30"];
 
 const EXCHANGE_LABELS = { TW: "上市・證交所", TWO: "上櫃・櫃買中心" };
 
+// V9：查無代號時「搜尋其他股票」：桌機直接聚焦頂部搜尋框，手機先展開搜尋再聚焦
+function focusHeaderSearch() {
+  const desk = document.querySelector(".header .desktop-only input");
+  if (desk && desk.offsetParent) { desk.focus(); return; }
+  document.querySelector('.header button[aria-label="搜尋股票"]')?.click();
+  setTimeout(() => [...document.querySelectorAll(".header input")].find((el) => el.offsetParent)?.focus(), 50);
+}
+
 // V8：評分基準說明。盤中評分不變（只用已收盤日 K）；收盤後要等資料源補上當天還原日 K 才重算，後端每 15 分鐘檢查
 function scoreBasisNote(basis, quoteDate, live) {
   if (!basis) return "評分以已收盤日 K 計算";
@@ -115,6 +123,7 @@ function scoreBasisNote(basis, quoteDate, live) {
 
 export default function StockDetail({ setDocTitle = false, ticker, scanContext = null, onBack, onIndustry, watchlist = [], onToggleWatch, onPaperTrade, username, onRequireLogin }) {
   const [info, setInfo] = useState(null);
+  const [infoErr, setInfoErr] = useState(null);   // V9：404＝查無此代號，其他＝暫時載不到
   // S4：K 線「還原權息」開關，預設原始價（跟盤面一致）；只有日 K 能切
   const [adjustedK, setAdjustedK] = useState(false);
   const lastIntervalRef = useRef(null);
@@ -190,11 +199,12 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
           let infoRes;
           try {
             infoRes = await getStock(ticker);
-          } catch (_) {
+          } catch (e) {
             // 新股票查不到：清掉上一檔的報價／K 線，不能讓舊資料看起來像這一檔的
-            if (alive) { setInfo(null); setHistory([]); }
+            if (alive) { setInfo(null); setHistory([]); setInfoErr(e?.response?.status === 404 ? "notfound" : "error"); }
             return;
           }
+          setInfoErr(null);
           if (!alive) return;
           currentInfo = infoRes.data;
           setInfo(currentInfo);
@@ -283,7 +293,23 @@ export default function StockDetail({ setDocTitle = false, ticker, scanContext =
   }, [ticker]);
 
   if (loading) return <div className="page"><p>載入中...</p></div>;
-  if (!info) return <div className="page"><p>無法載入資料</p></div>;
+  if (!info) {
+    // V9：不要只寫「無法載入資料」——分清楚是代號不存在還是暫時載不到，並給下一步
+    const notFound = infoErr === "notfound";
+    return (
+      <div className="page sd-notfound">
+        <h2>{notFound ? `查無此代號：${ticker}` : "個股資料暫時無法載入"}</h2>
+        <p className="ui-footnote">{notFound
+          ? "上市、上櫃股票與 ETF 都查不到這個代號，可能輸入錯誤或已下市。請用上方搜尋框輸入代號或股名重新查詢。"
+          : "可能是網路或資料來源暫時異常，請稍後重新整理。"}</p>
+        <div className="sd-notfound-actions">
+          {onBack && <button type="button" className="refresh-btn" onClick={onBack}>← 返回</button>}
+          <button type="button" className="refresh-btn" onClick={focusHeaderSearch}>搜尋其他股票</button>
+          {!notFound && <button type="button" className="refresh-btn" onClick={() => window.location.reload()}>重新整理</button>}
+        </div>
+      </div>
+    );
+  }
 
   const naText = ticker.startsWith("00") ? "不適用" : "—";
   // Y軸範圍要涵蓋昨收，不然股價跳空時參考線會被裁到圖外，看不出跟昨收的落差

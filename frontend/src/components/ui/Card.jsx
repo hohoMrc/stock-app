@@ -17,7 +17,13 @@ export default function Card({
           </div>
         </header>
       )}
-      {state === "loading" ? <Skeleton height={skeletonHeight} />
+      {/* V9：卡片級載入只有灰框會被看成「空白壞掉」，骨架上加「載入中…」文字 */}
+      {state === "loading" ? (
+        <div className="ui-loading" role="status">
+          <Skeleton height={skeletonHeight} />
+          <span className="ui-loading-text">載入中…</span>
+        </div>
+      )
         : state === "error" ? <ErrorState onRetry={onRetry}>{errorText}</ErrorState>
         : state === "empty" ? <EmptyState>{emptyText}</EmptyState>
         : children}

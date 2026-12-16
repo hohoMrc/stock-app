@@ -2499,6 +2499,8 @@ def _fugle_snapshot_actives(market: str) -> list:
                 "trade_value_yi":     round(float(tv) / 1e8, 2),
                 "trade_volume_zhang": round(int(vol) / 1000) if vol else None,
                 "exchange":           label,
+                "date":               resp.get("date") if isinstance(resp, dict) else None,   # V9：價格資料日期
+                "source":             "Fugle",
             })
         return results
     except Exception as e:

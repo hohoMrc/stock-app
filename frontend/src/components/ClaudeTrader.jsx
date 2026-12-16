@@ -11,6 +11,7 @@ export default function ClaudeTrader({ onSelect }) {
   const [portfolio, setPortfolio] = useState(null);
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadedAt, setLoadedAt] = useState(null);   // V9：資料更新時間
   const [ordersPage, setOrdersPage] = useState(1);
 
   const load = () => {
@@ -19,6 +20,7 @@ export default function ClaudeTrader({ onSelect }) {
       .then(([pRes, cRes]) => {
         setPortfolio(pRes.data);
         setConfig(cRes.data);
+        setLoadedAt(new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" }));
       })
       .catch(() => { setPortfolio(null); setConfig(null); })
       .finally(() => setLoading(false));
@@ -93,7 +95,7 @@ export default function ClaudeTrader({ onSelect }) {
       ) : (
         <>
           {/* L7：起始資金、累計報酬、同期加權指數——沒有這些看不出策略到底贏不贏大盤 */}
-          <Card className="ct-perf" title="績效" stamp={summary ? `${summary.start_date} 起 · 已扣手續費與稅` : null}>
+          <Card className="ct-perf" title="績效" stamp={summary ? `${summary.start_date} 起 · 已扣手續費與稅${loadedAt ? ` · 更新 ${loadedAt}` : ""}` : null}>
             {summary && (
               <div className="ct-headline">
                 <div>

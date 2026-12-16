@@ -76,18 +76,26 @@ export default function AppNav({ activePage, onGo, isAdmin, username, onLogin, o
 
   const go = (page) => { setMoreOpen(false); setSheetOpen(false); onGo(page); };
   const secondaryActive = ALL_ITEMS.some((it) => !it.primary && isActive(it, activePage));
-  const primary = ALL_ITEMS.filter((it) => it.primary);
 
   return (
     <>
       {/* 桌機：主要頁平鋪＋更多（分組） */}
       <nav className="top-nav desktop-only" aria-label="主要導覽">
-        {primary.map((it) => (
-          <button key={it.page} type="button" data-open-tab className={isActive(it, activePage) ? "active" : ""}
-            aria-current={isActive(it, activePage) ? "page" : undefined} onClick={() => go(it.page)}>
-            {it.short || it.label}<Badge it={it} watchCount={watchCount} />
-          </button>
-        ))}
+        {/* V9：主要頁也依組別分群（組間細分隔線＋群組名稱給讀屏），和「更多」選單的分組一致 */}
+        {groups.map((g) => {
+          const items = g.items.filter((it) => it.primary);
+          if (!items.length) return null;
+          return (
+            <div key={g.name} className="top-nav-group" role="group" aria-label={g.name} title={g.name}>
+              {items.map((it) => (
+                <button key={it.page} type="button" data-open-tab className={isActive(it, activePage) ? "active" : ""}
+                  aria-current={isActive(it, activePage) ? "page" : undefined} onClick={() => go(it.page)}>
+                  {it.short || it.label}<Badge it={it} watchCount={watchCount} />
+                </button>
+              ))}
+            </div>
+          );
+        })}
         <div className="nav-more-wrap" ref={moreRef}>
           <button type="button" className={`nav-more-btn ${secondaryActive ? "active" : ""}`}
             aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((v) => !v)}>
@@ -95,7 +103,7 @@ export default function AppNav({ activePage, onGo, isAdmin, username, onLogin, o
           </button>
           {moreOpen && (
             <div className="nav-more-menu nav-more-grouped" role="menu">
-              <GroupedMenu groups={groups} activePage={activePage} onGo={go} watchCount={watchCount} onlySecondary />
+              <GroupedMenu groups={groups} activePage={activePage} onGo={go} watchCount={watchCount} />
             </div>
           )}
         </div>

@@ -40,7 +40,8 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
   const [orders, setOrders] = useState([]);
   const [performance, setPerformance] = useState(null);
   const [smartOrders, setSmartOrders] = useState([]);
-  const [loadState, setLoadState] = useState("loading");   // loading | ok | error
+  const [loadState, setLoadState] = useState("loading");
+  const [loadedAt, setLoadedAt] = useState(null);   // V9：帳戶資料更新時間   // loading | ok | error
   const [mobileTab, setMobileTab] = useState("ticket");
   const [ordersPage, setOrdersPage] = useState(1);
 
@@ -79,6 +80,7 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
       setPerformance(perf.data);
       setSmartOrders(smart.data.orders);
       setLoadState("ok");
+      setLoadedAt(new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" }));
     } catch {
       setLoadState((s) => (s === "ok" ? "ok" : "error"));
     } finally {
@@ -202,7 +204,7 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
 
   // ── 頂部帳戶摘要 ──
   const summary = (
-    <Card className="pw-summary" title="帳戶摘要" stamp="股票模擬帳戶 · 已扣手續費與稅"
+    <Card className="pw-summary" title="帳戶摘要" stamp={`股票模擬帳戶 · 已扣手續費與稅${loadedAt ? ` · 更新 ${loadedAt}` : ""}`}
       state={loadState === "loading" && !account ? "loading" : loadState === "error" && !account ? "error" : "ok"}
       onRetry={loadAll} errorText="帳戶資料載入失敗" skeletonHeight={70}>
       {account && (

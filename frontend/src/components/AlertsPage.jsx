@@ -4,6 +4,7 @@ import { Card, DataTable, Pill, ChangeText } from "./ui";
 import GlobalSearch from "./GlobalSearch";
 import AlertModal from "./AlertModal";
 import LoginIntro from "./LoginIntro";
+import { isTradingHours } from "../marketHours";
 
 const SCAN_LABEL = {
   bird_beak: "鳥嘴與分歧",
@@ -25,6 +26,7 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
   const [editingAlert, setEditingAlert] = useState(null);
   const [creating, setCreating] = useState(null);       // 頁內新增：選好的股票代號
   const [quotes, setQuotes] = useState({});             // ticker → { name, close, change_pct }
+  const [quotesAt, setQuotesAt] = useState(null);       // V9：現價更新時間
 
   const load = () => {
     setLoading(true);
@@ -42,7 +44,10 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
     const tickers = [...new Set(alerts.map((a) => a.ticker))];
     if (!tickers.length) return;
     getWatchlistQuotes(tickers)
-      .then((res) => setQuotes(Object.fromEntries((res.data.stocks || []).map((q) => [q.ticker, q]))))
+      .then((res) => {
+        setQuotes(Object.fromEntries((res.data.stocks || []).map((q) => [q.ticker, q])));
+        setQuotesAt(new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" }));
+      })
       .catch(() => {});
   }, [alerts]);
 
@@ -100,6 +105,10 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
     ) },
   ];
 
+  // V9：目前價依報價實際日期標示（盤中即時／某日收盤）
+  const qd = Object.values(quotes).map((q) => q.quote_date).filter(Boolean).sort().pop();
+  const quoteLabel = qd ? (isTradingHours() ? "目前價為盤中即時價" : `目前價為 ${qd.slice(5).replace("-", "/")} 收盤價`) : "目前價";
+
   return (
     <div className="page ds-page alerts-page">
       <h2>提醒</h2>
@@ -112,6 +121,7 @@ export default function AlertsPage({ username, onRequireLogin, onSelect }) {
       </Card>
 
       <Card className="alert-list" title={`我的提醒（${alerts.length}）`}
+        stamp={quotesAt ? `${quoteLabel} · 更新 ${quotesAt}` : null}
         state={loading ? "loading" : error && alerts.length === 0 ? "error" : alerts.length === 0 ? "empty" : "ok"}
         onRetry={load} errorText={`載入失敗：${error}`} skeletonHeight={160}
         emptyText="尚未設定任何提醒：用上方搜尋框，或在個股頁點「🔔 設定提醒」建立">
