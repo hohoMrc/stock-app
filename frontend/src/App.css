@@ -3414,3 +3414,16 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .ct-headline > div { display: flex; flex-direction: column; gap: 2px; }
 .ct-headline b { font-size: 26px; font-weight: 900; }
 .claude-trader-page .reason-cell { white-space: normal; display: inline-block; min-width: 220px; max-width: 360px; font-size: 13px; color: var(--dim); }
+
+/* ── U3 監控頁：狀態燈、卡片間距、占比長條 ── */
+.monitor-page .ui-card + .ui-card { margin-top: 14px; }
+.mon-light { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.mon-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.mon-ok .mon-dot { background: var(--down); }
+.mon-warn .mon-dot { background: var(--accent); }
+.mon-warn { color: var(--accent); }
+.mon-bad .mon-dot { background: var(--up); }
+.mon-bad { color: var(--up); font-weight: 700; }
+.mon-fail-count { color: var(--accent); font-weight: 700; }
+.mon-share { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 120px; }
+.mon-share-bar { display: inline-block; height: 6px; max-width: 80px; border-radius: 3px; background: var(--accent); opacity: .7; }

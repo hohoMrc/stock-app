@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
 import { getSystemStatus } from "../api";
+import { Card, DataTable } from "./ui";
 
 // 對照 backend/app/services/signal_tracking.py 的 SCAN_LABELS，維持全站命名一致
 const SCAN_LABELS = {
@@ -58,7 +59,19 @@ function jobStatusText(j) {
 
 const fmtJobTime = (iso) => (iso ? iso.slice(5, 16).replace("T", " ") : "—");
 
-const PIE_COLORS = ["#60a5fa", "#fbbf24", "#4ade80", "#f87171", "#a78bfa", "#34d399", "#94a3b8"];
+// U3 狀態燈：ok＝綠、warn＝琥珀、bad＝紅（文字同時寫出狀態，不只靠顏色）
+function Light({ level, children }) {
+  return <span className={`mon-light mon-${level}`}><span className="mon-dot" aria-hidden="true" />{children}</span>;
+}
+// 資料新鮮度：0–1 天正常、2–3 天（多半是週末）延遲、超過 3 天過期
+const freshLevel = (n) => (n == null ? "bad" : n <= 1 ? "ok" : n <= 3 ? "warn" : "bad");
+// 排程：失敗＝紅；部分失敗或疑似中斷＝琥珀；成功但 24h 內有失敗＝琥珀
+function jobLevel(j) {
+  if (j.last_status === "failed") return "bad";
+  if (j.last_status === "warning") return "warn";
+  if (j.last_status === "running") return jobStatusText(j).includes("中斷") ? "warn" : "ok";
+  return (j.failed_24h || 0) > 0 ? "warn" : "ok";
+}
 
 const TABLE_LABELS = {
   candles: "股票日K",
@@ -121,130 +134,91 @@ export default function SystemMonitor() {
         </button>
       </div>
 
-      {error && <p className="error">❌ {error}</p>}
-      {loading && !data && <p className="loading-hint">載入中...</p>}
+      {error && !data && <Card state="error" errorText={error} onRetry={load} />}
+      {loading && !data && <Card state="loading" skeletonHeight={300} />}
 
       {data && (
         <>
-          <div className="stock-card market-panel">
-            <h3 className="paper-section-title">📅 資料新鮮度</h3>
-            <div className="info-grid">
-              {Object.entries(FRESHNESS_LABELS).map(([key, label]) => {
-                const date = data.data_freshness?.[key];
-                const n = daysAgo(date);
-                return (
-                  <div key={key} className="info-item">
-                    <span className="info-label">{label}</span>
-                    <span className="info-value">{date ?? "—"}</span>
-                    <span className="info-label">{n == null ? "" : `距今 ${n} 天`}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <Card title="資料新鮮度" stamp="0–1 天正常 · 2–3 天延遲（多半是週末） · 超過 3 天過期">
+            <DataTable rows={Object.entries(FRESHNESS_LABELS).map(([key, label]) => ({ key, label, date: data.data_freshness?.[key], n: daysAgo(data.data_freshness?.[key]) }))}
+              rowKey={(r) => r.key}
+              columns={[
+                { key: "label", label: "資料" },
+                { key: "date", label: "最新資料日" },
+                { key: "n", label: "狀態", render: (r) => (
+                  <Light level={freshLevel(r.n)}>{r.n == null ? "無資料" : r.n === 0 ? "今天" : `距今 ${r.n} 天`}</Light>
+                ) },
+              ]} />
+          </Card>
 
-          <div className="stock-card market-panel">
-            <h3 className="paper-section-title">⏱ 排程執行紀錄</h3>
-            {(data.jobs || []).length === 0 ? (
-              <p className="no-data">尚無紀錄（排程改由 ops/run_job.sh 執行後才會開始記錄）</p>
-            ) : (
-              <div className="ranking-table-wrap">
-                <table className="result-table job-runs-table">
-                  <thead>
-                    <tr>
-                      <th>排程</th><th>最後執行</th><th>狀態</th><th>耗時</th><th>筆數</th><th>最後成功</th><th>24h 失敗</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.jobs.map((j) => (
-                      <tr key={j.job} className={`job-${j.last_status}`}>
-                        <td title={j.job}>{JOB_LABELS[j.job] ?? j.job}</td>
-                        <td>{fmtJobTime(j.last_started_at)}</td>
-                        <td title={j.last_message || ""}>
-                          {jobStatusText(j)}
-                          {j.last_message && j.last_status !== "success" && (
-                            <div className="job-message">{j.last_message.split("\n").slice(-2).join(" / ")}</div>
-                          )}
-                        </td>
-                        <td>{j.last_duration_s != null ? `${Math.round(j.last_duration_s)}s` : "—"}</td>
-                        <td>{j.last_rows ?? "—"}</td>
-                        <td>{fmtJobTime(j.last_success_at)}</td>
-                        <td>{j.failed_24h || 0}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          <Card title="排程執行紀錄" stamp={(data.jobs || []).length ? `${data.jobs.filter((j) => jobLevel(j) !== "ok").length} 個需要注意` : null}
+            state={(data.jobs || []).length === 0 ? "empty" : "ok"} emptyText="尚無紀錄（排程改由 ops/run_job.sh 執行後才會開始記錄）">
+            <DataTable className="job-runs-table" rows={data.jobs || []} rowKey={(j) => j.job}
+              defaultSort={{ key: "level", dir: "desc" }}
+              columns={[
+                { key: "job", label: "排程", sortable: true, render: (j) => <span title={j.job}>{JOB_LABELS[j.job] ?? j.job}</span> },
+                { key: "level", label: "狀態", sortable: true, sortValue: (j) => ({ ok: 0, warn: 1, bad: 2 })[jobLevel(j)], render: (j) => (
+                  <span title={j.last_message || ""}>
+                    <Light level={jobLevel(j)}>{jobStatusText(j).replace(/^[^\s]+\s/, "")}</Light>
+                    {j.last_message && j.last_status !== "success" && (
+                      <div className="job-message">{j.last_message.split("\n").slice(-2).join(" / ")}</div>
+                    )}
+                  </span>
+                ) },
+                { key: "last_started_at", label: "最後執行", sortable: true, render: (j) => fmtJobTime(j.last_started_at) },
+                { key: "last_success_at", label: "最後成功", sortable: true, render: (j) => fmtJobTime(j.last_success_at) },
+                { key: "last_duration_s", label: "耗時", num: true, sortable: true, render: (j) => (j.last_duration_s != null ? `${Math.round(j.last_duration_s)}s` : "—") },
+                { key: "last_rows", label: "筆數", num: true, sortable: true },
+                { key: "failed_24h", label: "24h 失敗", num: true, sortable: true, render: (j) => <span className={j.failed_24h ? "mon-fail-count" : ""}>{j.failed_24h || 0}</span> },
+              ]} />
+          </Card>
 
-          <div className="stock-card market-panel">
-            <h3 className="paper-section-title">📊 近14日掃描訊號趨勢</h3>
+          <Card title="近 14 日掃描訊號趨勢" stamp="每日入選檔數">
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={data.daily_scan_counts || []} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11 }}
-                  tickFormatter={(v) => {
-                    const [, m, d] = v.split("-");
-                    return `${parseInt(m)}/${parseInt(d)}`;
-                  }}
-                />
-                <YAxis tick={{ fontSize: 11 }} width={30} allowDecimals={false} />
-                <Tooltip
-                  labelFormatter={(l) => {
-                    const [y, m, d] = l.split("-");
-                    return `${y}年${parseInt(m)}月${parseInt(d)}日`;
-                  }}
-                  formatter={(v, name) => [`${v} 檔`, SCAN_LABELS[name] ?? name]}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--dim)" }}
+                  tickFormatter={(v) => { const [, m, d] = v.split("-"); return `${parseInt(m)}/${parseInt(d)}`; }} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--dim)" }} width={30} allowDecimals={false} />
+                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10 }}
+                  labelFormatter={(l) => { const [y, m, d] = l.split("-"); return `${y}年${parseInt(m)}月${parseInt(d)}日`; }}
+                  formatter={(v, name) => [`${v} 檔`, SCAN_LABELS[name] ?? name]} />
                 <Legend formatter={(name) => SCAN_LABELS[name] ?? name} />
-                <Bar dataKey="bird_beak" name="bird_beak" fill="#60a5fa" />
-                <Bar dataKey="weekly_surge" name="weekly_surge" fill="#fbbf24" />
+                <Bar dataKey="bird_beak" name="bird_beak" fill="var(--accent)" />
+                <Bar dataKey="weekly_surge" name="weekly_surge" fill="var(--ma20)" />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </Card>
 
-          <div className="stock-card market-panel">
-            <h3 className="paper-section-title">📋 掃描訊號</h3>
-            <div className="market-link-list">
-              {(data.scans || []).map((s) => (
-                <div key={s.scan_type} className="market-link-row">
-                  <span>{SCAN_LABELS[s.scan_type] ?? s.scan_type}</span>
-                  <span className="market-link-count">
-                    {s.latest_date ?? "—"}（{s.latest_count ?? 0} 筆）
-                  </span>
-                </div>
-              ))}
-              {(!data.scans || data.scans.length === 0) && (
-                <p className="no-data">目前沒有掃描紀錄</p>
-              )}
-            </div>
-          </div>
+          <Card title="掃描訊號" stamp="最新一次掃描日與筆數"
+            state={!data.scans || data.scans.length === 0 ? "empty" : "ok"} emptyText="目前沒有掃描紀錄">
+            <DataTable rows={data.scans || []} rowKey={(r) => r.scan_type}
+              columns={[
+                { key: "scan_type", label: "訊號", sortable: true, render: (r) => SCAN_LABELS[r.scan_type] ?? r.scan_type },
+                { key: "latest_date", label: "最新掃描日", sortable: true, render: (r) => (
+                  <Light level={freshLevel(daysAgo(r.latest_date))}>{r.latest_date ?? "—"}</Light>
+                ) },
+                { key: "latest_count", label: "筆數", num: true, sortable: true, render: (r) => r.latest_count ?? 0 },
+              ]} />
+          </Card>
 
-          <div className="stock-card market-panel">
-            <h3 className="paper-section-title">💾 資料庫（共 {data.db_size_mb} MB）</h3>
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie
-                  data={(data.table_sizes || []).map((t) => ({ ...t, name: TABLE_LABELS[t.name] ?? t.name }))}
-                  dataKey="mb"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                >
-                  {(data.table_sizes || []).map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v) => [`${v} MB`, ""]} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+          <Card title="資料庫" stamp={`共 ${data.db_size_mb} MB`}>
+            {(() => {
+              const total = (data.table_sizes || []).reduce((a, t) => a + (t.mb || 0), 0) || 1;
+              return (
+                <DataTable rows={(data.table_sizes || []).map((t) => ({ ...t, label: TABLE_LABELS[t.name] ?? t.name, pct: t.mb / total * 100 }))}
+                  rowKey={(t) => t.name} defaultSort={{ key: "mb", dir: "desc" }}
+                  columns={[
+                    { key: "label", label: "資料表", sortable: true, render: (t) => <span title={t.name}>{t.label}</span> },
+                    { key: "mb", label: "大小（MB）", num: true, sortable: true },
+                    { key: "pct", label: "占比", num: true, sortable: true, render: (t) => (
+                      <span className="mon-share"><span className="mon-share-bar" style={{ width: `${t.pct}%` }} aria-hidden="true" />{t.pct.toFixed(0)}%</span>
+                    ) },
+                  ]} />
+              );
+            })()}
+          </Card>
+          <p className="ui-footnote">後端運行時間、WebSocket 連線數、外部來源（Fugle／證交所）最近成功時間：status API 目前沒有提供。</p>
         </>
       )}
     </div>
