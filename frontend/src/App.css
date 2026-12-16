@@ -3427,3 +3427,17 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .mon-fail-count { color: var(--accent); font-weight: 700; }
 .mon-share { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 120px; }
 .mon-share-bar { display: inline-block; height: 6px; max-width: 80px; border-radius: 3px; background: var(--accent); opacity: .7; }
+
+/* ── U4／U5 全站收尾 ── */
+/* 對比：紅字在 surface2（數據格）上只有 4.34:1，數據格內改用略亮的紅（4.76:1）；K 線、背景色不變 */
+.ui-stat .up, .ui-stat-value.up { color: #f35f5c; }
+/* 圖表 tooltip 深底淺字（recharts 預設白底） */
+.recharts-default-tooltip {
+  background: var(--surface) !important; border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm); color: var(--text) !important; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+}
+.recharts-tooltip-label { color: var(--dim) !important; }
+/* 動畫克制：使用者設定減少動態時關掉閃爍與脈動 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

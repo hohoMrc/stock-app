@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { getOrderbook, placePaperOrder } from "../api";
 import { calcFee, calcTax, TAX_RATE } from "../feeCalc";
+import useEscape from "../useEscape";
 
 export default function PaperOrderModal({
   ticker, name, initialSide = "sell", onClose, onSuccess,
   placeOrder = placePaperOrder, taxRate = TAX_RATE,
 }) {
+  useEscape(onClose);
   const [side, setSide]           = useState(initialSide);
   const [orderbook, setOrderbook] = useState({ best_bids: [], best_asks: [] });
   const [marketPrice, setMarketPrice] = useState(null);

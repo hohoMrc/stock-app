@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { createAlert, updateAlert } from "../api";
+import useEscape from "../useEscape";
 
 const SCAN_OPTIONS = [
   { key: "bird_beak", label: "鳥嘴與分歧" },
 ];
 
 export default function AlertModal({ ticker, name, editAlert = null, onClose, onSuccess }) {
+  useEscape(onClose);
   const isEdit = !!editAlert;
   const [alertType, setAlertType] = useState(editAlert?.alert_type ?? "price_above"); // "price_above" | "price_below" | "scan_signal"
   const [targetPrice, setTargetPrice] = useState(editAlert?.target_price != null ? String(editAlert.target_price) : "");

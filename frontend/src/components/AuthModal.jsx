@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { login, register } from "../api";
+import useEscape from "../useEscape";
 
 export default function AuthModal({ onSuccess, onClose, message }) {
+  useEscape(onClose);
   const [mode, setMode]         = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPass]     = useState("");
