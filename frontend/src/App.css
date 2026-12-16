@@ -2751,11 +2751,6 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 /* ── 月營收佈告欄 ───────────────────────────────── */
 .revenue-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .revenue-month-pills { display: flex; gap: 6px; }
-.revenue-month-pills button {
-  padding: 4px 12px; background: var(--bg-elevated); border: 1px solid var(--border);
-  border-radius: 14px; font-size: 12px; color: var(--text-secondary); cursor: pointer;
-}
-.revenue-month-pills button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .revenue-note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 14px; }
 
 /* KPI 統計卡 */
@@ -2801,14 +2796,6 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 
 /* 榜單 / 篩選 */
 .revenue-ranks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.revenue-ranks button, .revenue-filters .filter-group button {
-  padding: 5px 12px; background: var(--bg-elevated); border: 1px solid var(--border);
-  border-radius: 16px; font-size: 12px; color: var(--text-secondary); cursor: pointer; transition: all 0.15s;
-}
-.revenue-ranks button:hover, .revenue-filters .filter-group button:hover { border-color: var(--accent); color: var(--text-primary); }
-.revenue-ranks button.active, .revenue-filters .filter-group button.active {
-  background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600;
-}
 .revenue-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .revenue-filters .filter-group { display: flex; gap: 6px; }
 .revenue-filter-selects { display: flex; gap: 6px; }
