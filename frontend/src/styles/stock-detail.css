@@ -133,3 +133,4 @@
     grid-column: 1; grid-row: auto;
   }
 }
+.sd-top > .ui-card { margin-bottom: 0; }
