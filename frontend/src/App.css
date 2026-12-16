@@ -3428,3 +3428,11 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+/* 智慧單：代號輸入框補樣式（原本是瀏覽器預設白框）、確認區按鈕不撐滿 */
+.paper-smart-panel { display: flex; flex-direction: column; gap: 10px; }
+.paper-smart-ticker {
+  width: 100%; height: 40px; padding: 0 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 15px;
+}
+.paper-smart-ticker:focus { outline: none; border-color: var(--accent); }
+.paper-confirm-actions .detail-btn { width: auto; flex: 0 0 auto; padding: 0 20px; }

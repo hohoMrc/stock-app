@@ -490,16 +490,18 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
         觸價後用當下市價成交（不保證剛好成交在設定的價位）。買進當天不能設定同一天觸發的
         賣出智慧單成交，會受現股不可當沖限制。
       </p>
-      <div className="paper-order-panel">
+      <div className="paper-order-panel paper-smart-panel ui-card">
         <input
           type="text"
+          className="paper-smart-ticker"
+          aria-label="智慧單股票代號"
           placeholder="股票代號（例：2330）"
           value={smartTicker}
           onChange={(e) => setSmartTicker(e.target.value)}
         />
-        <div className="paper-side-tabs">
-          <button className={smartSide === "buy" ? "active" : ""} onClick={() => setSmartSide("buy")}>買進</button>
-          <button className={smartSide === "sell" ? "active" : ""} onClick={() => setSmartSide("sell")}>賣出</button>
+        <div className="paper-side-tabs paper-side-colored" role="group" aria-label="智慧單買賣方向">
+          <button type="button" className={`side-buy ${smartSide === "buy" ? "active" : ""}`} aria-pressed={smartSide === "buy"} onClick={() => setSmartSide("buy")}>買進</button>
+          <button type="button" className={`side-sell ${smartSide === "sell" ? "active" : ""}`} aria-pressed={smartSide === "sell"} onClick={() => setSmartSide("sell")}>賣出</button>
         </div>
         <label className="paper-lots-label">
           張數（1 張 = 1000 股）
