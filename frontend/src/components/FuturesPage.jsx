@@ -246,7 +246,7 @@ function QuoteHeader({ quote, loading, livePrice, priceFlash, lastClose, taiex }
           ? <ChangeText as="div" className="futures-change" change={change} pct={changePct} />
           : <div className="futures-change ui-stamp">尚無成交（顯示最後收盤）</div>}
       </div>
-      <StatGrid min={96} className="futures-hero-stats">
+      <StatGrid min={118} className="futures-hero-stats">
         <StatCell label={night ? "日盤收" : "昨結算"} value={quote.prev_close?.toLocaleString()} />
         <StatCell label="開盤" value={quote.open?.toLocaleString()} />
         <StatCell label="最高" value={quote.high?.toLocaleString()} valueClass={quote.high != null && quote.prev_close ? dirClass(quote.high - quote.prev_close) : ""} />
