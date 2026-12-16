@@ -8,6 +8,8 @@ import PaperPageActions from "./PaperPageActions";
 import Pagination, { PAGE_SIZE } from "./Pagination";
 import FuturesPaperTrading from "./FuturesPaperTrading";
 import DaytradePaperTrading from "./DaytradePaperTrading";
+import { Card, Pill, PillGroup, StatGrid, StatCell, DataTable, ChangeText } from "./ui";
+import { dirClass, fmtSigned } from "../priceDir";
 
 export default function PaperTrading({ username, onRequireLogin, prefillTicker = null, onSelectStock }) {
   const [assetTab, setAssetTab]   = useState("stock"); // "stock" | "futures" | "daytrade"
@@ -31,6 +33,9 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
   const [side, setSide]               = useState("buy");
   const [lots, setLots]               = useState(1);
   const [submitting, setSubmitting]   = useState(false);
+  const [confirming, setConfirming]   = useState(false);   // U3：送單前先確認委託內容
+  // 換股票就收起確認區，避免確認到上一檔
+  useEffect(() => { setConfirming(false); }, [selected?.ticker]);
   const [formError, setFormError]     = useState("");
   const [formMsg, setFormMsg]         = useState("");
   const [depositing, setDepositing]   = useState(false);
@@ -141,6 +146,7 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
       setFormError(e.response?.data?.detail || "下單失敗");
     } finally {
       setSubmitting(false);
+      setConfirming(false);
     }
   };
 
@@ -238,7 +244,7 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
   return (
     <div className="page ds-page paper-page">
       <div className="paper-page-header">
-        <h2>模擬下單</h2>
+        <h2>模擬下單 <Pill tone="accent" className="paper-sim-pill">模擬交易，非真實下單</Pill></h2>
         {assetTab === "stock" && (
           <PaperPageActions
             onRefresh={() => loadAll()}
@@ -268,17 +274,8 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
         )}
       </div>
 
-      <div className="ranking-tabs">
-        <button className={`ranking-tab ${assetTab === "stock" ? "active" : ""}`} onClick={() => setAssetTab("stock")}>
-          股票
-        </button>
-        <button className={`ranking-tab ${assetTab === "futures" ? "active" : ""}`} onClick={() => setAssetTab("futures")}>
-          期貨
-        </button>
-        <button className={`ranking-tab ${assetTab === "daytrade" ? "active" : ""}`} onClick={() => setAssetTab("daytrade")}>
-          當沖
-        </button>
-      </div>
+      <PillGroup label="帳戶類型" className="paper-asset-pills" value={assetTab} onChange={setAssetTab}
+        options={[{ value: "stock", label: "股票" }, { value: "futures", label: "期貨" }, { value: "daytrade", label: "當沖" }]} />
 
       {assetTab === "daytrade" && (
         <DaytradePaperTrading
@@ -307,32 +304,18 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
       <>
 
       {account && (
-        <div className="info-grid paper-summary">
-          <div className="info-item">
-            <span className="info-label">現金</span>
-            <span className="info-value">{account.cash.toLocaleString()}</span>
+        <Card className="paper-summary-card" title="帳戶摘要" stamp="股票模擬帳戶 · 已扣手續費與稅">
+          <div className="paper-equity">
+            <span className="ui-stat-label">總資產</span>
+            <b className="num">{account.equity.toLocaleString()}</b>
           </div>
-          <div className="info-item">
-            <span className="info-label">持股市值</span>
-            <span className="info-value">{account.market_value.toLocaleString()}</span>
-          </div>
-          <div className="info-item">
-            <span className="info-label">總資產</span>
-            <span className="info-value">{account.equity.toLocaleString()}</span>
-          </div>
-          <div className="info-item">
-            <span className="info-label">未實現損益</span>
-            <span className={`info-value ${account.unrealized_pl > 0 ? "up" : account.unrealized_pl < 0 ? "down" : ""}`}>
-              {account.unrealized_pl.toLocaleString()}
-            </span>
-          </div>
-          <div className="info-item">
-            <span className="info-label">已實現損益</span>
-            <span className={`info-value ${account.realized_pl > 0 ? "up" : account.realized_pl < 0 ? "down" : ""}`}>
-              {account.realized_pl.toLocaleString()}
-            </span>
-          </div>
-        </div>
+          <StatGrid min={120}>
+            <StatCell label="可用資金（現金）" value={account.cash.toLocaleString()} />
+            <StatCell label="持股市值" value={account.market_value.toLocaleString()} />
+            <StatCell label="未實現損益" value={fmtSigned(account.unrealized_pl, { digits: 0 })} valueClass={dirClass(account.unrealized_pl)} />
+            <StatCell label="已實現損益" value={fmtSigned(account.realized_pl, { digits: 0 })} valueClass={dirClass(account.realized_pl)} />
+          </StatGrid>
+        </Card>
       )}
 
       <h3 className="paper-section-title">交易績效</h3>
@@ -397,54 +380,33 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
         </>
       )}
 
-      <h3 className="paper-section-title">持股</h3>
-      {positions.length === 0 ? (
-        <p className="no-data">{loading ? "載入中..." : "目前無持股"}</p>
-      ) : (
-        <div className="ranking-table-wrap">
-          <table className="result-table">
-            <thead>
-              <tr>
-                <th>代號</th><th>名稱</th><th>張數</th><th>均價</th><th>現價</th>
-                <th>市值</th><th>未實現損益</th><th>報酬率</th><th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {positions.map((p) => (
-                <tr
-                  key={p.ticker}
-                  className={`paper-position-row ${p.unrealized_pl > 0 ? "row-up" : p.unrealized_pl < 0 ? "row-down" : ""}`}
-                  onClick={() => onSelectStock && onSelectStock(p.ticker)}
-                  title="查看股價走勢"
-                >
-                  <td className="col-ticker">{p.ticker}</td>
-                  <td className="col-name">{p.name ?? "—"}</td>
-                  <td>{p.lots}</td>
-                  <td>{p.avg_cost}</td>
-                  <td>{p.price ?? "—"}</td>
-                  <td>{p.market_value?.toLocaleString() ?? "—"}</td>
-                  <td>{p.unrealized_pl?.toLocaleString() ?? "—"}</td>
-                  <td>{p.return_pct != null ? `${p.return_pct}%` : "—"}</td>
-                  <td>
-                    <button
-                      className="view-btn"
-                      onClick={(e) => { e.stopPropagation(); setOrderModal({ ticker: p.ticker, name: p.name }); }}
-                    >
-                      交易
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Card className="paper-positions-card" title="持股" stamp={positions.length ? `${positions.length} 檔` : null}
+        state={positions.length === 0 ? (loading ? "loading" : "empty") : "ok"} emptyText="目前無持股" skeletonHeight={120}>
+        <DataTable rows={positions} rowKey={(p) => p.ticker} onRowClick={onSelectStock ? (p) => onSelectStock(p.ticker) : undefined}
+          columns={[
+            { key: "ticker", label: "股票", sortable: true, render: (p) => (
+              <span className="rank-stock wl-stock"><span className="rank-name">{p.name ?? "—"}</span><span className="rank-code num">{p.ticker}</span></span>
+            ) },
+            { key: "lots", label: "張數", num: true, sortable: true },
+            { key: "avg_cost", label: "均價", num: true, sortable: true },
+            { key: "price", label: "現價", num: true, sortable: true },
+            { key: "market_value", label: "市值", num: true, sortable: true, render: (p) => p.market_value?.toLocaleString() ?? "—" },
+            { key: "unrealized_pl", label: "未實現損益", num: true, sortable: true, render: (p) => (
+              <span className={dirClass(p.unrealized_pl)}>{p.unrealized_pl != null ? fmtSigned(p.unrealized_pl, { digits: 0 }) : "—"}</span>
+            ) },
+            { key: "return_pct", label: "報酬率", num: true, sortable: true, render: (p) => <ChangeText pct={p.return_pct} /> },
+            { key: "act", label: "", align: "right", render: (p) => (
+              <button type="button" className="view-btn" onClick={(e) => { e.stopPropagation(); setOrderModal({ ticker: p.ticker, name: p.name }); }}>交易</button>
+            ) },
+          ]} />
+      </Card>
 
-      <div className="paper-order-panel">
+      <Card className="paper-order-panel" title="下單" stamp="以即時市價成交 · 1 張 = 1000 股">
         <div className="search-bar" ref={wrapperRef} style={{ position: "relative" }}>
           <input
             type="text"
             placeholder="輸入代號或股名（例：2330 或 台積電）"
+            aria-label="下單股票代號或股名"
             value={tickerInput}
             onChange={handleTickerChange}
             onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
@@ -470,9 +432,9 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
               <span className="price">{selected.price} 元</span>
             </div>
 
-            <div className="paper-side-tabs">
-              <button className={side === "buy" ? "active" : ""} onClick={() => setSide("buy")}>買進</button>
-              <button className={side === "sell" ? "active" : ""} onClick={() => setSide("sell")}>賣出</button>
+            <div className="paper-side-tabs paper-side-colored" role="group" aria-label="買賣方向">
+              <button type="button" className={`side-buy ${side === "buy" ? "active" : ""}`} aria-pressed={side === "buy"} onClick={() => { setSide("buy"); setConfirming(false); }}>買進</button>
+              <button type="button" className={`side-sell ${side === "sell" ? "active" : ""}`} aria-pressed={side === "sell"} onClick={() => { setSide("sell"); setConfirming(false); }}>賣出</button>
             </div>
 
             <label className="paper-lots-label">
@@ -482,7 +444,7 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
                 min="1"
                 step="1"
                 value={lots}
-                onChange={(e) => setLots(e.target.value)}
+                onChange={(e) => { setLots(e.target.value); setConfirming(false); }}
               />
             </label>
 
@@ -493,15 +455,34 @@ export default function PaperTrading({ username, onRequireLogin, prefillTicker =
               <span>{side === "buy" ? "預估扣款" : "預估入帳"} {Math.round(estNet).toLocaleString()} 元</span>
             </div>
 
-            <button className="detail-btn" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? "送出中..." : side === "buy" ? "送出買單" : "送出賣單"}
-            </button>
+            {!confirming ? (
+              <button type="button" className={`detail-btn paper-submit ${side}`} disabled={submitting}
+                onClick={() => { if (!lots || lots <= 0) { setFormError("張數需大於 0"); return; } setFormError(""); setConfirming(true); }}>
+                {side === "buy" ? "買進…" : "賣出…"}
+              </button>
+            ) : (
+              <div className={`paper-confirm ${side}`} role="alertdialog" aria-label="確認委託">
+                <p className="paper-confirm-title">確認委託（模擬交易，非真實下單）</p>
+                <p className="paper-confirm-body">
+                  <b className={side === "buy" ? "up" : "down"}>{side === "buy" ? "買進" : "賣出"}</b>{" "}
+                  {selected.ticker} {selected.name} {lots} 張（{(lots * 1000).toLocaleString()} 股），
+                  以市價成交（目前 {selected.price} 元），{side === "buy" ? "預估扣款" : "預估入帳"} <b>{Math.round(estNet).toLocaleString()}</b> 元
+                  （含手續費 {fee.toLocaleString()}{side === "sell" ? `、證交稅 ${tax.toLocaleString()}` : ""}）。實際成交價以送出當下為準。
+                </p>
+                <div className="paper-confirm-actions">
+                  <button type="button" className="refresh-btn" onClick={() => setConfirming(false)} disabled={submitting}>取消</button>
+                  <button type="button" className={`detail-btn paper-submit ${side}`} onClick={handleSubmit} disabled={submitting} autoFocus>
+                    {submitting ? "送出中..." : `確認${side === "buy" ? "買進" : "賣出"}`}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {formError && <p className="error">{formError}</p>}
-        {formMsg && <p className="paper-form-msg">{formMsg}</p>}
-      </div>
+        {formMsg && <p className="paper-form-msg" role="status">{formMsg}</p>}
+      </Card>
 
       <h3 className="paper-section-title">智慧單（到價自動買賣）</h3>
       <p className="ranking-hint">

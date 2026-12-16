@@ -3373,3 +3373,23 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .wl-stock .rank-code { display: inline-flex; gap: 4px; align-items: center; }
 .watchlist-page button.note-text { background: transparent; border: none; color: var(--text); cursor: pointer; padding: 4px 0; min-height: 32px; font: inherit; text-align: left; }
 @media (max-width: 640px) { .wl-card .wl-groups { flex-wrap: nowrap; overflow-x: auto; } }
+
+/* ── U3 模擬下單：模擬標示、帳戶摘要卡、持股 DataTable、買紅賣綠＋確認區 ── */
+.paper-page h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.paper-sim-pill { font-size: 12px; font-weight: 700; }
+.paper-asset-pills { margin: 4px 0 14px; }
+.paper-page .ui-card + .ui-card, .paper-page .ui-card + h3 { margin-top: 14px; }
+.paper-equity { display: flex; flex-direction: column; margin-bottom: 12px; }
+.paper-equity b { font-size: 30px; font-weight: 900; }
+.paper-side-colored button { min-height: 40px; }
+.paper-side-colored .side-buy.active { background: var(--up); border-color: var(--up); color: #fff; }
+.paper-side-colored .side-sell.active { background: var(--down); border-color: var(--down); color: #fff; }
+.paper-submit.buy { background: var(--up); border-color: var(--up); color: #fff; }
+.paper-submit.sell { background: var(--down); border-color: var(--down); color: #fff; }
+.paper-confirm { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface2); }
+.paper-confirm.buy { border-color: color-mix(in srgb, var(--up) 60%, var(--border)); }
+.paper-confirm.sell { border-color: color-mix(in srgb, var(--down) 60%, var(--border)); }
+.paper-confirm-title { margin: 0 0 6px; font-weight: 800; color: var(--accent); font-size: 13px; }
+.paper-confirm-body { margin: 0 0 10px; line-height: 1.7; font-size: 14px; }
+.paper-confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.paper-confirm-actions button { min-height: 40px; min-width: 88px; }
