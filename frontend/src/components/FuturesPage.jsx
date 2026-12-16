@@ -673,7 +673,7 @@ function InstitutionalChart({ data, pending }) {
       stamp={pending
         ? `${pending} 待公布（期交所約 15:00 後），以下為 ${latest.date}`
         : `${latest.date} · 來源 期交所（盤後公布）`}>
-      <StatGrid min={110}>
+      <StatGrid min={150}>
         {roles.map(r => {
           const val = latest[r] ?? 0;
           const delta = prev ? val - (prev[r] ?? 0) : null;
