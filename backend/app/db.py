@@ -1089,8 +1089,20 @@ def get_scan_signal_daily_counts(days: int = 14) -> list[dict]:
     return result
 
 
+_TABLE_SIZES_CACHE: dict = {"at": 0.0, "data": None}
+_TABLE_SIZES_TTL = 3600   # dbstat 掃全庫要 5 秒以上，空間佔比變化慢，快取 1 小時
+
+
 def get_db_table_sizes(top_n: int = 6) -> list[dict]:
     """DB 各資料表實際佔用空間（用 dbstat 虛擬表算頁面大小，索引併入所屬資料表，不單獨列出），供圓餅圖用。"""
+    c = _TABLE_SIZES_CACHE
+    if c["data"] is not None and time.time() - c["at"] < _TABLE_SIZES_TTL:
+        return c["data"]
+    c["data"], c["at"] = _compute_db_table_sizes(top_n), time.time()
+    return c["data"]
+
+
+def _compute_db_table_sizes(top_n: int) -> list[dict]:
     with _conn() as conn:
         rows = conn.execute(
             "SELECT COALESCE(m.tbl_name, d.name) AS name, SUM(d.pgsize) AS bytes "
@@ -1151,9 +1163,11 @@ def get_system_status() -> dict:
     # 選股三型態盤後掃描：最後掃描基準日落後 DB 最新收盤日幾個交易日（≥2 或排程失敗 → 監控頁標警示）
     pscan = get_pattern_scan_last_run()
     pscan_date = pscan["scan_date"] if pscan else None
-    with _conn() as conn:
-        lag = conn.execute("SELECT COUNT(*) AS n FROM candles WHERE ticker='2330' AND date > ?",
-                           (pscan_date or "0000",)).fetchone()["n"] if candles_latest else None
+    lag = None   # 從沒掃過不算「落後」，前端顯示「尚未執行」
+    if pscan_date and candles_latest:
+        with _conn() as conn:
+            lag = conn.execute("SELECT COUNT(*) AS n FROM candles WHERE ticker='2330' AND date > ?",
+                               (pscan_date,)).fetchone()["n"]
     pj = job_map.get("pattern_scan") or {}
     return {
         "data_freshness": {

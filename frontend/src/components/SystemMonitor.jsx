@@ -148,14 +148,27 @@ export default function SystemMonitor() {
               columns={[
                 { key: "label", label: "資料" },
                 { key: "date", label: "最新資料日" },
-                { key: "n", label: "狀態", render: (r) => (
-                  <Light level={r.key === "pattern_scan" && data.data_freshness?.pattern_scan_stale ? "bad" : freshLevel(r.n)}>
+                { key: "n", label: "狀態", render: (r) => {
+                  const f = data.data_freshness || {};
+                  // 選股三型態從沒掃過：不是「落後」，是尚未執行（排程失敗才標紅）
+                  if (r.key === "pattern_scan" && !f.pattern_scan) {
+                    return <Light level={f.pattern_scan_stale ? "bad" : "warn"}>
+                      {f.pattern_scan_stale ? "尚未產生結果（首次掃描失敗）" : "尚未執行（盤後約 17:00 首次掃描）"}
+                    </Light>;
+                  }
+                  let level = freshLevel(r.n);
+                  if (r.key === "pattern_scan" && f.pattern_scan_stale) level = "bad";
+                  // 休市日曆今天抓取失敗：日期雖新，仍至少標黃提醒
+                  if (r.key === "holiday_calendar" && f.holiday_calendar_stale && level === "ok") level = "warn";
+                  return (
+                  <Light level={level}>
                     {r.n == null ? "無資料" : r.n === 0 ? "今天" : `距今 ${r.n} 天`}
                     {r.key === "holiday_calendar" && data.data_freshness?.holiday_calendar_stale && "・今天抓取失敗，沿用這份日曆"}
                     {r.key === "pattern_scan" && data.data_freshness?.pattern_scan_lag > 0 &&
                       `・落後最新收盤日 ${data.data_freshness.pattern_scan_lag} 個交易日${data.data_freshness.pattern_scan_stale ? "（掃描失敗或未執行）" : "（盤後約 17:00 掃描）"}`}
                   </Light>
-                ) },
+                  );
+                } },
               ]} />
           </Card>
 
