@@ -15,6 +15,10 @@ export default class ErrorBoundary extends Component {
   }
 
   render() {
+    // X0：卡片層級（給 fallback）只把那張卡換成錯誤卡，其他卡照常；沒給 fallback 才是整頁錯誤畫面
+    if (this.state.error && this.props.fallback) {
+      return this.props.fallback(() => this.setState({ error: null }));
+    }
     if (this.state.error) {
       return (
         <div style={{

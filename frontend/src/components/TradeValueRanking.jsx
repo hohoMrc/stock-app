@@ -65,12 +65,14 @@ export default function TradeValueRanking({ onSelect, onSelectIndustry }) {
   const err      = error[activeTab];
   const time     = updatedAt[activeTab];
 
+  // X6：盤中前端每 60 秒帶 force 重抓（跳過伺服器快取），非交易時段才走 5 分鐘快取，跟頁首「每分鐘更新」一致
+  const CADENCE = "盤中每分鐘重新抓取；非交易時段使用 5 分鐘快取（收盤資料不再變動）。";
   const HINTS = {
-    value:    "盤中即時排行（Fugle）；非交易時段自動退回 TWSE／TPEx 收盤資料。快取 5 分鐘。",
-    turnover: "週轉率 = 成交量 ÷ 在外流通股數（以實收資本額 ÷ 面額 10 元估算）。快取 5 分鐘。",
-    up:       "盤中即時漲幅排行（Fugle snapshot/movers），合併上市＋上櫃。快取 5 分鐘。",
-    down:     "盤中即時跌幅排行（Fugle snapshot/movers），合併上市＋上櫃。快取 5 分鐘。",
-    industry: "依 TWSE 產業大分類計算各產業平均漲跌幅（盤中即時），找出當天熱門產業。快取 5 分鐘。",
+    value:    `盤中即時排行（Fugle）；非交易時段自動退回 TWSE／TPEx 收盤資料。${CADENCE}`,
+    turnover: `週轉率 = 成交量 ÷ 在外流通股數（以實收資本額 ÷ 面額 10 元估算）。${CADENCE}`,
+    up:       `盤中即時漲幅排行（Fugle snapshot/movers），合併上市＋上櫃。${CADENCE}`,
+    down:     `盤中即時跌幅排行（Fugle snapshot/movers），合併上市＋上櫃。${CADENCE}`,
+    industry: `依 TWSE 產業大分類計算各產業平均漲跌幅（盤中即時），找出當天熱門產業。${CADENCE}`,
   };
 
   const live = isTradingHours();

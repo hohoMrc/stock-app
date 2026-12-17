@@ -3452,3 +3452,7 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .top-nav-group { display: flex; align-items: center; gap: 4px; }
 .top-nav-group + .top-nav-group { border-left: 1px solid var(--border); padding-left: 6px; margin-left: 2px; }
 .top-nav-group::before { content: attr(aria-label); font-size: 10px; color: var(--dim); letter-spacing: .05em; margin-right: 2px; white-space: nowrap; }
+
+/* X1：「更多」選單限制在視窗內可捲動（1920×889 時「系統／監控／管理」曾掉到視窗外）；
+   overscroll-behavior 讓滾輪捲選單時不會連帶捲動頁面 */
+.nav-more-menu { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; }

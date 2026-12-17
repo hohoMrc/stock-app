@@ -83,6 +83,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
   const [trades, setTrades]             = useState([]);
   const [obLoading, setObLoading]       = useState(false);
   const [wsKey, setWsKey]               = useState(0);   // 遞增觸發 WebSocket 重連
+  const [selLive, setSelLive]           = useState(null);   // X4：選中個股的最新成交（左右共用）
   // U3：個股 WebSocket 連線狀態，斷線時明講「顯示 HH:MM:SS 最後資料」而不是靜默凍結
   const [conn, setConn]                 = useState({ state: "idle", lastAt: null });
   const wsRef                           = useRef(null);
@@ -415,6 +416,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
             : null;
           const trade = { time: timeStr, price: data.price, size: data.size, bid: data.bid, ask: data.ask };
           setTrades((prev) => [trade, ...prev].slice(0, 20));
+          // X4：左側清單與右側 K 線表頭共用這一筆最新成交價（原本各自輪詢，曾出現 2,095 vs 2,090）
+          if (data.price != null) setSelLive({ ticker: selected.ticker, price: Math.round(data.price * 100) / 100 });
         }
       } catch (_) {}
     };
@@ -430,6 +433,20 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
       wsRef.current = null;
     };
   }, [selected?.ticker, wsKey]);
+
+  // X4：最新成交到了就同步改 K 線最後一根（盤中、最後一根是今天才改），表頭價格跟左側清單一致
+  useEffect(() => {
+    if (!selLive || selLive.ticker !== selected?.ticker || !isTradingHours()) return;
+    setChartData((prev) => {
+      if (!prev.length) return prev;
+      const last = prev[prev.length - 1];
+      const day = String(last.date ?? last.time ?? "").slice(0, 10);
+      if (chartInterval === "1d" && day !== twToday()) return prev;   // 日K 最後一根不是今天（尚未合併當日棒）就不改
+      if (last.close === selLive.price) return prev;
+      const bar = { ...last, close: selLive.price, high: Math.max(last.high ?? selLive.price, selLive.price), low: Math.min(last.low ?? selLive.price, selLive.price) };
+      return [...prev.slice(0, -1), bar];
+    });
+  }, [selLive, selected?.ticker, chartInterval]);
 
   const handleSelect = (s) => {
     setSelected(s);
@@ -447,6 +464,14 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
         last_size_zhang: p.last_size_zhang, last_trade_dir: p.last_trade_dir,
       }))
     : listData[activeTab];
+  // X4：清單中正在看的那檔用同一筆最新成交價（漲跌依原本的參考價重算）
+  const stocksLive = (stocks || []).map((r) => {
+    if (!selLive || r.ticker !== selLive.ticker || r.close == null || r.close === selLive.price) return r;
+    const ref = r.change != null ? r.close - r.change : null;
+    if (ref == null) return { ...r, close: selLive.price };
+    const change = Math.round((selLive.price - ref) * 100) / 100;
+    return { ...r, close: selLive.price, change, change_pct: Math.round(change / ref * 10000) / 100 };
+  });
 
   const prevClose = orderbook.close != null && orderbook.change != null ? orderbook.close - orderbook.change : null;
   // 開盤價：後端 quote 的 openPrice，沒有就用分時第一筆成交價
@@ -559,7 +584,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
               </tr>
             </thead>
             <tbody>
-              {stocks.map((s) => {
+              {stocksLive.map((s) => {
                 const up      = s.change > 0;
                 const sign    = up ? "+" : "";
                 const limitUp = s.is_limit_up;

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Footer } from "./components/ui";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { Footer, Card, ErrorState } from "./components/ui";
 import AppNav from "./components/AppNav";
 import StockSearch from "./components/StockSearch";
 import StockDetail from "./components/StockDetail";
@@ -416,6 +417,10 @@ export default function App() {
       </header>
 
       <main className={`main${activePage === "terminal" ? " main-terminal" : ""}${activePage === "futures" ? " main-wide" : ""}`}>
+        {/* X0：頁面層級錯誤邊界（換頁就重置）：某頁資料為 null 拋錯時只顯示該頁錯誤，導覽列仍可用，不再整個網站白畫面 */}
+        <ErrorBoundary key={activePage} fallback={(reset) => (
+          <div className="page"><Card><ErrorState onRetry={reset}>這個頁面暫時無法顯示（資料可能還沒準備好），請稍後重試或切換到其他頁面</ErrorState></Card></div>
+        )}>
         {activePage === "dashboard" && (
           <MarketOverview
             onSelect={(t) => handleSelectStock(t)}
@@ -551,6 +556,7 @@ export default function App() {
             onOpenScorecard={(scanType) => { setScorecardFocus(scanType); setActivePage("signal-overview"); }}
           />
         </div>
+        </ErrorBoundary>
       </main>
 
       {/* M3／U1：全站共用頁尾——資料來源彙總＋免責聲明 */}

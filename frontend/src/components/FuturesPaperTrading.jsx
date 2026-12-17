@@ -8,7 +8,7 @@ import { FUTURES_MARGIN, FUTURES_FEE_PER_LOT, calcFuturesTax } from "../feeCalc"
 import { isFuturesTradingHours } from "../marketHours";
 import { dirClass, fmtSigned } from "../priceDir";
 import Pagination, { PAGE_SIZE } from "./Pagination";
-import { Card, StatGrid, StatCell, DataTable, ChangeText } from "./ui";
+import { Card, StatGrid, StatCell, DataTable, ChangeText, Skeleton } from "./ui";
 import usePolledQuote from "./paper/usePolledQuote";
 import { ModeTabs, SideButtons, QtyStepper, ConnNotice, ConfirmDialog } from "./paper/TicketParts";
 import { friendlyError, fmtTime } from "./paper/format";
@@ -117,6 +117,8 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
   const estTax = usePrice ? calcFuturesTax(usePrice, n, product) : 0;
   const trig = Number(trigger) || 0;
   const direction = price && trig ? (trig >= price ? "above" : "below") : null;
+  // X5：載入中（切分頁、剛選商品）跟真的斷線分開；兩者都停用下單，但只有斷線超過 5 秒才寫「中斷」
+  const quoteLoading = conn.state === "loading" && !price;
   const offline = conn.state === "down" || !price;
 
   // 點持倉列：帶入反向平倉（全部口數）；模式不動（智慧分頁就直接掛停損）
@@ -197,7 +199,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
           {pos && <span className={`ticket-held ${pos.side === "long" ? "up" : "down"}`}>{pos.side === "long" ? "多" : "空"} {pos.qty} 口</span>}
         </div>
         <div className="ticket-price-row">
-          <b className={`ticket-price num ${dirClass(quote?.change)}`}>{price != null ? fmt(price) : "—"}</b>
+          <b className={`ticket-price num ${dirClass(quote?.change)}`}>{price != null ? fmt(price) : quoteLoading ? <Skeleton width={90} height={22} /> : "—"}</b>
           <ChangeText change={quote?.change} pct={quote?.change_pct} className="num" />
         </div>
         <div className="ticket-bidask num">
@@ -242,7 +244,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
             <div><dt>期交稅</dt><dd>{fmt(estTax)}</dd></div>
           </dl>
           <button type="button" className="ticket-submit accent" disabled={offline || submitting} onClick={() => openConfirm("normal")}>
-            {offline ? "報價中斷，暫停下單" : "送出委託…"}
+            {quoteLoading ? "報價載入中…" : offline ? "報價中斷，暫停下單" : "送出委託…"}
           </button>
         </div>
       ) : (
@@ -264,7 +266,7 @@ const FuturesPaperTrading = forwardRef(function FuturesPaperTrading({ username, 
           </div>
           <p className="ticket-hint">系統約每 2 分鐘檢查一次，到價才送出；觸發前不是委託。</p>
           <button type="button" className="ticket-submit accent" disabled={offline || submitting} onClick={() => openConfirm("smart")}>
-            {offline ? "報價中斷，暫停設定" : "設定智慧單…"}
+            {quoteLoading ? "報價載入中…" : offline ? "報價中斷，暫停設定" : "設定智慧單…"}
           </button>
         </div>
       )}

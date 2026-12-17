@@ -3,12 +3,16 @@ import { STATUS_LABEL, md, fmtNum, twToday } from "./marketStatus";
 import { Card, ChangeText, Pill } from "../ui";
 
 // M1 頂部狀態列：加權指數｜市場寬度｜台指期迷你格。數字一律等寬（.num），盤中跳動不位移。
-function IndexBlock({ taiex, status, liveTime }) {
+function IndexBlock({ taiex, status, liveTime, updatedAt }) {
   if (!taiex || taiex.price == null) {
+    // X0：盤前／資料源中斷拿不到點位時，有昨收就以昨收為基準顯示，不留空白
     return (
       <div className="mo-hero-block">
-        <div className="mo-hero-label">加權指數</div>
-        <div className="mo-hero-index num mo-dim">—</div>
+        <div className="mo-hero-label">加權指數{status === "pre" && <Pill>盤前・未開盤</Pill>}</div>
+        <div className="mo-hero-index num mo-dim">{taiex?.prev_close != null ? fmtNum(taiex.prev_close) : "—"}</div>
+        <div className="mo-dim mo-hero-sub">
+          {taiex?.prev_close != null ? "昨收基準・即時指數暫無資料" : "指數資料暫時無法取得"}{updatedAt ? `・更新 ${updatedAt}` : ""}
+        </div>
       </div>
     );
   }
@@ -17,7 +21,7 @@ function IndexBlock({ taiex, status, liveTime }) {
   // 盤前／休市：報價是前一個交易日的收盤，標日期，不顯示即時跳動
   const caption =
     status === "closed" ? `今日休市・最近交易日 ${md(taiex.last_trading_day || taiex.data_date)}`
-    : status === "pre" ? `盤前・${md(taiex.data_date)} 收盤`
+    : status === "pre" ? `盤前・未開盤・以 ${md(taiex.data_date)} 收盤為基準${updatedAt ? `・更新 ${updatedAt}` : ""}`
     : status === "intraday" ? `${md(taiex.data_date)} 盤中・更新 ${liveTime || taiex.time || "—"}`
     : `${md(taiex.data_date)} 收盤`;   // V3：指數格本身帶資料日期
   const official = taiex.trade_value_official_yi;
@@ -109,10 +113,10 @@ function FuturesBlock({ quote, taiex, onNavigate }) {
   );
 }
 
-export default function HeroStrip({ taiex, breadth, futuresQuote, status, liveTime, onNavigate }) {
+export default function HeroStrip({ taiex, breadth, futuresQuote, status, liveTime, onNavigate, updatedAt }) {
   return (
     <Card className="mo-hero">
-      <IndexBlock taiex={taiex} status={status} liveTime={liveTime} />
+      <IndexBlock taiex={taiex} status={status} liveTime={liveTime} updatedAt={updatedAt} />
       <BreadthBlock breadth={breadth} />
       <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} />
     </Card>

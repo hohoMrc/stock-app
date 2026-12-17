@@ -184,9 +184,10 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
 
   // U3：表格欄位；首欄名次＋股名代號固定；年增率保留長條（以清單 95 百分位為滿格）
   const revColumns = [
-    { key: "rank", label: "公司", sortable: true, sortValue: (r) => -r.rank, render: (r) => (
+    // X7：名次＝目前畫面的排序位置（點欄位排序後跟著重排），不再顯示原榜單名次讓人誤以為是年增名次
+    { key: "rank", label: "名次・公司", sortable: true, sortValue: (r) => -r.rank, render: (r) => (
       <span className="rank-stock">
-        <span className={`rank-num ${r.rank <= 3 ? "is-top" : ""}`}>{r.rank}</span>
+        <span className={`rank-num ${r.seq <= 3 ? "is-top" : ""}`}>{r.seq}</span>
         <span className="rank-name">{r.name}{r.is_12m_high === true && <span className="rev-high-badge">新高</span>}</span>
         <span className="rank-code num">{r.ticker} · {MARKET_LABEL[r.market] || ""}{r.industry ? ` · ${r.industry}` : ""}</span>
       </span>
@@ -206,17 +207,18 @@ export default function RevenuePage({ watchlist = [], onSelect }) {
 
   // 名次＝榜單預設排序的位置；欄位排序在全部資料上做，再切出前 N 檔顯示
   const sortedRows = useMemo(() => {
-    const ranked = rows.map((r, i) => ({ ...r, rank: i + 1 }));
+    const ranked = rows.map((r, i) => ({ ...r, rank: i + 1, seq: i + 1 }));
     if (!colSort) return ranked;
     // 「公司」欄依名次排（同 revColumns 的 sortValue），其餘欄位依數值
     const val = colSort.key === "rank" ? (r) => -r.rank : (r) => r[colSort.key];
-    return ranked.sort((a, b) => {
+    const out = ranked.sort((a, b) => {
       const va = val(a), vb = val(b);
       if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
       return colSort.dir === "asc" ? va - vb : vb - va;
     });
+    return out.map((r, k) => ({ ...r, seq: k + 1 }));
   }, [rows, colSort]);
 
   const ymLabel = ym ? `${ym.slice(0, 4)} 年 ${parseInt(ym.slice(5), 10)} 月` : "";

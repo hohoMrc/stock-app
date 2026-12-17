@@ -3036,7 +3036,10 @@ def get_taiex_quote() -> dict:
                 prev_close = round(float(hist.iloc[-2]["Close"]), 2) if len(hist) >= 2 else None
                 change     = round(price - prev_close, 2) if prev_close else None
                 change_pct = round(change / prev_close * 100, 2) if change is not None and prev_close else None
-                result = {"price": price, "prev_close": prev_close, "change": change, "change_pct": change_pct}
+                # X0：盤前 Fugle 尚無今日報價時走這裡，補上資料日期，前端才能標「以 MM/DD 收盤為基準」
+                result = {"price": price, "prev_close": prev_close, "change": change, "change_pct": change_pct,
+                          "data_date": hist.index[-1].strftime("%Y-%m-%d"), "time": "13:30:00", "is_close": True,
+                          "source": "yfinance"}
         except Exception as e:
             print(f"[TAIEX] yfinance 抓取失敗: {e}")
 

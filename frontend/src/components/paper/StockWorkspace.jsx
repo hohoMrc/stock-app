@@ -7,7 +7,7 @@ import {
 import { calcFee, calcTax } from "../../feeCalc";
 import { isTradingHours } from "../../marketHours";
 import { dirClass, fmtSigned } from "../../priceDir";
-import { Card, StatGrid, StatCell, DataTable, ChangeText } from "../ui";
+import { Card, StatGrid, StatCell, DataTable, ChangeText, Skeleton } from "../ui";
 import Pagination, { PAGE_SIZE } from "../Pagination";
 import usePolledQuote from "./usePolledQuote";
 import { ModeTabs, SideButtons, QtyStepper, ConnNotice, ConfirmDialog } from "./TicketParts";
@@ -161,6 +161,8 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
   const estNet = side === "buy" ? gross + fee : gross - fee - tax;
   const trig = Number(trigger) || 0;
   const direction = price && trig ? (trig >= price ? "above" : "below") : null;
+  // X5：載入中（切分頁、剛選商品）跟真的斷線分開；兩者都停用下單，但只有斷線超過 5 秒才寫「中斷」
+  const quoteLoading = conn.state === "loading" && !price;
   const offline = conn.state === "down" || !price;
 
   const openConfirm = (kind) => {
@@ -248,7 +250,7 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
             {held > 0 && <span className="ticket-held up">持有 {held} 張</span>}
           </div>
           <div className="ticket-price-row">
-            <b className={`ticket-price num ${dirClass(quote?.change)}`}>{price ?? "—"}</b>
+            <b className={`ticket-price num ${dirClass(quote?.change)}`}>{price ?? (quoteLoading ? <Skeleton width={90} height={22} /> : "—")}</b>
             <ChangeText change={quote?.change} pct={quote?.change_pct} className="num" />
           </div>
           <div className="ticket-bidask num">
@@ -279,7 +281,7 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
           </dl>
           {side === "sell" && inst && held === 0 && <p className="ticket-warn">目前未持有這檔，現股無法賣出</p>}
           <button type="button" className="ticket-submit accent" disabled={!inst || offline || submitting} onClick={() => openConfirm("normal")}>
-            {offline && inst ? "報價中斷，暫停下單" : "送出委託…"}
+            {quoteLoading && inst ? "報價載入中…" : offline && inst ? "報價中斷，暫停下單" : "送出委託…"}
           </button>
         </div>
       ) : (
@@ -301,7 +303,7 @@ const StockWorkspace = forwardRef(function StockWorkspace({ username, prefillTic
           </div>
           <p className="ticket-hint">系統盤中（09:00–13:50）約每 2 分鐘檢查一次。現股當天買進不能當天由智慧單賣出。</p>
           <button type="button" className="ticket-submit accent" disabled={!inst || offline || submitting} onClick={() => openConfirm("smart")}>
-            {offline && inst ? "報價中斷，暫停設定" : "設定智慧單…"}
+            {quoteLoading && inst ? "報價載入中…" : offline && inst ? "報價中斷，暫停設定" : "設定智慧單…"}
           </button>
         </div>
       )}

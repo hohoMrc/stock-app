@@ -8,3 +8,4 @@ export { default as StrategyBadge } from "./StrategyBadge";
 export { default as Footer } from "./Footer";
 export { StatGrid, StatCell } from "./Stat";
 export { Skeleton, EmptyState, ErrorState } from "./State";
+export { default as CardBoundary } from "./CardBoundary";

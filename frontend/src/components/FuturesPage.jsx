@@ -5,7 +5,7 @@ import {
   getFuturesQuote, getFuturesCandles, getFuturesInstitutional, getUtBotSignals, getSupertrendSignals,
   placeFuturesOrder, getFuturesPaperAccount, getFuturesPaperPositions, getMarketOverview,
 } from "../api";
-import { isFuturesTradingHours } from "../marketHours";
+import { isFuturesTradingHours, isTradingHours } from "../marketHours";
 import { twToday, inPublishWindow } from "./market/marketStatus";
 import { dirClass, fmtSigned } from "../priceDir";
 import { Card, Pill, StatGrid, StatCell, ChangeText } from "./ui";
@@ -253,12 +253,19 @@ function QuoteHeader({ quote, loading, livePrice, priceFlash, lastClose, taiex }
         <StatCell label="最高" value={quote.high?.toLocaleString()} valueClass={quote.high != null && quote.prev_close ? dirClass(quote.high - quote.prev_close) : ""} />
         <StatCell label="最低" value={quote.low?.toLocaleString()} valueClass={quote.low != null && quote.prev_close ? dirClass(quote.low - quote.prev_close) : ""} />
         <StatCell label="成交量（口）" value={quote.volume?.toLocaleString()} />
-        <StatCell label={night ? "價差（vs 日盤加權收盤）" : "期現貨價差"}
+        <StatCell label={night ? "價差（vs 日盤加權收盤）" : "期現貨價差（期貨 − 現貨指數）"}
           value={spread != null ? `${spread > 0 ? "+" : ""}${spread} ${spread > 0 ? "正" : spread < 0 ? "逆" : ""}` : null}
           valueClass={dirClass(spread)} />
         {quote.bid != null && <StatCell label="買價" value={quote.bid.toLocaleString()} title="現在想賣，大約成交在這個價位" />}
         {quote.ask != null && <StatCell label="賣價" value={quote.ask.toLocaleString()} title="現在想買，大約成交在這個價位" />}
       </StatGrid>
+      {/* X8：價差基準講清楚：用哪個現貨指數值、哪個時間點的 */}
+      {spread != null && (
+        <p className="ui-footnote futures-spread-note">
+          期現貨價差＝期貨 {displayPrice.toLocaleString()} − 加權指數 {taiex.price.toLocaleString()}
+          （{night || !isTradingHours() ? `${taiex.data_date ? taiex.data_date.slice(5).replace("-", "/") + " " : ""}日盤收盤` : `現貨 ${taiex.time ? taiex.time.slice(0, 5) : "—"}`}）
+        </p>
+      )}
     </Card>
   );
 }
@@ -1020,10 +1027,13 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
     return () => clearTimeout(retryTimer);
   }, [timeframe, product]);
 
-  // 期現貨價差用的加權指數（只取一次；夜盤時就是日盤收盤）
+  // 期現貨價差用的加權指數；X8：現貨盤中每 30 秒更新（原本只抓一次，日盤價差會越來越舊），夜盤時就是日盤收盤
   const [taiex, setTaiex] = useState(null);
   useEffect(() => {
-    getMarketOverview().then((res) => setTaiex(res.data?.taiex || null)).catch(() => {});
+    const loadTaiex = () => getMarketOverview().then((res) => setTaiex(res.data?.taiex || null)).catch(() => {});
+    loadTaiex();
+    const t = setInterval(() => { if (isTradingHours()) loadTaiex(); }, 30_000);
+    return () => clearInterval(t);
   }, []);
 
   return (

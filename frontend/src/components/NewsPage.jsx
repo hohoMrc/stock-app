@@ -23,11 +23,13 @@ export default function NewsPage({ onSelectStock }) {
   const [tagFilter, setTagFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
   const [summary, setSummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);   // X9：載入中先放佔位卡，避免摘要晚到把列表往下推
 
   useEffect(() => {
     getNewsSummary()
       .then((res) => { if (res.data?.summary) setSummary(res.data); })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setSummaryLoading(false));
   }, []);
 
   const load = () => {
@@ -94,6 +96,10 @@ export default function NewsPage({ onSelectStock }) {
     <div className="page ds-page news-page">
       <h2>台股新聞</h2>
 
+      {summaryLoading && !summary && (
+        <Card className="news-ai-card" title="新聞重點" stamp="AI 摘要" state="loading" skeletonHeight={120}
+          loadingText="AI 新聞重點產生中…" />
+      )}
       {summary && (
         <Card className="news-ai-card"
           title={{ pre: "盤前新聞重點", intraday: "盤中新聞重點", post: "盤後新聞重點", closed: "休市日新聞重點" }[summary.phase] || "新聞重點"}

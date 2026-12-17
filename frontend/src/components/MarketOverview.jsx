@@ -12,7 +12,7 @@ import CalendarCard from "./market/CalendarCard";
 import NewsCard from "./market/NewsCard";
 import { marketStatus } from "./market/marketStatus";
 import "../styles/market-overview.css";
-import { Card, ErrorState } from "./ui";
+import { Card, CardBoundary, ErrorState } from "./ui";
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -22,11 +22,15 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
 
+  const [updatedAt, setUpdatedAt] = useState(null);   // X0：盤前指數格標更新時間
   const load = () => {
     setLoading(true);
     setError(null);
     getMarketOverview()
-      .then((res) => setData(res.data))
+      .then((res) => {
+        setData(res.data);
+        setUpdatedAt(new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" }));
+      })
       .catch((e) => setError(e?.response?.data?.detail || e.message || "載入失敗"))
       .finally(() => setLoading(false));
   };
@@ -94,24 +98,24 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
       {error && (
         <Card><ErrorState onRetry={load}>大盤統計暫時無法載入，狀態列、產業與漲跌幅排行暫無資料</ErrorState></Card>
       )}
-      <HeroStrip taiex={taiex} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
-        status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} />
-      <AiSummaryCard />
+      <CardBoundary title="大盤狀態"><HeroStrip taiex={taiex} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
+        status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} updatedAt={updatedAt} /></CardBoundary>
+      <CardBoundary title="AI 摘要"><AiSummaryCard /></CardBoundary>
 
       <div className="mo-grid">
         <div className="mo-main">
-          <IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
-            dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} />
-          <InstitutionalCard isTradingDay={!!data?.taiex?.is_trading_day} />
-          <div className="mo-tail"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></div>
+          <CardBoundary title="加權指數當日走勢"><IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
+            dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} /></CardBoundary>
+          <CardBoundary title="三大法人買賣超"><InstitutionalCard isTradingDay={!!data?.taiex?.is_trading_day} /></CardBoundary>
+          <div className="mo-tail"><CardBoundary title="新聞"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></CardBoundary></div>
         </div>
         <aside className="mo-side">
-          <IndustryCard top={data?.industry_top5} bottom={data?.industry_bottom5}
-            onSelectIndustry={onSelectIndustry} stamp={liveStamp} loadState={overviewState} onRetry={load} />
-          <HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} />
-          <MoversCard up={data?.movers_up_top5} down={data?.movers_down_top5} onSelect={onSelect}
-            stamp={liveStamp} loadState={overviewState} onRetry={load} />
-          <div className="mo-tail"><CalendarCard onSelect={onSelect} /></div>
+          <CardBoundary title="產業強弱"><IndustryCard top={data?.industry_top5} bottom={data?.industry_bottom5}
+            onSelectIndustry={onSelectIndustry} stamp={liveStamp} loadState={overviewState} onRetry={load} /></CardBoundary>
+          <CardBoundary title="掃描亮點"><HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} /></CardBoundary>
+          <CardBoundary title="漲跌幅排行"><MoversCard up={data?.movers_up_top5} down={data?.movers_down_top5} onSelect={onSelect}
+            stamp={liveStamp} loadState={overviewState} onRetry={load} /></CardBoundary>
+          <div className="mo-tail"><CardBoundary title="行事曆"><CalendarCard onSelect={onSelect} /></CardBoundary></div>
         </aside>
       </div>
     </div>

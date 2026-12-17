@@ -34,10 +34,13 @@ export default function AiSummaryCard() {
   const at = d?.generated_at;   // "2026-12-15 17:25"
   const atLabel = at ? (at.slice(0, 10) === twToday() ? at.slice(11, 16) : `${md(at.slice(0, 10))} ${at.slice(11, 16)}`) : null;
 
+  // X0：children 會在 Card 判斷 state 之前就先求值；API 失敗（d＝null）或摘要為 null 時不能讀 d.stale／d.summary，
+  // 否則 TypeError 會拖垮整個大盤頁（12/17 盤前 07:54 實際發生）
+  const failed = !state.loading && (state.error || !d?.summary);
   return (
     <Card className="mo-ai" title={TITLE[d?.phase] || "AI 摘要"} stamp={atLabel && `產生於 ${atLabel}`}
-      state={state.loading && !d ? "ok" : state.error || !d?.summary ? "error" : "ok"} onRetry={load} errorText="摘要暫時無法產生">
-      {state.loading && !d ? (
+      state={failed ? "error" : "ok"} onRetry={load} errorText="摘要暫時無法產生">
+      {failed ? null : state.loading && !d?.summary ? (
         <div className="mo-ai-body">
           <Skeleton className="mo-skel-line" />
           <Skeleton className="mo-skel-line" />
