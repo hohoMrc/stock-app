@@ -61,6 +61,30 @@ function PatternBacktestCard({ p, focused }) {
               </div>
             </div>
           ))}
+          {p.portfolio && (
+            <div>
+              <p className="pbt-group-title">組合層級（同時最多 {p.portfolio.hold20?.max_positions ?? 10} 檔、每檔 10% 等權、評分優先）</p>
+              <div className="pbt-scroll">
+                <table className="pbt-table">
+                  <thead><tr><th>出場</th><th>進場筆數</th><th>總報酬</th><th>年化</th><th>最大回撤</th></tr></thead>
+                  <tbody>
+                    {PBT_EXITS.map(({ key: ek, label: el }) => {
+                      const r = p.portfolio[ek] || {};
+                      return (
+                        <tr key={ek}>
+                          <td>{el}</td>
+                          <td className="num">{r.trades?.toLocaleString() ?? "—"}</td>
+                          <td className={`num ${pctClass(r.total_return)}`}>{renderPct(r.total_return)}</td>
+                          <td className={`num ${pctClass(r.cagr)}`}>{renderPct(r.cagr)}</td>
+                          <td className="num down">{r.max_drawdown != null ? `-${r.max_drawdown}%` : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
           {p.by_year?.length > 0 && (
             <details className="pbt-years">
               <summary className="pbt-group-title">逐年 20 日超額（全部訊號）</summary>
@@ -217,11 +241,11 @@ export default function SignalOverview({ focus = null }) {
                     {Object.entries({
                       entry: "進場", cost: "成本", exit: "出場", benchmark: "超額報酬", verdict: "判定",
                       bias: "倖存者偏誤", gaps: "資料缺口", overlap: "樣本重疊",
+                      portfolio: "組合最大回撤", stop_rule: "參考停損",
                     }).map(([k, label]) => {
                       const text = patterns.find((p) => p.assumptions)?.assumptions?.[k];
                       return text ? <li key={k}><b>{label}</b>：{text}</li> : null;
                     })}
-                    <li><b>最大回撤</b>：組合層級最大回撤尚未計算（需定義同時持倉與資金分配規則），待站長決定。</li>
                   </ul>
                 </details>
               )}
