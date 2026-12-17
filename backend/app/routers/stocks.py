@@ -51,6 +51,16 @@ async def scan_base_date():
     return {"scan_date": await run_in_threadpool(get_latest_candle_date)}
 
 
+@router.get("/scan/patterns/{pattern}")
+async def pattern_scan(pattern: str):
+    """選股三型態：讀盤後預算好的結果表（scripts/pattern_scan.py 寫入），不在請求裡即時掃全市場。"""
+    from app.db import get_pattern_scan
+    from app.services.pattern_screener import PATTERNS
+    if pattern not in PATTERNS:
+        raise HTTPException(status_code=404, detail="未知的型態")
+    return await run_in_threadpool(get_pattern_scan, pattern)
+
+
 @router.get("/scan/weekly-surge")
 async def weekly_surge_scan(
     min_weekly_change: float = Query(default=20.0),

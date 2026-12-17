@@ -384,6 +384,39 @@ def init_db():
             updated_at  REAL NOT NULL
         );
 
+        -- 選股三型態（E）：證交所官方加權指數日 K，供大盤濾網 MA60 與對指數超額報酬（2016 年起）
+        CREATE TABLE IF NOT EXISTS index_daily (
+            date   TEXT PRIMARY KEY,
+            open   REAL, high REAL, low REAL, close REAL
+        );
+
+        -- 選股三型態：每日盤後掃描結果（API 只讀這張表，不在盤中即時全市場掃描）
+        CREATE TABLE IF NOT EXISTS pattern_scan_results (
+            scan_date   TEXT NOT NULL,   -- 掃描基準日（最近收盤日）
+            pattern     TEXT NOT NULL,   -- pattern_y1 / pattern_y2 / pattern_y3
+            ticker      TEXT NOT NULL,
+            name        TEXT, exchange TEXT,
+            close       REAL, change_pct REAL,
+            score       INTEGER, vol_ratio REAL,
+            reasons     TEXT,            -- JSON：入選理由逐條
+            stop        REAL, stop_basis TEXT, target REAL,
+            market_below_ma60 INTEGER,   -- Y4：訊號日指數收盤 < MA60
+            PRIMARY KEY (scan_date, pattern, ticker)
+        );
+        -- 每次掃描一列（含 0 檔的日子），監控頁看「最後掃描日」靠這張表，跟有沒有訊號分開
+        CREATE TABLE IF NOT EXISTS pattern_scan_runs (
+            scan_date   TEXT PRIMARY KEY,
+            finished_at TEXT,
+            counts      TEXT,            -- JSON {pattern: 檔數}
+            index_close REAL, index_ma60 REAL
+        );
+        -- 選股三型態回測結果（scripts/pattern_backtest.py 寫入，成績單與選股頁徽章讀這張表）
+        CREATE TABLE IF NOT EXISTS pattern_backtest (
+            pattern     TEXT PRIMARY KEY,
+            result      TEXT NOT NULL,   -- JSON
+            computed_at TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS monthly_revenue (
             ticker      TEXT NOT NULL,      -- 公司代號
             ym          TEXT NOT NULL,      -- 資料年月，西元 "2026-08"
@@ -1115,6 +1148,13 @@ def get_system_status() -> dict:
             d["status_text"] = f"無新訊號（{job} 正常執行{('，最後 ' + run) if run else ''}）"
         scans.append(d)
     hol = job_map.get("holiday_update") or {}
+    # 選股三型態盤後掃描：最後掃描基準日落後 DB 最新收盤日幾個交易日（≥2 或排程失敗 → 監控頁標警示）
+    pscan = get_pattern_scan_last_run()
+    pscan_date = pscan["scan_date"] if pscan else None
+    with _conn() as conn:
+        lag = conn.execute("SELECT COUNT(*) AS n FROM candles WHERE ticker='2330' AND date > ?",
+                           (pscan_date or "0000",)).fetchone()["n"] if candles_latest else None
+    pj = job_map.get("pattern_scan") or {}
     return {
         "data_freshness": {
             "candles": candles_latest,
@@ -1123,6 +1163,9 @@ def get_system_status() -> dict:
             # X2：休市日曆抓取失敗時沿用上一份，這裡標最後成功日與目前狀態
             "holiday_calendar": (hol.get("last_success_at") or "")[:10] or None,
             "holiday_calendar_stale": hol.get("last_status") == "failed",
+            "pattern_scan": pscan_date,
+            "pattern_scan_lag": lag,
+            "pattern_scan_stale": bool(pj.get("last_status") == "failed" or (lag is not None and lag >= 2)),
         },
         "scan_base_date": candles_latest,
         "scans": scans,
@@ -2100,3 +2143,81 @@ def get_latest_news_summary() -> dict | None:
     return result
 
 
+# ── index_daily（加權指數日 K，選股三型態用）──────────────────
+
+def save_index_daily(rows: list[dict]):
+    with _conn() as conn:
+        conn.executemany(
+            "INSERT OR REPLACE INTO index_daily(date, open, high, low, close) VALUES (:date, :open, :high, :low, :close)",
+            rows,
+        )
+
+
+def get_index_daily(since: str | None = None) -> list[dict]:
+    with _conn() as conn:
+        rows = conn.execute(
+            "SELECT date, open, high, low, close FROM index_daily WHERE date >= ? ORDER BY date",
+            (since or "0000",),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+# ── 選股三型態：掃描結果與回測結果 ──────────────────────────
+
+def save_pattern_scan(scan_date: str, rows: list[dict], counts: dict, index_close, index_ma60):
+    import json
+    from datetime import datetime
+    with _conn() as conn:
+        conn.execute("DELETE FROM pattern_scan_results WHERE scan_date=?", (scan_date,))
+        conn.executemany(
+            "INSERT INTO pattern_scan_results(scan_date, pattern, ticker, name, exchange, close, change_pct, score,"
+            " vol_ratio, reasons, stop, stop_basis, target, market_below_ma60)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [(scan_date, r["pattern"], r["ticker"], r.get("name"), r.get("exchange"), r["close"], r.get("change_pct"),
+              r.get("score"), r.get("vol_ratio"), json.dumps(r["reasons"], ensure_ascii=False),
+              r["stop"], r["stop_basis"], r["target"], int(bool(r.get("market_below_ma60")))) for r in rows],
+        )
+        conn.execute("INSERT OR REPLACE INTO pattern_scan_runs VALUES (?,?,?,?,?)",
+                     (scan_date, datetime.now().isoformat(timespec="seconds"),
+                      json.dumps(counts), index_close, index_ma60))
+
+
+def get_pattern_scan(pattern: str) -> dict:
+    """最近一次掃描的某型態結果；scan_date 取最近一次「有跑」的掃描日（0 檔也算）。"""
+    import json
+    with _conn() as conn:
+        run = conn.execute("SELECT * FROM pattern_scan_runs ORDER BY scan_date DESC LIMIT 1").fetchone()
+        if not run:
+            return {"scan_date": None, "stocks": []}
+        rows = conn.execute(
+            "SELECT * FROM pattern_scan_results WHERE scan_date=? AND pattern=? ORDER BY score DESC",
+            (run["scan_date"], pattern)).fetchall()
+    stocks = []
+    for r in rows:
+        d = dict(r)
+        d["reasons"] = json.loads(d["reasons"] or "[]")
+        d["market_below_ma60"] = bool(d["market_below_ma60"])
+        stocks.append(d)
+    return {"scan_date": run["scan_date"], "finished_at": run["finished_at"],
+            "index_close": run["index_close"], "index_ma60": run["index_ma60"], "stocks": stocks}
+
+
+def get_pattern_scan_last_run() -> dict | None:
+    with _conn() as conn:
+        r = conn.execute("SELECT scan_date, finished_at, counts FROM pattern_scan_runs ORDER BY scan_date DESC LIMIT 1").fetchone()
+    return dict(r) if r else None
+
+
+def save_pattern_backtest(pattern: str, result: dict):
+    import json
+    from datetime import datetime
+    with _conn() as conn:
+        conn.execute("INSERT OR REPLACE INTO pattern_backtest VALUES (?,?,?)",
+                     (pattern, json.dumps(result, ensure_ascii=False), datetime.now().isoformat(timespec="seconds")))
+
+
+def get_pattern_backtests() -> dict:
+    import json
+    with _conn() as conn:
+        rows = conn.execute("SELECT * FROM pattern_backtest").fetchall()
+    return {r["pattern"]: {**json.loads(r["result"]), "computed_at": r["computed_at"]} for r in rows}

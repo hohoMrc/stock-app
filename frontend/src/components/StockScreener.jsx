@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { getSignalOverview, screenStocks, scanWeeklySurge, scanMaSqueeze, scanWeeklyPullbackMa54, getEma60Watchlist, getEma60Breakouts, getScanBaseDate } from "../api";
-import { hasTodayCloseData } from "../marketHours";
+import { getSignalOverview, screenStocks, scanWeeklySurge, scanMaSqueeze, scanWeeklyPullbackMa54, getEma60Watchlist, getEma60Breakouts, getScanBaseDate, getPatternScan, getPatternBacktests, getWatchlistQuotes } from "../api";
+import { hasTodayCloseData, isTradingHours } from "../marketHours";
 import { Card, PillGroup, DataTable, ChangeText, StrategyBadge } from "./ui";
 import { dirClass, fmtSigned } from "../priceDir";
 
@@ -56,6 +56,18 @@ const PRESET_SCAN_TYPE = {
   ema60_watchlist: "near_ema60",
   ema60_breakout: "ema60_breakout",
 };
+// 選股三型態（規則式篩選，盤後預算；判定來自 scripts/pattern_backtest.py 的歷史回測，對加權指數超額）
+const PATTERN_PRESETS = [
+  { key: "pattern_y1", label: "📈 Y1 趨勢突破", sub: "60 日新高・量比 ≥1.5",
+    title: "收盤創 60 日新高、MA20 > MA60 且 MA20 較 5 日前上彎、量比 ≥ 1.5、綜合評分 ≥ 58" },
+  { key: "pattern_y2", label: "🔁 Y2 拉回買點", sub: "MA20 ±3%・量縮",
+    title: "MA60 較 10 日前上彎、收盤在 MA20 ±3% 內、RSI14 介於 40–55、量比 ≤ 0.8、綜合評分 ≥ 50" },
+  { key: "pattern_y3", label: "🏦 Y3 法人＋營收", sub: "連買 ≥3 日・營收年增 ≥20%",
+    title: "外資或投信連續買超 ≥ 3 個交易日、最近已公告月營收年增 ≥ 20%、收盤 > MA20、綜合評分 ≥ 55" },
+];
+const PATTERN_KEYS = new Set(PATTERN_PRESETS.map((p) => p.key));
+for (const p of PATTERN_PRESETS) PRESET_SCAN_TYPE[p.key] = p.key;
+
 const VERDICT_CLASS = { "有效": "good", "普通": "fair", "無效": "bad", "樣本不足": "pending" };
 
 export default function StockScreener({ onSelect, filters, setFilters, results, setResults, searched, setSearched, autoScan, onAutoScanHandled, active = true, onOpenScorecard }) {
@@ -76,11 +88,53 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
     getScanBaseDate().then((res) => setBaseDate(res.data.scan_date || null)).catch(() => {});
   }, []);
 
+  // 三型態的判定來自歷史回測表（不是訊號追蹤），兩支 API 合併成同一份 verdicts，按鈕徽章共用
+  const [patternScanDate, setPatternScanDate] = useState(null);
+  const [marketFilter, setMarketFilter] = useState(null);   // {close, ma60}：結果頁 Y4 說明用
   useEffect(() => {
-    getSignalOverview(180)
-      .then((res) => setVerdicts(Object.fromEntries((res.data.data || []).map((s) => [s.scan_type, s]))))
-      .catch(() => setVerdicts({}));
+    const overview = getSignalOverview(180)
+      .then((res) => Object.fromEntries((res.data.data || []).map((s) => [s.scan_type, s])))
+      .catch(() => ({}));
+    const patterns = getPatternBacktests()
+      .then((res) => {
+        setPatternScanDate(res.data.last_scan_date || null);
+        return Object.fromEntries((res.data.patterns || []).map((p) => [p.pattern, p]));
+      })
+      .catch(() => ({}));
+    Promise.all([overview, patterns]).then(([a, b]) => setVerdicts({ ...a, ...b }));
   }, []);
+
+  const handlePatternScan = async (key) => {
+    setResultMode(key);
+    setScanDate(null);
+    setMarketFilter(null);
+    setLoading(true);
+    setError(null);
+    setResults([]);
+    setFilters({ ...EMPTY_FILTERS });
+    try {
+      const res = await getPatternScan(key);
+      let rows = res.data.stocks || [];
+      setScanDate(res.data.scan_date || null);
+      setMarketFilter(res.data.index_close != null ? { close: res.data.index_close, ma60: res.data.index_ma60 } : null);
+      // 盤中：價格／漲跌幅換成即時報價（訊號本身仍以掃描基準日收盤為準，盤中不重算）
+      if (rows.length && isTradingHours()) {
+        try {
+          const q = await getWatchlistQuotes(rows.map((r) => r.ticker));
+          const live = Object.fromEntries((q.data.stocks || []).map((x) => [x.ticker, x]));
+          rows = rows.map((r) => (live[r.ticker]?.close != null
+            ? { ...r, live_price: live[r.ticker].close, live_change_pct: live[r.ticker].change_pct } : r));
+        } catch { /* 即時報價失敗就顯示收盤 */ }
+      }
+      setResults(rows);
+      setSearched(true);
+    } catch (e) {
+      setError(e?.response?.data?.detail || e.message || "讀取掃描結果失敗");
+      setSearched(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // 週漲幅急漲固定條件
   const WEEKLY_SURGE_PRESET = {
@@ -209,6 +263,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
       weekly_surge: handleWeeklySurge, bird_beak: () => handlePattern("bird_beak"),
       weekly_pullback_ma54: handleWeeklyPullbackMa54, ema60_watchlist: handleEma60Watchlist,
       ema60_breakout: handleEma60Breakouts,
+      ...Object.fromEntries(PATTERN_PRESETS.map((p) => [p.key, () => handlePatternScan(p.key)])),
     };
     const best = Object.keys(PRESET_SCAN_TYPE)
       .map((k) => ({ k, v: verdicts[PRESET_SCAN_TYPE[k]] }))
@@ -280,6 +335,30 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
   // U3：結果欄依模式組合，數字欄可排序；首欄股名＋代號固定（窄版橫向捲動）
   const pctCol = (key, label, opts = {}) => ({ key, label, num: true, sortable: true, render: (r) => <ChangeText pct={r[key]} arrow={false} />, ...opts });
   const plainCol = (key, label, opts = {}) => ({ key, label, num: true, sortable: true, ...opts });
+  const isPatternMode = PATTERN_KEYS.has(resultMode);
+  const patternColumns = [
+    { key: "ticker", label: "股票", sortable: true, sortValue: (r) => r.ticker, render: (r) => (
+      <span className="rank-stock">
+        <span className="rank-name">{r.name}</span>
+        <span className="rank-code num">{r.exchange && <span className="mrc-exchange-tag">{EXCHANGE_TAG[r.exchange] ?? r.exchange}</span>}{r.ticker}</span>
+      </span>
+    ) },
+    { key: "price", label: results.some((r) => r.live_price != null) ? "現價" : "收盤", num: true, sortable: true,
+      sortValue: (r) => r.live_price ?? r.close, render: (r) => r.live_price ?? r.close ?? "—" },
+    { key: "change_pct", label: "漲跌幅", num: true, sortable: true, sortValue: (r) => r.live_change_pct ?? r.change_pct,
+      render: (r) => <ChangeText pct={r.live_change_pct ?? r.change_pct} /> },
+    { key: "score", label: "評分", num: true, sortable: true, render: (r) => <span className="pattern-score num">{r.score}</span> },
+    { key: "vol_ratio", label: "量比", num: true, sortable: true, render: (r) => r.vol_ratio?.toFixed(2) ?? "—" },
+    { key: "reasons", label: "入選理由（掃描基準日數值）", render: (r) => (
+      <span className="pattern-reasons">
+        {r.reasons.join("・")}
+        {r.market_below_ma60 && <span className="pattern-market-badge">大盤濾網：指數跌破 MA60，訊號僅供觀察</span>}
+      </span>
+    ) },
+    { key: "stop", label: "參考停損（-8% 或 MA60）", num: true, sortable: true,
+      render: (r) => <span title={`以 ${r.stop_basis === "MA60" ? "MA60" : "收盤 -8%"} 為準`}>{r.stop}<small className="pattern-basis">{r.stop_basis}</small></span> },
+    { key: "target", label: "參考停利 +20%", num: true, sortable: true },
+  ];
   const resultColumns = [
     { key: "ticker", label: "股票", sortable: true, sortValue: (r) => r.ticker, render: (r) => (
       <span className="rank-stock">
@@ -325,6 +404,12 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
         <p className="screener-base-date">掃描基準：<b className="num">{baseDate.slice(5).replace("-", "/")}</b> 收盤（資料庫最新日 K；當日收盤資料約 15:30 後更新）</p>
       )}
       {screenerTab === "quick" && (
+        <p className="screener-base-date">
+          Y1～Y3 型態掃描基準：<b className="num">{patternScanDate ? `${patternScanDate.slice(5).replace("-", "/")} 收盤` : "尚未產生"}</b>
+          （每個交易日盤後約 17:00 預算，盤中不重算訊號；按鈕下徽章與超額報酬來自 2016 年起歷史回測，超額對加權指數）
+        </p>
+      )}
+      {screenerTab === "quick" && (
       <div className="preset-bar">
         {[
           { key: "weekly_surge", label: "🚀 週漲幅急漲", onClick: handleWeeklySurge,
@@ -337,6 +422,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
             title: "每天被 EMA60近線 掃到的股票會自動加進這份觀察名單，噴出（爆量或站回EMA10）就會發通知並移到「貼線噴出追蹤」；太久沒動靜也會自動清掉（有效性看成績單的「EMA60近線」）" },
           { key: "ema60_breakout", label: "🚀 貼線噴出追蹤", onClick: handleEma60Breakouts,
             title: "最近30天內從貼線觀察名單噴出的股票，噴出後不會消失，繼續放這裡讓你追蹤後續表現。累計漲幅＝(目前股價－觸發價)÷觸發價，即時計算、每次打開頁面都會用最新報價更新；5日/10日/20日報酬＝觸發日之後第5/10/20個交易日的收盤價相對觸發價的漲跌幅，是固定值，交易日數一累積夠就自動算好存起來，之後不會再變動" },
+          ...PATTERN_PRESETS.map((p) => ({ ...p, onClick: () => handlePatternScan(p.key) })),
         ].map(({ key, label, sub, onClick, title }) => {
           const v = verdicts?.[PRESET_SCAN_TYPE[key]];
           const invalid = v?.verdict === "無效";
@@ -599,7 +685,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
             return (
               <p className={`screener-verdict-line ${VERDICT_CLASS[v.verdict] || "pending"}`}>
                 {v.excess_20d != null
-                  ? <>策略成績單：回測 20 日超額報酬 <b>{v.excess_20d > 0 ? "+" : ""}{v.excess_20d}%</b>，判定<b>{v.verdict}</b></>
+                  ? <>策略成績單：回測 20 日超額報酬{isPatternMode ? "（對加權指數）" : ""} <b>{v.excess_20d > 0 ? "+" : ""}{v.excess_20d}%</b>{isPatternMode && v.count != null ? `（${v.count.toLocaleString()} 筆）` : ""}，判定<b>{v.verdict}</b></>
                   : <>策略成績單：{v.verdict || "尚無判定"}（樣本累積中）</>}
                 {onOpenScorecard && (
                   <button type="button" className="preset-scorecard-link" onClick={() => onOpenScorecard(PRESET_SCAN_TYPE[resultMode])}>看成績單 ↗</button>
@@ -607,18 +693,46 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
               </p>
             );
           })()}
+          {isPatternMode && marketFilter?.ma60 != null && (
+            <p className={`pattern-market-line ${marketFilter.close < marketFilter.ma60 ? "is-hit" : ""}`}>
+              大盤濾網（Y4）：{scanDate?.slice(5).replace("-", "/")} 加權指數收盤 <b className="num">{marketFilter.close.toLocaleString()}</b>
+              {marketFilter.close < marketFilter.ma60 ? " 跌破 " : " 站上 "}MA60 <b className="num">{Math.round(marketFilter.ma60).toLocaleString()}</b>
+              {marketFilter.close < marketFilter.ma60 ? "，每檔標「訊號僅供觀察」。" : "，不加標濾網徽章。"}
+            </p>
+          )}
           <Card
             className="screener-results"
             title={`篩選結果（${results.length} 筆）`}
-            stamp={scanDate && (resultMode === "weekly_surge" || resultMode === "bird_beak") ? `掃描基準：${scanDate} 收盤` : (resultMode ? `資料：${hasTodayCloseData() ? "今天" : "前一交易日"}收盤` : null)}
+            stamp={scanDate && (resultMode === "weekly_surge" || resultMode === "bird_beak" || isPatternMode) ? `掃描基準：${scanDate} 收盤` : (resultMode ? `資料：${hasTodayCloseData() ? "今天" : "前一交易日"}收盤` : null)}
             state={results.length === 0 ? "empty" : "ok"}
-            emptyText="沒有符合條件的股票。可以放寬條件，或換一個策略看看。"
+            emptyText={isPatternMode
+              ? (scanDate
+                ? `${scanDate.slice(5).replace("-", "/")} 無符合 ${PATTERN_PRESETS.find((p) => p.key === resultMode)?.label.replace(/^\S+ /, "")} 條件的股票（不以其他策略補位）。`
+                : "盤後掃描尚未產生結果（每個交易日約 17:00 後更新）。")
+              : "沒有符合條件的股票。可以放寬條件，或換一個策略看看。"}
           >
-            <DataTable columns={resultColumns} rows={results} rowKey={(r) => r.ticker}
+            <DataTable columns={isPatternMode ? patternColumns : resultColumns} rows={results} rowKey={(r) => r.ticker}
               onRowClick={(r) => onSelect(r.ticker, resultMode)}
-              defaultSort={resultMode === "weekly_surge" ? { key: "weekly_change_pct", dir: "desc" } : null} />
-            <p className="ui-footnote">表頭可點擊排序；點任一列看個股頁與綜合評分。</p>
+              defaultSort={resultMode === "weekly_surge" ? { key: "weekly_change_pct", dir: "desc" } : isPatternMode ? { key: "score", dir: "desc" } : null} />
+            <p className="ui-footnote">
+              表頭可點擊排序；點任一列看個股頁與綜合評分。
+              {isPatternMode && "入選理由的均線、RSI、量比、評分用還原權息日 K 計算；價格欄為原始價（盤中為即時價）。"}
+            </p>
           </Card>
+          {isPatternMode && (
+            <details className="pattern-rules">
+              <summary>策略說明與風險規則（規則參考，非投資建議）</summary>
+              <ul>
+                <li><b>共用股票池</b>：近 20 日平均成交值 ≥ NT$5,000 萬、收盤 ≥ 10 元、掛牌後日 K ≥ 120 根、排除 ETF／ETN；
+                  排除 Fugle 標示的處置股與暫停交易股。<b>全額交割股目前沒有資料來源，未排除</b>。</li>
+                {PATTERN_PRESETS.map((p) => <li key={p.key}><b>{p.label.replace(/^\S+ /, "")}</b>：{p.title}。</li>)}
+                <li><b>大盤濾網（Y4）</b>：加權指數收盤 &lt; MA60 時仍列出結果，但每檔加標「訊號僅供觀察」。</li>
+                <li><b>參考停損</b>＝掃描日收盤 × 0.92 與 MA60 取較高者（MA60 高於收盤時只用 -8%）；<b>參考停利</b>＝收盤 +20%。只呈現，不下單、不自動停損。</li>
+                <li><b>部位與集中度</b>：單一個股建議不超過總資金 10%、同一產業不超過 25%（本頁不做即時檢查）。</li>
+                <li>規則式篩選，不是 AI 預測，不保證獲利；回測績效不代表未來表現。</li>
+              </ul>
+            </details>
+          )}
         </div>
       )}
     </div>

@@ -7,6 +7,8 @@ SHELL=/bin/bash
 
 # ── 每日／每週資料更新 ──
 30 15 * * 1-5  $HOME/stock-app/ops/run_job.sh daily_update.py   >> $HOME/logs/daily_update.log 2>&1
+# 選股三型態盤後掃描（等 daily_update 寫入當天日 K，最多等 90 分鐘）
+0 17 * * 1-5   $HOME/stock-app/ops/run_job.sh pattern_scan.py   >> $HOME/logs/pattern_scan.log 2>&1
 0 9 * * 6      $HOME/stock-app/ops/run_job.sh weekly_scan.py    >> $HOME/logs/weekly_scan.log 2>&1
 30 5 * * 2-6   $HOME/stock-app/ops/run_job.sh night_update.py   >> $HOME/logs/night_update.log 2>&1
 30 7 * * 1-5   $HOME/stock-app/ops/run_job.sh news_update.py    >> $HOME/logs/news_update.log 2>&1

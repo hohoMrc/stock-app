@@ -26,6 +26,7 @@ const FRESHNESS_LABELS = {
   institutional_trades: "三大法人",
   news_summaries: "新聞摘要",
   holiday_calendar: "休市日曆（最後成功抓取）",   // X2：抓取失敗沿用上一份，這裡看最後成功日
+  pattern_scan: "選股三型態掃描（基準日）",       // Y8：盤後預算；落後 DB 收盤日 ≥2 個交易日或排程失敗就標紅
 };
 
 // 1.4：排程執行紀錄（job_runs）
@@ -34,6 +35,7 @@ const JOB_LABELS = {
   weekly_scan: "週漲幅掃描",
   night_update: "期貨夜盤更新",
   news_update: "新聞摘要",
+  pattern_scan: "選股三型態掃描",
   revenue_update: "月營收更新",
   alert_price_check: "價格提醒",
   stock_conditional_check: "股票條件單",
@@ -147,9 +149,11 @@ export default function SystemMonitor() {
                 { key: "label", label: "資料" },
                 { key: "date", label: "最新資料日" },
                 { key: "n", label: "狀態", render: (r) => (
-                  <Light level={freshLevel(r.n)}>
+                  <Light level={r.key === "pattern_scan" && data.data_freshness?.pattern_scan_stale ? "bad" : freshLevel(r.n)}>
                     {r.n == null ? "無資料" : r.n === 0 ? "今天" : `距今 ${r.n} 天`}
                     {r.key === "holiday_calendar" && data.data_freshness?.holiday_calendar_stale && "・今天抓取失敗，沿用這份日曆"}
+                    {r.key === "pattern_scan" && data.data_freshness?.pattern_scan_lag > 0 &&
+                      `・落後最新收盤日 ${data.data_freshness.pattern_scan_lag} 個交易日${data.data_freshness.pattern_scan_stale ? "（掃描失敗或未執行）" : "（盤後約 17:00 掃描）"}`}
                   </Light>
                 ) },
               ]} />

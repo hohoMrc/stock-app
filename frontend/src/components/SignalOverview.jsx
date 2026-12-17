@@ -1,11 +1,86 @@
 import { useState, useEffect } from "react";
-import { getSignalOverview, getClaudePerformance, getPaperPerformance, getFuturesPaperPerformance } from "../api";
+import { getSignalOverview, getClaudePerformance, getPaperPerformance, getFuturesPaperPerformance, getPatternBacktests } from "../api";
 import { Card, StatGrid, StatCell, StrategyBadge } from "./ui";
 
 const pctClass = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
 const renderPct = (v) => (v != null ? `${v > 0 ? "+" : ""}${v}%` : "—");
 
 const VERDICTS = ["有效", "普通", "無效", "樣本不足"];
+
+// 選股三型態歷史回測：三種出場 × 大盤濾網分組
+const PBT_GROUPS = [
+  { key: "all", label: "全部訊號" },
+  { key: "filter_pass", label: "濾網放行（指數 ≥ MA60）" },
+  { key: "filter_hit", label: "濾網觸發（指數 < MA60）" },
+];
+const PBT_EXITS = [
+  { key: "hold5", label: "持有 5 日" }, { key: "hold10", label: "持有 10 日" },
+  { key: "hold20", label: "持有 20 日" }, { key: "rule", label: "停損停利規則" },
+];
+const fmtDate = (d) => (d ? d.replaceAll("-", "/") : "—");
+
+function PatternBacktestCard({ p, focused }) {
+  const g = p.groups;
+  return (
+    <Card id={`signal-row-${p.pattern}`} className={`so-card ${focused ? "signal-row-focus" : ""} verdict-${p.verdict || "樣本不足"}`}
+      title={`${p.short} ${p.label}`} actions={<StrategyBadge verdict={p.verdict} />}
+      stamp={g ? `${p.source === "raw" ? "初步（原始價）・" : ""}樣本期間 ${fmtDate(p.period?.[0])}～${fmtDate(p.period?.[1])}・股票池 ${p.universe} 檔${p.inst_period_start ? `・法人資料自 ${fmtDate(p.inst_period_start)}` : ""}` : null}
+      state={g ? "ok" : "empty"} emptyText="回測尚未產生（回補歷史資料中）">
+      {g && (
+        <>
+          <div className="so-headline">
+            <span className="ui-stat-label">20 日超額報酬（vs 同期加權指數，已扣成本）</span>
+            <b className={`so-excess num ${pctClass(p.excess_20d)}`}>{renderPct(p.excess_20d)}</b>
+          </div>
+          <StatGrid min={84}>
+            <StatCell label="樣本數（20 日）" value={g.all.hold20.n.toLocaleString()} valueClass={g.all.hold20.n < 100 ? "so-warn" : ""} />
+            <StatCell label="20 日勝率" value={g.all.hold20.win_rate != null ? `${g.all.hold20.win_rate}%` : "—"} />
+            <StatCell label="20 日平均報酬" value={renderPct(g.all.hold20.avg_ret)} />
+          </StatGrid>
+          {PBT_GROUPS.map(({ key, label }) => (
+            <div key={key}>
+              <p className="pbt-group-title">{label}</p>
+              <div className="pbt-scroll">
+                <table className="pbt-table">
+                  <thead><tr><th>出場</th><th>樣本</th><th>勝率</th><th>平均報酬</th><th>超額報酬</th></tr></thead>
+                  <tbody>
+                    {PBT_EXITS.map(({ key: ek, label: el }) => {
+                      const r = g[key]?.[ek] || {};
+                      return (
+                        <tr key={ek}>
+                          <td>{el}{ek === "rule" && r.avg_days != null ? `（平均 ${r.avg_days} 日）` : ""}</td>
+                          <td className="num">{r.n?.toLocaleString() ?? "—"}</td>
+                          <td className="num">{r.win_rate != null ? `${r.win_rate}%` : "—"}</td>
+                          <td className={`num ${pctClass(r.avg_ret)}`}>{renderPct(r.avg_ret)}</td>
+                          <td className={`num ${pctClass(r.avg_excess)}`}>{renderPct(r.avg_excess)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+          {p.by_year?.length > 0 && (
+            <details className="pbt-years">
+              <summary className="pbt-group-title">逐年 20 日超額（全部訊號）</summary>
+              <div className="pbt-scroll">
+                <table className="pbt-table">
+                  <thead><tr><th>年</th><th>樣本</th><th>勝率</th><th>超額報酬</th></tr></thead>
+                  <tbody>{p.by_year.map((y) => (
+                    <tr key={y.year}><td>{y.year}</td><td className="num">{y.n}</td>
+                      <td className="num">{y.win_rate != null ? `${y.win_rate}%` : "—"}</td>
+                      <td className={`num ${pctClass(y.avg_excess)}`}>{renderPct(y.avg_excess)}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </details>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
 
 // 各帳戶績效個別抓：自己的模擬帳戶要登入才拿得到，某一個失敗不該讓整頁都空掉
 const safe = (p) => p.then((res) => res.data).catch(() => null);
@@ -15,6 +90,7 @@ export default function SignalOverview({ focus = null }) {
   const [perfs, setPerfs] = useState({});
   const [loading, setLoading] = useState(true);
   const [asOf, setAsOf] = useState(null);   // V9：報酬計算用到的最新收盤日
+  const [patterns, setPatterns] = useState([]);
 
   useEffect(() => {
     setLoading(true);
@@ -26,8 +102,10 @@ export default function SignalOverview({ focus = null }) {
       safe(getClaudePerformance("longterm")),
       safe(getClaudePerformance("shortterm")),
       safe(getClaudePerformance("daytrade")),
+      safe(getPatternBacktests()),
     ])
-      .then(([sig, myStock, myFutures, lt, st, dt]) => {
+      .then(([sig, myStock, myFutures, lt, st, dt, pbt]) => {
+        setPatterns(pbt?.patterns || []);
         setSignals(sig?.data || []);
         setAsOf(sig?.as_of || null);
         setPerfs({ myStock, myFutures, lt, st, dt });
@@ -120,6 +198,34 @@ export default function SignalOverview({ focus = null }) {
                 </Card>
               ))}
             </div>
+          )}
+
+          {patterns.length > 0 && (
+            <>
+              <h3 className="so-section-title">選股三型態（歷史回測）</h3>
+              <p className="ui-footnote">
+                與上方「訊號追蹤」不同：這三個型態是用 2016 年以來的還原權息日 K 重跑歷史，超額報酬對<b>加權指數</b>（上方策略對全市場平均），已扣交易成本；
+                樣本 &lt; 100 筆標「樣本不足」。
+              </p>
+              <div className="so-grid">
+                {patterns.map((p) => <PatternBacktestCard key={p.pattern} p={p} focused={focus === p.pattern} />)}
+              </div>
+              {patterns.find((p) => p.assumptions) && (
+                <details className="so-method ui-card">
+                  <summary>選股三型態回測方法與限制</summary>
+                  <ul className="pbt-method">
+                    {Object.entries({
+                      entry: "進場", cost: "成本", exit: "出場", benchmark: "超額報酬", verdict: "判定",
+                      bias: "倖存者偏誤", gaps: "資料缺口", overlap: "樣本重疊",
+                    }).map(([k, label]) => {
+                      const text = patterns.find((p) => p.assumptions)?.assumptions?.[k];
+                      return text ? <li key={k}><b>{label}</b>：{text}</li> : null;
+                    })}
+                    <li><b>最大回撤</b>：組合層級最大回撤尚未計算（需定義同時持倉與資金分配規則），待站長決定。</li>
+                  </ul>
+                </details>
+              )}
+            </>
           )}
 
           <details className="so-method ui-card">

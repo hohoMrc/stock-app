@@ -144,4 +144,7 @@ export const getSignalOverview = (days = 180) => api.get("/api/signals/overview"
 
 // 系統監控
 export const getScanBaseDate = () => api.get("/api/stocks/scan/base-date");
+// 選股三型態：盤後預算的掃描結果、歷史回測成績單
+export const getPatternScan = (pattern) => api.get(`/api/stocks/scan/patterns/${pattern}`);
+export const getPatternBacktests = () => api.get("/api/signals/patterns");
 export const getSystemStatus = () => api.get("/api/system/status");
