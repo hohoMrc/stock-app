@@ -15,3 +15,5 @@ backend/stock_cache.db
 *.db-wal
 *.db-shm
 backend/venv-py39/
+frontend/vite.proxy.local.config.js
+screenshots/

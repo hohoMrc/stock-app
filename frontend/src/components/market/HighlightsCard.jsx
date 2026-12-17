@@ -5,7 +5,7 @@ import { Card, ChangeText, StrategyBadge } from "../ui";
 // M4 側欄卡 2：今日掃描亮點。只放策略成績單判定「有效」「普通」的策略（後端 /market/highlights 已過濾），
 // 空狀態是正常狀態（A 決定 2），不拿無效策略補位。徽章沿用選股頁定義。
 
-export default function HighlightsCard({ onSelect, onOpenScorecard }) {
+export default function HighlightsCard({ onSelect, onOpenScorecard, onSummary }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const load = () => {
@@ -20,6 +20,10 @@ export default function HighlightsCard({ onSelect, onOpenScorecard }) {
   const baseDate = data?.base_date;
   const hitDate = items[0]?.scan_date;
   const isToday = !!(baseDate && hitDate === baseDate);
+  // 大盤頁第三層摺疊列的一行摘要
+  const summary = error ? "暫時無法載入" : data == null ? "載入中…"
+    : `${isToday ? `${items.length} 檔有效策略訊號` : "無有效策略訊號"}・基準 ${baseDate ? baseDate.slice(5).replace("-", "/") : "—"}`;
+  useEffect(() => { onSummary?.(summary); }, [summary, onSummary]);
 
   return (
     <Card title="掃描亮點" stamp={baseDate && `掃描基準：${baseDate} 收盤`}

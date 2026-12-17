@@ -43,7 +43,7 @@ function Day({ day, onSelect }) {
   );
 }
 
-export default function CalendarCard({ onSelect }) {
+export default function CalendarCard({ onSelect, onSummary }) {
   const [days, setDays] = useState(null);
   const [error, setError] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -52,6 +52,13 @@ export default function CalendarCard({ onSelect }) {
     getWeeklyCalendar(8).then((res) => setDays(res.data.days || [])).catch(() => setError(true));
   };
   useEffect(load, []);
+
+  const today = days?.find((d) => d.is_today);
+  const next = days?.find((d) => !d.is_today);
+  const summary = error ? "暫時無法載入" : days == null ? "載入中…"
+    : today ? `今日 ${today.items.length} 件（除權息／財報截止）`
+    : next ? `今日無事件・下一個 ${md(next.date)} ${next.items.length} 件` : "近 8 天無事件";
+  useEffect(() => { onSummary?.(summary); }, [summary, onSummary]);
 
   const visible = days ? (showAll ? days : days.slice(0, 2)) : [];
   const range = days?.length ? `${days[0].date.slice(0, 4)}/${md(days[0].date)}～${md(days[days.length - 1].date)}` : "";

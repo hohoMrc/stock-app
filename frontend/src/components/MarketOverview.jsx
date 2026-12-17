@@ -10,9 +10,49 @@ import HighlightsCard from "./market/HighlightsCard";
 import MoversCard from "./market/MoversCard";
 import CalendarCard from "./market/CalendarCard";
 import NewsCard from "./market/NewsCard";
-import { marketStatus } from "./market/marketStatus";
+import { marketStatus, DEV_FOLD_OPEN } from "./market/marketStatus";
 import "../styles/market-overview.css";
 import { Card, CardBoundary, ErrorState } from "./ui";
+
+// 第二層時段排序（數字越小越前面；桌機左欄 AI／走勢之間也依此排）
+const L2_ORDER = {
+  pre:      { ai: 1, inst: 2, chart: 3 },
+  intraday: { chart: 1, ai: 2, inst: 3 },
+  post:     { inst: 1, ai: 2, chart: 3 },
+  closed:   { ai: 1, inst: 2, chart: 3 },
+};
+
+// 桌機（≥1024px）判斷：決定第三層哪些卡直接展開
+function useIsDesktop() {
+  const q = "(min-width: 1024px)";
+  const [v, setV] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setV(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return v;
+}
+
+// 第三層摺疊列：標題＋一行摘要＋箭頭；卡片一直掛載（摘要要靠它載資料），收合時只是不顯示。
+// desktopOpen：桌機直接顯示整張卡、不出現摺疊列。摺疊狀態不記憶，重新整理回預設。
+function FoldRow({ title, summary, desktopOpen = false, children }) {
+  const isDesktop = useIsDesktop();
+  // 本機驗收用：開發模式 ?fold=open 預設全部展開（正式 build 不含）
+  const [open, setOpen] = useState(DEV_FOLD_OPEN);
+  if (isDesktop && desktopOpen) return <div className="mo-fold is-static">{children}</div>;
+  return (
+    <div className={`mo-fold${open ? " is-open" : ""}`}>
+      <button type="button" className="mo-fold-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="mo-fold-title">{title}</span>
+        <span className="mo-fold-sum">{summary || ""}</span>
+        <span className="mo-fold-arrow" aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      <div className="mo-fold-body" hidden={!open}>{children}</div>
+    </div>
+  );
+}
 
 const WS_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000")
   .replace(/^http/, "ws");
@@ -68,6 +108,15 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
   }, [wsKey]);
 
   const status = marketStatus(data?.taiex?.is_trading_day);
+  const [sums, setSums] = useState({});
+  const setSum = (k, t) => setSums((x) => (x[k] === t ? x : { ...x, [k]: t }));
+  const fmtPctS = (v) => (v == null ? "" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}%`);
+  const topInd = data?.industry_top5?.[0], botInd = data?.industry_bottom5?.[0];
+  const industrySummary = !data ? (error ? "暫時無法載入" : "載入中…")
+    : topInd ? `強 ${topInd.industry} ${fmtPctS(topInd.avg_change_pct)}${botInd ? `・弱 ${botInd.industry} ${fmtPctS(botInd.avg_change_pct)}` : ""}` : "暫無資料";
+  const topUp = data?.movers_up_top5?.[0];
+  const moverSummary = !data ? (error ? "暫時無法載入" : "載入中…")
+    : topUp ? `漲幅王 ${topUp.name || topUp.ticker} ${fmtPctS(topUp.change_pct)}` : "暫無資料";
   const overviewState = data ? "ok" : error ? "error" : "loading";
   const liveStamp = status === "intraday" ? "盤中即時 · 富邦 Fugle" : "最後報價快照 · 富邦 Fugle";
   const taiex = (() => {
@@ -98,25 +147,55 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
       {error && (
         <Card><ErrorState onRetry={load}>大盤統計暫時無法載入，狀態列、產業與漲跌幅排行暫無資料</ErrorState></Card>
       )}
+      {/* 第一層：狀態列（永遠最上方） */}
       <CardBoundary title="大盤狀態"><HeroStrip taiex={taiex} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
         status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} updatedAt={updatedAt} /></CardBoundary>
-      <CardBoundary title="AI 摘要"><AiSummaryCard /></CardBoundary>
 
-      <div className="mo-grid">
-        <div className="mo-main">
-          <CardBoundary title="加權指數當日走勢"><IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
-            dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} /></CardBoundary>
-          <CardBoundary title="三大法人買賣超"><InstitutionalCard isTradingDay={!!data?.taiex?.is_trading_day} /></CardBoundary>
-          <div className="mo-tail"><CardBoundary title="新聞"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} /></CardBoundary></div>
+      {/* 第二層：為什麼。桌機左欄 AI＋走勢、右欄法人；手機單欄，順序依時段（CSS order） */}
+      <div className={`mo-l2 is-${status}`}>
+        <div className="mo-l2-main">
+          <div className="mo-l2-item" style={{ order: L2_ORDER[status].ai }}>
+            <CardBoundary title="AI 摘要"><AiSummaryCard /></CardBoundary>
+          </div>
+          <div className="mo-l2-item" style={{ order: L2_ORDER[status].chart }}>
+            <CardBoundary title="加權指數當日走勢"><IndexIntradayCard prevClose={data?.taiex?.prev_close} status={status} dataDate={data?.taiex?.data_date}
+              dayHigh={data?.taiex?.high} dayLow={data?.taiex?.low} /></CardBoundary>
+          </div>
         </div>
-        <aside className="mo-side">
-          <CardBoundary title="產業強弱"><IndustryCard top={data?.industry_top5} bottom={data?.industry_bottom5}
-            onSelectIndustry={onSelectIndustry} stamp={liveStamp} loadState={overviewState} onRetry={load} /></CardBoundary>
-          <CardBoundary title="掃描亮點"><HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")} /></CardBoundary>
-          <CardBoundary title="漲跌幅排行"><MoversCard up={data?.movers_up_top5} down={data?.movers_down_top5} onSelect={onSelect}
-            stamp={liveStamp} loadState={overviewState} onRetry={load} /></CardBoundary>
-          <div className="mo-tail"><CardBoundary title="行事曆"><CalendarCard onSelect={onSelect} /></CardBoundary></div>
-        </aside>
+        <div className="mo-l2-side">
+          <div className="mo-l2-item" style={{ order: L2_ORDER[status].inst }}>
+            <CardBoundary title="三大法人買賣超"><InstitutionalCard isTradingDay={!!data?.taiex?.is_trading_day} /></CardBoundary>
+          </div>
+        </div>
+      </div>
+
+      {/* 第三層：接下來看什麼。桌機三小卡（行事曆、新聞預設摺疊）；手機全部摺疊列 */}
+      <h3 className="mo-l3-title">接下來看什麼</h3>
+      <div className="mo-l3">
+        <div className="mo-l3-col">
+          <FoldRow title="產業強弱" summary={industrySummary} desktopOpen>
+            <CardBoundary title="產業強弱"><IndustryCard top={data?.industry_top5} bottom={data?.industry_bottom5}
+              onSelectIndustry={onSelectIndustry} stamp={liveStamp} loadState={overviewState} onRetry={load} /></CardBoundary>
+          </FoldRow>
+          <FoldRow title="漲跌幅排行" summary={moverSummary} desktopOpen>
+            <CardBoundary title="漲跌幅排行"><MoversCard up={data?.movers_up_top5} down={data?.movers_down_top5} onSelect={onSelect}
+              stamp={liveStamp} loadState={overviewState} onRetry={load} /></CardBoundary>
+          </FoldRow>
+        </div>
+        <div className="mo-l3-col">
+          <FoldRow title="掃描亮點" summary={sums.highlights} desktopOpen>
+            <CardBoundary title="掃描亮點"><HighlightsCard onSelect={onSelect} onOpenScorecard={() => onNavigate("signal-overview")}
+              onSummary={(t) => setSum("highlights", t)} /></CardBoundary>
+          </FoldRow>
+        </div>
+        <div className="mo-l3-col">
+          <FoldRow title="行事曆" summary={sums.calendar}>
+            <CardBoundary title="行事曆"><CalendarCard onSelect={onSelect} onSummary={(t) => setSum("calendar", t)} /></CardBoundary>
+          </FoldRow>
+          <FoldRow title="新聞" summary={sums.news}>
+            <CardBoundary title="新聞"><NewsCard onSelect={onSelect} onMore={() => onNavigate("news")} onSummary={(t) => setSum("news", t)} /></CardBoundary>
+          </FoldRow>
+        </div>
       </div>
     </div>
   );

@@ -7,8 +7,9 @@ function IndexBlock({ taiex, status, liveTime, updatedAt }) {
   if (!taiex || taiex.price == null) {
     // X0：盤前／資料源中斷拿不到點位時，有昨收就以昨收為基準顯示，不留空白
     return (
-      <div className="mo-hero-block">
-        <div className="mo-hero-label">加權指數{status === "pre" && <Pill>盤前・未開盤</Pill>}</div>
+      <div className="mo-hero-block mo-hero-index-block">
+        <div className="mo-hero-phase"><Pill tone="accent">{status === "closed" ? "休市" : STATUS_LABEL[status]}{status === "pre" ? "・未開盤" : ""}</Pill></div>
+        <div className="mo-hero-label">加權指數</div>
         <div className="mo-hero-index num mo-dim">{taiex?.prev_close != null ? fmtNum(taiex.prev_close) : "—"}</div>
         <div className="mo-dim mo-hero-sub">
           {taiex?.prev_close != null ? "昨收基準・即時指數暫無資料" : "指數資料暫時無法取得"}{updatedAt ? `・更新 ${updatedAt}` : ""}
@@ -28,17 +29,16 @@ function IndexBlock({ taiex, status, liveTime, updatedAt }) {
   const tv = official ?? taiex.trade_value_yi;
   return (
     <div className="mo-hero-block mo-hero-index-block">
-      <div className="mo-hero-label">
-        加權指數
-        <Pill tone={status === "intraday" || status === "closed" ? "accent" : undefined}>{status === "closed" ? "今日休市" : STATUS_LABEL[status]}</Pill>
-      </div>
+      {/* 層級改版：時段 pill 琥珀底深字、置於指數上方 */}
+      <div className="mo-hero-phase"><Pill tone="accent">{status === "closed" ? "今日休市" : STATUS_LABEL[status]}</Pill></div>
+      <div className="mo-hero-label">加權指數</div>
       <div className={`mo-hero-index num ${dir}`}>{fmtNum(taiex.price)}</div>
       <ChangeText as="div" className="mo-hero-change" change={taiex.change} pct={taiex.change_pct} />
       <div className="mo-hero-ohlc num">
+        <span>昨收 <b>{fmtNum(taiex.prev_close)}</b></span>
         <span>開 <b>{fmtNum(taiex.open)}</b></span>
         <span>高 <b>{fmtNum(taiex.high)}</b></span>
         <span>低 <b>{fmtNum(taiex.low)}</b></span>
-        <span>昨收 <b>{fmtNum(taiex.prev_close)}</b></span>
       </div>
       <div className="mo-hero-meta">
         <span>成交金額 <b className="num">{tv != null ? `${fmtNum(tv, 0)} 億` : "—"}</b>
@@ -83,12 +83,13 @@ function BreadthBlock({ breadth }) {
   );
 }
 
-function FuturesBlock({ quote, taiex, onNavigate }) {
+function FuturesBlock({ quote, taiex, onNavigate, baseTime }) {
   const q = quote;
   const night = q?.session === "night";
   const spread = q?.price != null && taiex?.price != null ? Math.round((q.price - taiex.price) * 100) / 100 : null;
   return (
     <button type="button" className="mo-hero-block mo-hero-futures" onClick={() => onNavigate("futures")}>
+      <div className="mo-fut-main">
       <div className="mo-hero-label">
         台指期{q?.symbol ? ` ${q.symbol}` : ""}
         {night && <Pill>夜盤</Pill>}
@@ -98,6 +99,11 @@ function FuturesBlock({ quote, taiex, onNavigate }) {
         <>
           <div className={`mo-hero-fut num ${dirClass(q.change)}`}>{q.price.toLocaleString()}</div>
           <ChangeText as="div" className="mo-hero-change" change={q.change} pct={q.change_pct} />
+          </>
+      ) : <div className="mo-hero-fut num mo-dim">—</div>}
+      </div>
+      {q?.price != null && (
+        <>
           {spread != null && (
             <div className="mo-hero-meta">
               {/* A8：夜盤時價差是「夜盤價 − 日盤加權收盤」，不是即時價差 */}
@@ -107,18 +113,21 @@ function FuturesBlock({ quote, taiex, onNavigate }) {
               </span>
             </div>
           )}
+          <div className="mo-hero-meta mo-fut-time mo-dim">{night ? "夜盤" : "日盤"}{baseTime ? `・基準 ${String(baseTime).slice(0, 5)}` : ""}</div>
         </>
-      ) : <div className="mo-hero-fut num mo-dim">—</div>}
+      )}
     </button>
   );
 }
 
 export default function HeroStrip({ taiex, breadth, futuresQuote, status, liveTime, onNavigate, updatedAt }) {
+  const upd = status === "intraday" ? (liveTime || taiex?.time || updatedAt) : updatedAt;
   return (
     <Card className="mo-hero">
+      {upd && <span className="mo-hero-updated num">更新 {String(upd).slice(0, 5)}</span>}
       <IndexBlock taiex={taiex} status={status} liveTime={liveTime} updatedAt={updatedAt} />
       <BreadthBlock breadth={breadth} />
-      <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} />
+      <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} baseTime={updatedAt} />
     </Card>
   );
 }

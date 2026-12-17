@@ -74,7 +74,7 @@ export default function IndexIntradayCard({ prevClose, status, dataDate, dayHigh
     ? (prevClose > domain[1] ? "↑" : prevClose < domain[0] ? "↓" : null) : null;
 
   return (
-    <ChartCard title="加權指數當日走勢"
+    <ChartCard title={`加權指數走勢${dataDate ? ` ${md(dataDate)}` : ""}`}
       stamp={<>{prevOutside && <span className="num">昨收 {fmtNum(prevClose)}{prevOutside}・</span>}{dataDate ? `${md(dataDate)} · ` : ""}來源 富邦 Fugle</>}
       state={error ? "error" : points == null ? "loading" : !real.length ? "empty" : "ok"} onRetry={load}
       errorText="走勢暫時無法載入"

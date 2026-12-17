@@ -8,8 +8,14 @@ export function twToday() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });   // "2026-12-15"
 }
 
+// 模組載入時就讀（App 之後會改寫網址、清掉查詢參數）
+const DEV_PHASE = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("phase") : null;
+export const DEV_FOLD_OPEN = import.meta.env.DEV && new URLSearchParams(window.location.search).get("fold") === "open";
+
 // "pre" 盤前、"intraday" 盤中、"post" 盤後、"closed" 休市
 export function marketStatus(isTradingDay) {
+  // 本機驗收用：開發模式可用 ?phase=pre|intraday|post|closed 模擬時段（正式 build 不含）
+  if (DEV_PHASE && STATUS_LABEL[DEV_PHASE]) return DEV_PHASE;
   const tw = twNow();
   const weekend = tw.getDay() === 0 || tw.getDay() === 6;
   if (isTradingDay === false || (isTradingDay == null && weekend)) return "closed";

@@ -4,7 +4,7 @@ import { md, twToday } from "./marketStatus";
 import { Card } from "../ui";
 
 // M5 新聞：最近 10 則，標題、來源、時間＋提及個股 chips（鉅亨編輯標註，B4）。後端已依連結去重。
-export default function NewsCard({ onSelect, onMore }) {
+export default function NewsCard({ onSelect, onMore, onSummary }) {
   const [items, setItems] = useState(null);
   const [error, setError] = useState(false);
   const load = () => {
@@ -12,6 +12,10 @@ export default function NewsCard({ onSelect, onMore }) {
     getPremarketNews(10).then((res) => setItems(res.data.items || [])).catch(() => setError(true));
   };
   useEffect(load, []);
+
+  const summary = error ? "暫時無法載入" : items == null ? "載入中…"
+    : `${items.length} 則${items[0]?.published_at ? `・最新 ${items[0].published_at.slice(11, 16)}` : ""}`;
+  useEffect(() => { onSummary?.(summary); }, [summary, onSummary]);
 
   const when = (iso) => (iso.slice(0, 10) === twToday() ? iso.slice(11, 16) : `${md(iso.slice(0, 10))} ${iso.slice(11, 16)}`);
   return (

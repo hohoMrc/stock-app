@@ -70,7 +70,9 @@ export default function InstitutionalCard({ isTradingDay }) {
   const futPrev = fut?.length > 1 ? fut[fut.length - 2] : null;
 
   return (
-    <Card title="三大法人買賣超"
+    <Card title="三大法人買賣超" className="mo-inst-card"
+      // 層級改版：日期口徑放標題列（今日已公布 → 當日；未公布 → 寫明以哪天為準）
+      stamp={latest ? (publishedToday ? `${md(latest.date)} 盤後` : `今日盤後約 15:00 公布，以下為 ${md(latest.date)}`) : null}
       actions={<button type="button" className="mo-link" onClick={() => setShowHistory(true)}>法人買賣超歷史 →</button>}>
       {error ? (
         <ErrorState onRetry={load}>法人資料暫時無法載入</ErrorState>
@@ -80,11 +82,6 @@ export default function InstitutionalCard({ isTradingDay }) {
         <EmptyState>尚無法人資料</EmptyState>
       ) : (
         <>
-          <p className="ui-stamp mo-inst-note">
-            {publishedToday
-              ? `${md(latest.date)} 盤後 · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心`
-              : `今日盤後約 15:00 公布，以下為 ${md(latest.date)} 數字 · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心`}
-          </p>
           <div className="mo-inst-list">
             {ROWS.map(({ key, label }) => {
               const v = val(latest, key);
@@ -99,6 +96,7 @@ export default function InstitutionalCard({ isTradingDay }) {
               );
             })}
           </div>
+          <p className="ui-stamp mo-inst-note">{md(latest.date)} · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心</p>
           <p className="ui-footnote">小長條為近 {series.length} 個交易日（{md(series[0]?.date)}～{md(series[series.length - 1]?.date)}），紅買超、綠賣超。外資含外資自營商、自營商含自行買賣與避險；交易所盤後可能更正，每 5 分鐘重新核對。</p>
         </>
       )}
