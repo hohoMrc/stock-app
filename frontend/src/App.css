@@ -3456,3 +3456,10 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 /* X1：「更多」選單限制在視窗內可捲動（1920×889 時「系統／監控／管理」曾掉到視窗外）；
    overscroll-behavior 讓滾輪捲選單時不會連帶捲動頁面 */
 .nav-more-menu { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* X2：監控頁錯誤原文、步驟耗時預設收合 */
+.job-detail { margin-top: 2px; font-size: 11px; }
+.job-detail summary { cursor: pointer; color: var(--dim); }
+.job-detail pre { white-space: pre-wrap; word-break: break-all; max-width: 420px; max-height: 220px; overflow: auto; font-size: 11px; color: var(--text-secondary); background: var(--surface2); padding: 6px 8px; border-radius: 6px; }
+.job-steps { list-style: none; margin: 4px 0 0; padding: 0; min-width: 180px; }
+.job-steps li { display: flex; justify-content: space-between; gap: 12px; }

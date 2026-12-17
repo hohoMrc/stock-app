@@ -1,4 +1,5 @@
 import json
+import re
 import sqlite3
 import threading
 import time
@@ -1072,6 +1073,14 @@ def get_db_table_sizes(top_n: int = 6) -> list[dict]:
     return result
 
 
+# X2：各訊號由哪支排程產生（沒列的都是 daily_update）
+_SCAN_JOB = {
+    "weekly_surge": "weekly_scan",
+    "tmf_ema126_touch": "futures_ema_alert_check",
+    "tmf_15m_below_ema60": "futures_ema_alert_check",
+}
+
+
 def get_system_status() -> dict:
     """系統監控用：各資料表最新日期 + 掃描訊號最新狀態 + 近期趨勢 + DB 空間佔比。"""
     with _conn() as conn:
@@ -1084,14 +1093,40 @@ def get_system_status() -> dict:
             "WHERE s2.scan_type = scan_signals.scan_type) THEN 1 END) AS latest_count "
             "FROM scan_signals GROUP BY scan_type"
         ).fetchall()
+    jobs = get_job_runs_summary()
+    job_map = {j["job"]: j for j in jobs}
+    scans = []
+    for r in scan_rows:
+        d = dict(r)
+        # X2：「最近訊號日」舊不代表沒掃描——對照負責的排程：失敗就標失敗，成功就是「無新訊號」
+        job = _SCAN_JOB.get(d["scan_type"], "daily_update")
+        j = job_map.get(job) or {}
+        d["job"] = job
+        d["job_last_run"] = j.get("last_started_at")
+        if j.get("last_status") == "failed":
+            d["status"] = "failed"
+            d["status_text"] = f"排程失敗（{job}）"
+        elif d["latest_date"] and candles_latest and d["latest_date"] >= candles_latest:
+            d["status"] = "fresh"
+            d["status_text"] = "最新"
+        else:
+            run = (j.get("last_started_at") or "")[5:10].replace("-", "/")
+            d["status"] = "no_signal"
+            d["status_text"] = f"無新訊號（{job} 正常執行{('，最後 ' + run) if run else ''}）"
+        scans.append(d)
+    hol = job_map.get("holiday_update") or {}
     return {
         "data_freshness": {
             "candles": candles_latest,
             "institutional_trades": inst_latest,
             "news_summaries": news_latest,
+            # X2：休市日曆抓取失敗時沿用上一份，這裡標最後成功日與目前狀態
+            "holiday_calendar": (hol.get("last_success_at") or "")[:10] or None,
+            "holiday_calendar_stale": hol.get("last_status") == "failed",
         },
-        "scans": [dict(r) for r in scan_rows],
-        "jobs": get_job_runs_summary(),
+        "scan_base_date": candles_latest,
+        "scans": scans,
+        "jobs": jobs,
         "daily_scan_counts": get_scan_signal_daily_counts(),
         "table_sizes": get_db_table_sizes(),
         "db_size_mb": round(DB_PATH.stat().st_size / 1024 / 1024, 1),
@@ -1118,9 +1153,17 @@ CREATE INDEX IF NOT EXISTS idx_job_runs_job_started ON job_runs(job, started_at)
 """
 
 
+def _ensure_job_runs_cols(conn):
+    """X2：舊表補 steps 欄（各步驟耗時 JSON）。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(job_runs)").fetchall()}
+    if "steps" not in cols:
+        conn.execute("ALTER TABLE job_runs ADD COLUMN steps TEXT")
+
+
 def ensure_job_runs_table():
     with _conn() as conn:
         conn.executescript(JOB_RUNS_DDL)
+        _ensure_job_runs_cols(conn)
 
 
 def record_job_start(job: str, started_at: str) -> int:
@@ -1132,11 +1175,12 @@ def record_job_start(job: str, started_at: str) -> int:
 
 
 def record_job_finish(run_id: int, finished_at: str, status: str, exit_code: int,
-                      duration_s: float, rows: int | None, message: str | None):
+                      duration_s: float, rows: int | None, message: str | None, steps: str | None = None):
     with _conn() as conn:
+        _ensure_job_runs_cols(conn)
         conn.execute(
-            "UPDATE job_runs SET finished_at=?, status=?, exit_code=?, duration_s=?, rows=?, message=? WHERE id=?",
-            (finished_at, status, exit_code, round(duration_s, 1), rows, message, run_id),
+            "UPDATE job_runs SET finished_at=?, status=?, exit_code=?, duration_s=?, rows=?, message=?, steps=? WHERE id=?",
+            (finished_at, status, exit_code, round(duration_s, 1), rows, message, steps, run_id),
         )
 
 
@@ -1159,8 +1203,11 @@ def get_job_runs_summary() -> list[dict]:
     """每支排程：最後一次執行、最後一次成功、近 24 小時失敗次數。給監控頁與 /api/system/health 用。"""
     with _conn() as conn:
         conn.executescript(JOB_RUNS_DDL)
+        _ensure_job_runs_cols(conn)
         rows = conn.execute("""
             SELECT j.job,
+                   last.steps       AS last_steps,
+                   last.exit_code   AS last_exit_code,
                    last.started_at  AS last_started_at,
                    last.finished_at AS last_finished_at,
                    last.status      AS last_status,
@@ -1174,7 +1221,47 @@ def get_job_runs_summary() -> list[dict]:
             JOIN job_runs last ON last.id = j.last_id
             ORDER BY j.job
         """).fetchall()
-    return [dict(r) for r in rows]
+    out = []
+    for r in rows:
+        d = dict(r)
+        # X2：錯誤原文可能含 traceback 與伺服器路徑；回傳一句話摘要＋遮掉路徑的原文（前端預設收合）
+        d["error_summary"] = _job_error_summary(d) if d["last_status"] in ("failed", "warning") else None
+        d["last_message"] = _mask_paths(d["last_message"])
+        try:
+            d["last_steps"] = json.loads(d["last_steps"]) if d["last_steps"] else None
+        except ValueError:
+            d["last_steps"] = None
+        out.append(d)
+    return out
+
+
+_PATH_RE = re.compile(r"(/home|/Users|/root|/opt|/usr|/var|/tmp)/[^\s\"'<>]*")
+
+
+def _mask_paths(text: str | None) -> str | None:
+    """把絕對路徑換成檔名，例如 /home/x/stock-app/backend/app/db.py → …/db.py"""
+    if not text:
+        return text
+    return _PATH_RE.sub(lambda m: "…/" + m.group(0).rstrip("/").rsplit("/", 1)[-1], text)
+
+
+def _job_error_summary(row: dict) -> str:
+    """排程失敗原因歸類成一句話（哪個排程、何時、原因類別）。"""
+    msg = row.get("last_message") or ""
+    if re.search(r"NameResolution|name resolution|Name or service not known|getaddrinfo|Network is unreachable|No route to host", msg):
+        cause = "網路／DNS 無法連線（主機當時可能斷網）"
+    elif re.search(r"timed? ?out|Timeout|ReadTimeout|ConnectTimeout", msg, re.I):
+        cause = "連線逾時（資料來源回應太慢）"
+    elif re.search(r"\b(4\d\d|5\d\d)\b.*(Error|error|錯誤)|HTTPError|status code", msg):
+        cause = "資料來源回傳錯誤（HTTP 錯誤碼）"
+    elif row.get("last_status") == "warning":
+        cause = msg or "部分步驟失敗"
+    else:
+        lines = [l.strip() for l in msg.splitlines() if l.strip() and not l.startswith(("Traceback", "  "))]
+        last = _mask_paths(lines[-1]) if lines else ""
+        cause = f"執行錯誤（exit={row.get('last_exit_code')}）{('：' + last[:80]) if last else ''}"
+    when = (row.get("last_started_at") or "")[5:16].replace("T", " ").replace("-", "/")
+    return f"{row['job']} {when} {'失敗' if row.get('last_status') == 'failed' else '部分失敗'}：{cause}"
 
 
 # ── ema60_watchlist（EMA60近線候選觀察名單→等噴出訊號）──────

@@ -20,6 +20,10 @@ from app.services.futures_data import _current_symbol, _get_client, shutdown_sdk
 
 init_db()
 
+# 第 4 點（12/17 斷網時仍記為成功）：失敗要計數並回報給 job_runner，全部失敗就 exit 1
+saved = fail = 0
+steps_failed = []
+
 for product in ["TXF", "TMF"]:
     symbol = _current_symbol(product)
     for tf in ["1", "5", "15", "30", "60"]:
@@ -40,10 +44,12 @@ for product in ["TXF", "TMF"]:
                 })
             if candles:
                 save_futures_candles(product, tf, candles)
+                saved += len(candles)
                 print(f"[夜盤K線] {product} {tf}min: 存入 {len(candles)} 根")
             else:
                 print(f"[夜盤K線] {product} {tf}min: 無資料（可能無夜盤，如週末）")
         except Exception as e:
+            fail += 1
             print(f"[夜盤K線] {product} {tf}min 失敗: {e}")
 
 # 下午 daily_update 抓上市三大法人常因證交所逾時失敗，這裡凌晨再補抓一次缺漏的日期
@@ -52,6 +58,7 @@ try:
     n = backfill_institutional()
     print(f"[三大法人補抓] 共補 {n} 筆")
 except Exception as e:
+    steps_failed.append("inst_backfill")
     print(f"[三大法人補抓] 失敗: {e}")
 
 # SDK 的 init_realtime() 會啟動背景連線元件，短命腳本結束前要主動收尾，
@@ -61,3 +68,6 @@ try:
 except Exception as e:
     print(f"[futures] shutdown_sdk 失敗: {e}")
 
+print(f"JOB_RESULT rows={saved} failed={fail} steps_failed={','.join(steps_failed) or '-'}")
+if fail == 10:   # TXF、TMF × 5 個週期全部失敗＝抓不到資料（斷網、API 掛掉），標成失敗
+    sys.exit(1)

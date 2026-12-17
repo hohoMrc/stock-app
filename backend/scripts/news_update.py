@@ -35,6 +35,9 @@ def _tg_chat_ids() -> list:
     return ids
 
 
+TG_FAILS = 0   # 第 4 點：Telegram 發送失敗次數，最後回報給 job_runner
+
+
 def _tg_notify(text: str, html: bool = False):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
@@ -49,6 +52,8 @@ def _tg_notify(text: str, html: bool = False):
                 f"https://api.telegram.org/bot{token}/sendMessage", payload, timeout=10
             )
         except Exception as e:
+            global TG_FAILS
+            TG_FAILS += 1
             print(f"[TG] 通知失敗 (chat_id={chat_id}): {e}")
 
 
@@ -80,6 +85,9 @@ def _tg_notify_lines(title: str, lines: list[str], empty_text: str):
 
 
 print("[熱門新聞] 抓取財經新聞...")
+# 第 4 點：原本抓不到新聞、AI 失敗、整段例外都只印訊息然後 exit 0，job_runner 一律記成功（12/17 斷網時也是）
+steps_failed = []
+news = []
 try:
     from app.services.news_data import get_hot_news
     news = get_hot_news(30)
@@ -99,15 +107,19 @@ try:
         summary_text = None
         try:
             from app.services.news_summary import summarize_news
-            summary_text = summarize_news(news)
+            summary_text, is_fb = summarize_news(news, with_meta=True)
+            if is_fb:
+                steps_failed.append("ai_fallback")
         except Exception as e:
+            steps_failed.append("ai_summary")
             print(f"[熱門新聞] AI摘要失敗: {e}")
             summary_text = "（AI摘要暫時無法產生，以下為台股觀察個股清單）"
 
         from datetime import datetime
         from zoneinfo import ZoneInfo
         from app.services.news_summary import _market_phase
-        save_news_summary(today_str, summary_text, stock_watch, _market_phase(datetime.now(ZoneInfo("Asia/Taipei"))))
+        save_news_summary(today_str, summary_text, stock_watch, _market_phase(datetime.now(ZoneInfo("Asia/Taipei"))),
+                          is_fallback="ai_fallback" in steps_failed)
 
         watch_lines = [
             f'{"🔥" if s["tag"] == "熱門股" else ""}<b>{html.escape(s["name"])}({s["code"]})</b>：{html.escape(s["headline"])}'
@@ -128,3 +140,11 @@ try:
     )
 except Exception as e:
     print(f"[熱門新聞] 失敗: {e}")
+    sys.exit(1)
+
+if not news:
+    print("[熱門新聞] 抓不到任何新聞（網路或來源異常）")
+    sys.exit(1)
+if TG_FAILS:
+    steps_failed.append("telegram")
+print(f"JOB_RESULT rows={len(news)} failed=0 steps_failed={','.join(steps_failed) or '-'}")

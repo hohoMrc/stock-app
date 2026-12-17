@@ -111,7 +111,8 @@ def _bad_number_lines(text: str, facts: dict, titles: str = "") -> list[int]:
     for i, line in enumerate(text.split("\n")):
         for m in ([] if _FOREIGN_INDEX.search(line) else _INDEX_PTS.finditer(line)):
             v = float(m.group(1).replace(",", ""))
-            if v >= 10000 and abs(v - facts["taiex"]) / facts["taiex"] > 0.0002:
+            # X3：盤後比收盤（容差 0.02%）；盤中比產生當下的即時指數（容差 0.3%，盤中會跳動）
+            if v >= 10000 and abs(v - facts["taiex"]) / facts["taiex"] > facts.get("tol", 0.0002):
                 bad.append(i)
                 break
         else:
@@ -184,7 +185,7 @@ def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None 
     bad_idx = set(_bad_number_lines(text, facts, titles)) if facts else set()
     for i in bad_idx:
         # V4：寫出整句和當下核對值，之後才查得到是哪個數字對不上
-        problems.append(f"指數或台積電數字與收盤不符（收盤：指數 {facts['taiex']:g}、台積電 {facts['tsmc']:g}）：{lines[i].strip()}")
+        problems.append(f"指數或台積電數字與{facts.get('label', '收盤')}不符（{facts.get('label', '收盤')}：指數 {facts['taiex']:g}、台積電 {facts['tsmc']:g}）：{lines[i].strip()}")
     for i, line in enumerate(lines):
         if i in bad_idx or not line.strip():
             continue
@@ -278,10 +279,21 @@ def summarize_news(news_items: list[dict], with_meta: bool = False):
     titles = "\n".join(lines)
 
     # S5：盤後把收盤數字當成權威資料給 AI，新聞標題裡的盤中點位不能寫成收盤
-    facts = _close_facts() if phase == "盤後" else None
+    # X3：盤中也給產生當下的即時數字（原本盤中不給，AI 只能抄新聞標題 09:13 的 38,008 點，核對也不檢查指數）
+    facts = _close_facts() if phase in ("盤後", "盤中") else None
+    if facts and phase == "盤中":
+        facts.update(tol=0.003, label=f"{now:%H:%M} 即時值")
     inst = _inst_facts()
     facts_block = ""
-    if facts:
+    if facts and phase == "盤中":
+        facts_block = f"""
+## 截至 {now:%H:%M} 的即時數據（權威來源，產生摘要當下抓取，優先於新聞標題）
+- 加權指數 {facts['taiex']:g} 點{_fmt_change(facts['taiex_change'])} 點（{facts['taiex_change_pct']:+.2f}%）
+- 台積電 {facts['tsmc']:g} 元{_fmt_change(facts['tsmc_change'])} 元
+提到加權指數點位或台積電股價時，只能用上面的數字，並寫明「截至 {now:%H:%M}」；不要用「目前」這種沒有時間點的說法。
+新聞標題裡的點位、股價是新聞發布當時的數字，不能當成現在的數字；若要引用新聞內容的數字，要標出該則新聞的時間。
+"""
+    elif facts:
         facts_block = f"""
 ## 今日收盤數據（權威來源，優先於新聞標題）
 - 加權指數收 {facts['taiex']:g} 點{_fmt_change(facts['taiex_change'])} 點

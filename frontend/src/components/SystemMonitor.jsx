@@ -25,6 +25,7 @@ const FRESHNESS_LABELS = {
   candles: "股票日K",
   institutional_trades: "三大法人",
   news_summaries: "新聞摘要",
+  holiday_calendar: "休市日曆（最後成功抓取）",   // X2：抓取失敗沿用上一份，這裡看最後成功日
 };
 
 // 1.4：排程執行紀錄（job_runs）
@@ -146,7 +147,10 @@ export default function SystemMonitor() {
                 { key: "label", label: "資料" },
                 { key: "date", label: "最新資料日" },
                 { key: "n", label: "狀態", render: (r) => (
-                  <Light level={freshLevel(r.n)}>{r.n == null ? "無資料" : r.n === 0 ? "今天" : `距今 ${r.n} 天`}</Light>
+                  <Light level={freshLevel(r.n)}>
+                    {r.n == null ? "無資料" : r.n === 0 ? "今天" : `距今 ${r.n} 天`}
+                    {r.key === "holiday_calendar" && data.data_freshness?.holiday_calendar_stale && "・今天抓取失敗，沿用這份日曆"}
+                  </Light>
                 ) },
               ]} />
           </Card>
@@ -158,16 +162,38 @@ export default function SystemMonitor() {
               columns={[
                 { key: "job", label: "排程", sortable: true, render: (j) => <span title={j.job}>{JOB_LABELS[j.job] ?? j.job}</span> },
                 { key: "level", label: "狀態", sortable: true, sortValue: (j) => ({ ok: 0, warn: 1, bad: 2 })[jobLevel(j)], render: (j) => (
-                  <span title={j.last_message || ""}>
+                  <span>
                     <Light level={jobLevel(j)}>{jobStatusText(j).replace(/^[^\s]+\s/, "")}</Light>
+                    {/* X2：預設只顯示一句話摘要；原文（已遮掉伺服器路徑）收在「詳細」裡 */}
+                    {j.error_summary && <div className="job-message">{j.error_summary}</div>}
                     {j.last_message && j.last_status !== "success" && (
-                      <div className="job-message">{j.last_message.split("\n").slice(-2).join(" / ")}</div>
+                      <details className="job-detail">
+                        <summary>詳細</summary>
+                        <pre>{j.last_message}</pre>
+                      </details>
                     )}
                   </span>
                 ) },
                 { key: "last_started_at", label: "最後執行", sortable: true, render: (j) => fmtJobTime(j.last_started_at) },
                 { key: "last_success_at", label: "最後成功", sortable: true, render: (j) => fmtJobTime(j.last_success_at) },
-                { key: "last_duration_s", label: "耗時", num: true, sortable: true, render: (j) => (j.last_duration_s != null ? `${Math.round(j.last_duration_s)}s` : "—") },
+                { key: "last_duration_s", label: "耗時", num: true, sortable: true, render: (j) => (
+                  j.last_duration_s == null ? "—" : (
+                    <span>
+                      {Math.round(j.last_duration_s)}s
+                      {/* X2：各步驟耗時（job_runner 依輸出的「[標籤]」切段記錄），先有數據再決定要不要優化 */}
+                      {j.last_steps && Object.keys(j.last_steps).length > 1 && (
+                        <details className="job-detail">
+                          <summary>步驟</summary>
+                          <ul className="job-steps">
+                            {Object.entries(j.last_steps).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+                              <li key={k}><span>{k}</span><b className="num">{Math.round(v)}s</b></li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </span>
+                  )
+                ) },
                 { key: "last_rows", label: "筆數", num: true, sortable: true },
                 { key: "failed_24h", label: "24h 失敗", num: true, sortable: true, render: (j) => <span className={j.failed_24h ? "mon-fail-count" : ""}>{j.failed_24h || 0}</span> },
               ]} />
@@ -190,15 +216,17 @@ export default function SystemMonitor() {
             </ResponsiveContainer>
           </Card>
 
-          <Card title="掃描訊號" stamp="最新一次掃描日與筆數"
+          <Card title="掃描訊號" stamp={`最近有訊號的日期與筆數${data.scan_base_date ? `・一般掃描基準日 ${data.scan_base_date}` : ""}`}
             state={!data.scans || data.scans.length === 0 ? "empty" : "ok"} emptyText="目前沒有掃描紀錄">
             <DataTable rows={data.scans || []} rowKey={(r) => r.scan_type}
               columns={[
                 { key: "scan_type", label: "訊號", sortable: true, render: (r) => SCAN_LABELS[r.scan_type] ?? r.scan_type },
-                { key: "latest_date", label: "最新掃描日", sortable: true, render: (r) => (
-                  <Light level={freshLevel(daysAgo(r.latest_date))}>{r.latest_date ?? "—"}</Light>
-                ) },
+                // X2：這欄是「最近一次有訊號」的日期，不是掃描日；日期舊時看「狀態」分辨無訊號還是排程失敗
+                { key: "latest_date", label: "最近訊號日", sortable: true, render: (r) => r.latest_date ?? "—" },
                 { key: "latest_count", label: "筆數", num: true, sortable: true, render: (r) => r.latest_count ?? 0 },
+                { key: "status", label: "狀態", sortable: true, render: (r) => (
+                  <Light level={r.status === "failed" ? "bad" : "ok"}>{r.status_text ?? "—"}</Light>
+                ) },
               ]} />
           </Card>
 

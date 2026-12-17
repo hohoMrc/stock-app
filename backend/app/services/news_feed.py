@@ -219,8 +219,11 @@ def get_news_page_summary() -> dict | None:
         return {**row, "phase": _PHASE_CODE.get(row.get("phase")), "stale": stale,
                 **_fallback_meta(row.get("is_fallback"), row["created_at"])}
 
+    age = time.time() - latest["created_at"] if latest else None
     fresh = (latest and latest["date"] == today and latest.get("phase") == phase
-             and not (latest.get("is_fallback") and time.time() - latest["created_at"] >= NEWS_TTL))
+             and not (latest.get("is_fallback") and age >= NEWS_TTL)
+             # X3：盤中行情一直在變，跟大盤頁一樣每 NEWS_TTL 重產（原本同一階段只產一次，整個盤中掛著開盤時的數字）
+             and not (phase == "盤中" and age >= NEWS_TTL))
     if fresh:
         return _out(latest, False)
     # 其他請求正在重產、或剛失敗過：先回舊的並標 stale
