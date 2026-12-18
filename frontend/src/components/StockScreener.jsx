@@ -89,7 +89,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
   }, []);
 
   // 三型態的判定來自歷史回測表（不是訊號追蹤），兩支 API 合併成同一份 verdicts，按鈕徽章共用
-  const [patternScanDate, setPatternScanDate] = useState(null);
+  const [patternScanDate, setPatternScanDate] = useState(undefined);   // undefined＝載入中、null＝確實還沒掃過
   const [marketFilter, setMarketFilter] = useState(null);   // {close, ma60}：結果頁 Y4 說明用
   useEffect(() => {
     const overview = getSignalOverview(180)
@@ -100,7 +100,7 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
         setPatternScanDate(res.data.last_scan_date || null);
         return Object.fromEntries((res.data.patterns || []).map((p) => [p.pattern, p]));
       })
-      .catch(() => ({}));
+      .catch(() => { setPatternScanDate(null); return {}; });
     Promise.all([overview, patterns]).then(([a, b]) => setVerdicts({ ...a, ...b }));
   }, []);
 
@@ -405,7 +405,9 @@ export default function StockScreener({ onSelect, filters, setFilters, results, 
       )}
       {screenerTab === "quick" && (
         <p className="screener-base-date">
-          Y1～Y3 型態掃描基準：<b className="num">{patternScanDate ? `${patternScanDate.slice(5).replace("-", "/")} 收盤` : "尚未產生"}</b>
+          Y1～Y3 型態掃描基準：{patternScanDate === undefined
+            ? <span className="ui-skeleton screener-base-skel" aria-hidden="true" />
+            : <b className="num">{patternScanDate ? `${patternScanDate.slice(5).replace("-", "/")} 收盤` : "尚未產生"}</b>}
           （每個交易日盤後約 17:00 預算，盤中不重算訊號；按鈕下徽章與超額報酬來自 2016 年起歷史回測，超額對加權指數）
         </p>
       )}

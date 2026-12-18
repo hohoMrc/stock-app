@@ -3461,8 +3461,11 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
 .job-detail { margin-top: 2px; font-size: 11px; }
 .job-detail summary { cursor: pointer; color: var(--dim); }
 .job-detail pre { white-space: pre-wrap; word-break: break-all; max-width: 420px; max-height: 220px; overflow: auto; font-size: 11px; color: var(--text-secondary); background: var(--surface2); padding: 6px 8px; border-radius: 6px; }
-.job-steps { list-style: none; margin: 4px 0 0; padding: 0; min-width: 180px; }
-.job-steps li { display: flex; justify-content: space-between; gap: 12px; }
+/* 步驟清單放在靠右的「耗時」欄：固定寬度、限高捲動，不撐高整列也不擠到左邊欄位 */
+.job-steps { list-style: none; margin: 4px 0 0 auto; padding: 6px 8px; width: 220px; max-height: 180px; overflow-y: auto;
+  text-align: left; background: var(--surface2); border-radius: 6px; overscroll-behavior: contain; }
+.job-steps li { display: flex; justify-content: space-between; gap: 12px; line-height: 1.6; }
+.job-steps li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 選股三型態（Y1～Y3）結果與成績單 ───────────────────────── */
 .pattern-score { display: inline-block; min-width: 2.2em; padding: 1px 6px; border-radius: 10px; text-align: center;
@@ -3493,3 +3496,16 @@ tr.row-down td:not(.col-ticker):not(.col-name) { color: var(--down) !important; 
   .main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .nav-sheet { bottom: calc(60px + env(safe-area-inset-bottom)); }
 }
+
+/* 盤前試撮價標籤：價格欄仍是最近收盤，試撮價用小字另標 */
+.trial-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.screener-base-skel { display: inline-block; width: 72px; height: 14px; vertical-align: middle; }

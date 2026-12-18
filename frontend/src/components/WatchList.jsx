@@ -92,7 +92,11 @@ export default function WatchList({
         <span className="rank-code num">{s.exchange && <span className="mrc-exchange-tag">{EXCHANGE_TAG[s.exchange] ?? s.exchange}</span>}{s.ticker}</span>
       </span>
     ) },
-    { key: "price", label: live ? "現價" : "收盤", num: true, sortable: true, render: (s) => <span className={s.change > 0 ? "up" : s.change < 0 ? "down" : ""}>{s.price ?? "—"}</span> },
+    { key: "price", label: live ? "現價" : "收盤", num: true, sortable: true, render: (s) => <>
+      <span className={s.change > 0 ? "up" : s.change < 0 ? "down" : ""}>{s.price ?? "—"}</span>
+      {/* 盤前試撮：價格欄是最近收盤，試撮價另標 */}
+      {s.is_trial && s.trial_price != null && <span className="trial-tag" title="盤前試撮價，非成交價">試撮 {s.trial_price}</span>}
+    </> },
     { key: "change_pct", label: "漲跌（幅）", num: true, sortable: true, render: (s) => <ChangeText change={s.change} pct={s.change_pct} /> },
     { key: "added", label: "加入日期", sortable: true, sortValue: (s) => watchAddedAt[s.ticker] ?? null, render: (s) => fmtAdded(s.ticker) },
     username && watchGroups.length > 0 && { key: "group", label: "分組", render: (s) => (

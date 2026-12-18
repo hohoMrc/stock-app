@@ -664,6 +664,9 @@ const FuturesChart = forwardRef(function FuturesChart({ candles, timeframe, acti
 
 function InstitutionalChart({ data, pending }) {
   const roles  = ["foreign", "trust", "dealer"];
+  if (data == null) {
+    return <Card title="三大法人台指期未沖銷淨部位（口）" state="loading" skeletonHeight={180} />;
+  }
   if (!data.length) {
     return (
       <Card title="三大法人台指期未沖銷淨部位（口）" state="empty"
@@ -884,7 +887,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
   }, []);
   const [quote,        setQuote]        = useState(null);
   const [candles,      setCandles]      = useState([]);
-  const [institutional, setInstitutional] = useState([]);
+  const [institutional, setInstitutional] = useState(null);   // null＝載入中（顯示骨架，不顯示「尚無資料」）
   const [instPending, setInstPending] = useState(null);   // V1：最近交易日尚未公布的日期
   const [utBotSignals, setUtBotSignals]   = useState([]);
   const [supertrendSignals, setSupertrendSignals] = useState([]);
@@ -989,7 +992,7 @@ export default function FuturesPage({ username, onRequireLogin, onNavigate }) {
   // V1：今天期交所還沒公布時，公布時段內每 2 分鐘重抓（後端此時也會主動向期交所補抓）
   const loadInst = () => getFuturesInstitutional()
     .then(r => { setInstitutional(r.data.data || []); setInstPending(r.data.pending_date || null); })
-    .catch(() => {});
+    .catch(() => setInstitutional((v) => v ?? []));
   useEffect(() => {
     if (instPending !== twToday()) return;
     const t = setInterval(() => { if (inPublishWindow()) loadInst(); }, 120_000);

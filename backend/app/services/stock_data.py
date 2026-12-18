@@ -134,6 +134,29 @@ def shutdown_fugle():
         _fugle_available = None
 
 
+def _trial_view(data: dict) -> dict | None:
+    """盤前試撮（08:30–09:00 isTrial、今天還沒有任何成交）：lastPrice／五檔都是試撮，不是成交價。
+    回傳要覆蓋的欄位：價格改回最近交易日收盤（previousClose）並附上該日期，試撮價另放 trial_* 由前端標「盤前試撮」。
+    盤中、收盤集合競價（已有成交量）不走這裡。"""
+    if not data.get("isTrial") or data.get("closePrice") or (data.get("total") or {}).get("tradeVolume"):
+        return None
+    prev = data.get("previousClose") or data.get("referencePrice")
+    ref = data.get("referencePrice") or prev
+    tp = (data.get("lastTrial") or {}).get("price") or data.get("lastPrice")
+    qd = None
+    if data.get("date"):
+        from app.services.market_calendar import last_trading_day
+        ltd = last_trading_day(date.fromisoformat(data["date"]) - timedelta(days=1))
+        qd = ltd.isoformat() if ltd else None
+    return {
+        "price": round(float(prev), 2) if prev else None,
+        "quote_date": qd,
+        "is_trial": True,
+        "trial_price": round(float(tp), 2) if tp else None,
+        "trial_change_pct": round((float(tp) / float(ref) - 1) * 100, 2) if tp and ref else None,
+    }
+
+
 def _fugle_quote(ticker: str) -> dict:
     """從 Fugle intraday quote 取得即時報價。"""
     if not _get_fugle():
@@ -152,7 +175,7 @@ def _fugle_quote(ticker: str) -> dict:
         chg    = data.get("change")
         chg_pct = data.get("changePercent")
         # volume 可能為 0（收盤後重置），用 is not None 判斷
-        return {
+        out = {
             "price":        round(float(price), 2) if price else None,
             "volume":       volume_int,
             "volume_zhang": int(vol_zhang) if vol_zhang is not None else None,
@@ -167,6 +190,10 @@ def _fugle_quote(ticker: str) -> dict:
             # Fugle quote 所屬日期（非交易日時會是最後一個交易日，用來排除假日補棒）
             "quote_date": data.get("date"),
         }
+        tv = _trial_view(data)
+        if tv:   # 盤前試撮：價格回到最近收盤、不給今日漲跌與 OHLC（避免補出假的今日 K 棒）
+            out.update(tv, change=None, change_pct=None, open=None, high=None, low=None)
+        return out
     except Exception as e:
         print(f"[Fugle] quote {ticker} 失敗: {e}")
         return {}
@@ -2617,7 +2644,7 @@ def get_watchlist_quotes(tickers: list[str]) -> list[dict]:
             else:
                 last_dir = None
 
-            return ticker, {
+            row = {
                 "close":              round(float(close), 2) if close else None,
                 "change":             change,
                 "change_pct":         change_pct,
@@ -2630,6 +2657,12 @@ def get_watchlist_quotes(tickers: list[str]) -> list[dict]:
                 "is_limit_down":      bool(data.get("isLimitDownPrice")),
                 "quote_date":         data.get("date"),   # V7：自選頁依實際資料日期標「12/16 收盤價」
             }
+            tv = _trial_view(data)
+            if tv:   # 盤前試撮：成交價欄顯示最近收盤，試撮價另外標示，五檔是試撮委買賣
+                row.update(close=tv["price"], change=None, change_pct=None, quote_date=tv["quote_date"],
+                           is_trial=True, trial_price=tv["trial_price"], trial_change_pct=tv["trial_change_pct"],
+                           last_size_zhang=None, last_trade_dir=None)
+            return ticker, row
         except Exception:
             return ticker, {}
 
@@ -2996,12 +3029,14 @@ def get_taiex_quote() -> dict:
         return cached
 
     result = {"price": None, "prev_close": None, "change": None, "change_pct": None}
+    fugle_prev = fugle_date = None
     try:
         if _get_fugle():
             resp = _call_fugle(lambda c: c.stock.intraday.quote(symbol="IX0001"))
             data = resp.get("data", resp) if isinstance(resp, dict) else {}
             price = data.get("closePrice") or data.get("lastPrice")
             prev_close = data.get("previousClose")
+            fugle_prev, fugle_date = prev_close, data.get("date")
             if price and prev_close:
                 change = round(price - prev_close, 2)
                 total = data.get("total") or {}
@@ -3027,6 +3062,11 @@ def get_taiex_quote() -> dict:
         print(f"[TAIEX] Fugle 抓取失敗，改用 yfinance: {e}")
 
     if result["price"] is None:
+        # 盤前／Fugle 尚無今日成交：以最近交易日收盤為基準（證交所官方日 K）。
+        # 不能直接退 yfinance：^TWII 常晚一天更新（2026-12-18 盤前還停在 12/16，價差因此高估約 1,400 點）
+        result = _taiex_last_close(fugle_prev, fugle_date) or result
+
+    if result["price"] is None:
         try:
             hist = yf.Ticker("^TWII").history(period="5d", interval="1d")
             if hist.index.tz is not None:
@@ -3050,6 +3090,47 @@ def get_taiex_quote() -> dict:
     if result["price"] is not None:
         _cache_set(_ranking_cache, "taiex_quote", result)
     return result
+
+
+def _taiex_last_close(fugle_prev: float | None, fugle_date: str | None) -> dict | None:
+    """最近交易日的加權指數收盤（盤前、Fugle 尚無今日成交、或 Fugle 失敗時用）。
+    來源是 DB index_daily（證交所 MI_5MINS_HIST）；Fugle 的 previousClose 就是最近交易日收盤，
+    用它核對 DB 是否已有那天，沒有就向證交所補抓當月（每天盤後選股掃描也會同步）。"""
+    from app.db import get_index_daily
+    from app.services.index_history import sync_taiex_history
+    today = fugle_date or datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+
+    def rows():
+        return [r for r in get_index_daily((date.fromisoformat(today) - timedelta(days=40)).isoformat())
+                if r["date"] < today and r["close"]]
+
+    rs = rows()
+    if fugle_prev and (not rs or abs(rs[-1]["close"] - float(fugle_prev)) > 0.01):
+        try:
+            sync_taiex_history((date.fromisoformat(today) - timedelta(days=20)).strftime("%Y-%m"))
+        except Exception as e:
+            print(f"[TAIEX] 證交所指數日 K 補抓失敗: {e}")
+        rs = rows()
+    if not rs and not fugle_prev:
+        return None
+    if fugle_prev and (not rs or abs(rs[-1]["close"] - float(fugle_prev)) > 0.01):
+        # 證交所日 K 還沒有最近交易日：價格用 Fugle 昨收（就是最近交易日收盤），日期查休市日曆
+        from app.services.market_calendar import last_trading_day
+        ltd = last_trading_day(date.fromisoformat(today) - timedelta(days=1))
+        pc = rs[-1]["close"] if rs and ltd and rs[-1]["date"] < ltd.isoformat() else None
+        chg = round(float(fugle_prev) - pc, 2) if pc else None
+        print(f"[TAIEX] 證交所日 K 尚無最近交易日，改用 Fugle 昨收 {fugle_prev}（{ltd}）")
+        return {"price": round(float(fugle_prev), 2), "prev_close": pc, "change": chg,
+                "change_pct": round(chg / pc * 100, 2) if chg is not None else None,
+                "data_date": ltd.isoformat() if ltd else None, "time": "13:30:00", "is_close": True,
+                "source": "fugle_prev_close"}
+    last, prev = rs[-1], (rs[-2] if len(rs) >= 2 else None)
+    pc = prev["close"] if prev else None
+    chg = round(last["close"] - pc, 2) if pc else None
+    return {"price": round(last["close"], 2), "prev_close": pc, "change": chg,
+            "change_pct": round(chg / pc * 100, 2) if chg is not None else None,
+            "open": last["open"], "high": last["high"], "low": last["low"],
+            "data_date": last["date"], "time": "13:30:00", "is_close": True, "source": "twse_daily"}
 
 
 _official_tv_cache: dict = {}
@@ -3389,6 +3470,9 @@ def get_stock_orderbook(ticker: str) -> dict:
         price = data.get("closePrice") or data.get("lastPrice") or data.get("referencePrice")
         ref   = data.get("referencePrice")
         change = change_pct = None
+        trial = _trial_view(data)
+        if trial:   # 盤前試撮價不是成交價：顯示最近收盤、不算今日漲跌
+            price, ref = trial["price"], None
         if price and ref:
             change     = round(float(price) - float(ref), 2)
             change_pct = round(change / float(ref) * 100, 2)
@@ -3425,6 +3509,7 @@ def get_stock_orderbook(ticker: str) -> dict:
             "is_realtime": is_realtime,
             # V2：Fugle 盤後仍回最後五檔（is_realtime 依舊 True），前端要靠資料日期＋時段判斷標示
             "date":        data.get("date"),
+            "is_trial":    trial is not None,   # 盤前試撮委買賣（前端不能標成收盤五檔）
         }
     except Exception as e:
         print(f"[Fugle] orderbook {ticker} 失敗: {e}")

@@ -221,19 +221,22 @@ def get_news_page_summary() -> dict | None:
 
     age = time.time() - latest["created_at"] if latest else None
     fresh = (latest and latest["date"] == today and latest.get("phase") == phase
-             and not (latest.get("is_fallback") and age >= NEWS_TTL)
-             # X3：盤中行情一直在變，跟大盤頁一樣每 NEWS_TTL 重產（原本同一階段只產一次，整個盤中掛著開盤時的數字）
-             and not (phase == "盤中" and age >= NEWS_TTL))
+             # 跟大盤頁同一套時機：每個盤勢階段都是 NEWS_TTL 到期就重產（盤前也要納入新進的隔夜／國際新聞；
+             # 原本盤前只在 07:30 產一次，12/18 08:45 新聞頁還是前一日內容、大盤頁已含隔夜訊息）
+             and age < NEWS_TTL)
     if fresh:
         return _out(latest, False)
     # 其他請求正在重產、或剛失敗過：先回舊的並標 stale
     if time.time() - _page_last_fail["t"] < NEWS_TTL or not _page_lock.acquire(blocking=False):
         return _out(latest, True) if latest else None
     try:
+        # 摘要內容直接用大盤頁那份（同一批今日新聞，含中央社國際／財經的隔夜訊息、同一套數字核對），
+        # 兩頁不會再各說各話；觀察個股清單仍用鉅亨網新聞自帶的關聯個股
+        focus = get_today_focus_summary()
+        if not focus or not focus.get("text"):
+            raise RuntimeError("大盤頁摘要不可用")
+        text, is_fb = focus["text"], bool(focus.get("is_fallback"))
         news = get_hot_news(30)
-        if not news:
-            raise RuntimeError("抓不到新聞")
-        text, is_fb = summarize_news(news, with_meta=True)
         if is_fb and latest and latest["date"] == today and latest.get("phase") == phase and not latest.get("is_fallback"):
             # 同一階段已有正常摘要時，重產失敗不拿模板蓋掉它
             return _out(latest, True)

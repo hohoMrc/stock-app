@@ -183,7 +183,8 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
       const ask = data.asks?.[0] ? Math.round(data.asks[0].price * 100) / 100 : row.best_ask;
       return { ...row, best_bid: bid, best_ask: ask };
     }
-    if (data.channel === "trades") {
+    // 盤前試撮（isTrial）不是成交：不能蓋掉最近收盤價
+    if (data.channel === "trades" && !data.isTrial) {
       const ref = row.close != null && row.change != null ? row.close - row.change : null;
       let change = row.change, changePct = row.change_pct;
       if (ref != null && data.price != null) {
@@ -410,7 +411,7 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
             best_asks: norm(data.asks),
             is_realtime: true,
           }));
-        } else if (data.channel === "trades") {
+        } else if (data.channel === "trades" && !data.isTrial) {
           const timeStr = data.time
             ? new Date(data.time / 1000).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" })
             : null;
@@ -628,6 +629,9 @@ export default function TradingTerminal({ watchlist = [], onToggleWatch, usernam
                       <span className={`tl-price ${limitUp ? "limit-up" : limitDown ? "limit-down" : dir}`}>
                         {s.close ?? "—"}
                       </span>
+                      {s.is_trial && s.trial_price != null && (
+                        <span className="trial-tag" title="盤前試撮價，非成交價；左側價格為最近收盤">試撮 {s.trial_price}</span>
+                      )}
                     </td>
                     <td className={`tl-num ${dir}`}>
                       {s.change_pct != null ? `${sign}${s.change_pct}%` : "—"}
@@ -741,7 +745,10 @@ export function OrderBook({ data, loading }) {
   // V2：標示依時段＋資料日期，不看 is_realtime（Fugle 盤後仍回最後五檔，is_realtime 會是 true）
   const today = twToday();
   const live = isTradingHours() && (!data.date || data.date === today);
-  const obLabel = live ? "即時"
+  // 盤前（09:00 前）Fugle 五檔是試撮委買賣，不是收盤五檔
+  const trial = data.is_trial && !isTradingHours();
+  const obLabel = trial ? "盤前試撮委買賣（非成交，09:00 開盤後為即時五檔）"
+    : live ? "即時"
     : data.date === today ? "收盤後最後五檔（13:30）"
     : data.date ? `前一交易日收盤五檔（${data.date.slice(5).replace("-", "/")}）`
     : "收盤五檔";
