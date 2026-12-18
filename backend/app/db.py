@@ -390,6 +390,16 @@ def init_db():
             open   REAL, high REAL, low REAL, close REAL
         );
 
+        -- 指數當日分時走勢（收盤後存，盤前／休市顯示最近交易日走勢用；只留近 30 天）
+        CREATE TABLE IF NOT EXISTS index_intraday (
+            symbol     TEXT NOT NULL,   -- IX0001 加權、IX0043 櫃買
+            date       TEXT NOT NULL,
+            prev_close REAL,            -- 該日的昨收（走勢圖虛線基準）
+            high REAL, low REAL,
+            points     TEXT NOT NULL,   -- JSON：[{time, price, average, volume}]
+            PRIMARY KEY (symbol, date)
+        );
+
         -- 選股三型態：每日盤後掃描結果（API 只讀這張表，不在盤中即時全市場掃描）
         CREATE TABLE IF NOT EXISTS pattern_scan_results (
             scan_date   TEXT NOT NULL,   -- 掃描基準日（最近收盤日）
@@ -2174,6 +2184,32 @@ def get_index_daily(since: str | None = None) -> list[dict]:
             (since or "0000",),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def save_index_intraday(symbol: str, day: str, prev_close, high, low, points: list[dict]):
+    import json
+    from datetime import date, timedelta
+    with _conn() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO index_intraday(symbol, date, prev_close, high, low, points) VALUES (?,?,?,?,?,?)",
+            (symbol, day, prev_close, high, low, json.dumps(points, ensure_ascii=False)),
+        )
+        conn.execute("DELETE FROM index_intraday WHERE date < ?", ((date.fromisoformat(day) - timedelta(days=30)).isoformat(),))
+
+
+def get_index_intraday_before(symbol: str, before: str) -> dict | None:
+    """before（不含）之前最近一天存下來的分時走勢。"""
+    import json
+    with _conn() as conn:
+        r = conn.execute(
+            "SELECT date, prev_close, high, low, points FROM index_intraday WHERE symbol=? AND date < ? ORDER BY date DESC LIMIT 1",
+            (symbol, before),
+        ).fetchone()
+    if not r:
+        return None
+    d = dict(r)
+    d["points"] = json.loads(d["points"])
+    return d
 
 
 # ── 選股三型態：掃描結果與回測結果 ──────────────────────────

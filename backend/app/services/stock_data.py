@@ -3691,6 +3691,51 @@ def get_intraday_chart(ticker: str) -> list:
         return []
 
 
+INDEX_CHART_SYMBOLS = ("IX0001", "IX0043")
+_index_saved: dict = {}   # (symbol, date) -> 已存的點數，避免預熱每 4 分鐘重複寫 DB
+
+
+def get_index_intraday_chart(symbol: str) -> dict:
+    """加權／櫃買分時走勢＋資料日期與該日昨收。
+    Fugle 有當日分 K 就回當日，收盤後順便存 DB（預熱排程每 4 分鐘會打，不必另排程）；
+    盤前／休市 Fugle 沒資料時，回 DB 裡最近交易日的走勢，前端標日期，不冒充今日。"""
+    from app.db import save_index_intraday, get_index_intraday_before
+    today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+    points, day = [], None
+    client = _get_fugle()
+    if client:
+        try:
+            resp = client.stock.intraday.candles(symbol=symbol, timeframe="1")
+            data = resp.get("data", []) if isinstance(resp, dict) else []
+            for c in (data if isinstance(data, list) else []):
+                dt = datetime.fromisoformat(c["date"])
+                day = dt.date().isoformat()
+                points.append({"time": dt.strftime("%H:%M"), "price": c.get("close"),
+                               "average": c.get("average"), "volume": c.get("volume", 0)})
+        except Exception as e:
+            print(f"[Fugle] intraday candles {symbol} 失敗: {e}")
+
+    if points and day:
+        quote = get_otc_quote() if symbol == "IX0043" else get_taiex_quote()
+        same_day = quote.get("data_date") == day
+        # 收盤（報價 isClose）且報價是同一天才存，昨收基準才對得上
+        if same_day and quote.get("is_close") and _index_saved.get((symbol, day)) != len(points):
+            try:
+                save_index_intraday(symbol, day, quote.get("prev_close"), quote.get("high"), quote.get("low"), points)
+                _index_saved[(symbol, day)] = len(points)
+            except Exception as e:
+                print(f"[INDEX] 分時走勢存檔失敗 {symbol} {day}: {e}")
+        # is_stored：不是今天的走勢（Fugle 盤前若還留著前一交易日分 K 也算），前端標「最近交易日」
+        return {"date": day, "prev_close": quote.get("prev_close") if same_day else None,
+                "points": points, "is_stored": day != today}
+
+    stored = get_index_intraday_before(symbol, today)
+    if stored:
+        return {"date": stored["date"], "prev_close": stored["prev_close"], "high": stored["high"],
+                "low": stored["low"], "points": stored["points"], "is_stored": True}
+    return {"date": None, "prev_close": None, "points": [], "is_stored": False}
+
+
 def get_intraday_candles(ticker: str, timeframe: str = "15") -> list:
     """取得當日指定分鐘K棒（Fugle 即時資料，不快取），供 15分K/60分K 圖表即時更新今天這幾根棒用。"""
     client = _get_fugle()

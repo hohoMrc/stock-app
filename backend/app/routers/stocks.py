@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from app.services.stock_score import get_adjusted_daily_history
-from app.services.stock_data import get_stock_info, get_stock_history, screen_stocks, get_stocks_by_industry, scan_all_weekly_surge, scan_ma_squeeze, scan_weekly_pullback_ma54, search_stocks, get_trade_value_ranking, get_turnover_ranking, get_movers_ranking, get_industry_performance, get_industry_top_stocks, get_upcoming_dividends, get_stock_orderbook, get_stock_trades, get_watchlist_quotes, get_institutional_trades_history, get_intraday_chart, get_intraday_candles, get_stock_live_quote
+from app.services.stock_data import get_stock_info, get_stock_history, screen_stocks, get_stocks_by_industry, scan_all_weekly_surge, scan_ma_squeeze, scan_weekly_pullback_ma54, search_stocks, get_trade_value_ranking, get_turnover_ranking, get_movers_ranking, get_industry_performance, get_industry_top_stocks, get_upcoming_dividends, get_stock_orderbook, get_stock_trades, get_watchlist_quotes, get_institutional_trades_history, get_intraday_chart, get_index_intraday_chart, INDEX_CHART_SYMBOLS, get_intraday_candles, get_stock_live_quote
 
 router = APIRouter(prefix="/api/stocks", tags=["stocks"])
 
@@ -191,6 +191,9 @@ async def get_trades(ticker: str, limit: int = Query(default=30, le=100)):
 
 @router.get("/{ticker}/intraday-chart")
 async def get_intraday_chart_endpoint(ticker: str):
+    if ticker in INDEX_CHART_SYMBOLS:
+        # 指數多回 date／prev_close；盤前／休市給最近交易日走勢（is_stored）
+        return {"ticker": ticker, **await run_in_threadpool(get_index_intraday_chart, ticker)}
     points = await run_in_threadpool(get_intraday_chart, ticker)
     return {"ticker": ticker, "points": points}
 

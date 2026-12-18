@@ -25,6 +25,9 @@ ENDPOINTS = [
     ("成交值排行",                      "/api/stocks/ranking/trade-value?limit=50"),
     # 只在 DB 換日後重算（約 18 秒），其餘時間命中快取
     ("週K拉回54MA",                     "/api/stocks/scan/weekly-pullback-ma54"),
+    # 收盤後會順便把當日分時存 DB，盤前／休市走勢圖才有最近交易日可顯示
+    ("加權分時走勢",                    "/api/stocks/IX0001/intraday-chart"),
+    ("櫃買分時走勢",                    "/api/stocks/IX0043/intraday-chart"),
 ]
 
 if __name__ == "__main__":

@@ -52,11 +52,17 @@ const TOGGLE = [{ value: "taiex", label: "加權" }, { value: "otc", label: "櫃
 
 export default function IndexIntradayCard({ taiex, otc, status }) {
   const [which, setWhich] = useState("taiex");
-  const [points, setPoints] = useState(null);
+  const [chart, setChart] = useState(null);   // {points, date, prev_close, high, low, is_stored}
   const [error, setError] = useState(false);
   const { symbol, name } = INDEXES[which];
   const quote = which === "otc" ? otc : taiex;
-  const prevClose = quote?.prev_close, dataDate = quote?.data_date, dayHigh = quote?.high, dayLow = quote?.low;
+  const points = chart?.points ?? null;
+  // 盤前／休市後端回的是 DB 存的最近交易日走勢：日期、昨收基準、高低點都用走勢那天自己的，不拿今日報價套
+  const dataDate = chart?.date ?? quote?.data_date;
+  const sameDay = chart?.date != null && chart.date === quote?.data_date;
+  const prevClose = sameDay ? quote?.prev_close : (chart?.prev_close ?? (chart?.date ? null : quote?.prev_close));
+  const dayHigh = sameDay ? quote?.high : chart?.high, dayLow = sameDay ? quote?.low : chart?.low;
+  const lastDay = chart?.is_stored;
 
   const current = useRef(symbol);
   current.current = symbol;
@@ -64,12 +70,12 @@ export default function IndexIntradayCard({ taiex, otc, status }) {
   const fetchPoints = (sym) => {
     setError(false);
     getIntradayChart(sym)
-      .then((res) => { if (current.current === sym) setPoints(res.data.points || []); })
+      .then((res) => { if (current.current === sym) setChart({ ...res.data, points: res.data.points || [] }); })
       .catch(() => { if (current.current === sym) setError(true); });
   };
   const load = () => fetchPoints(symbol);
   useEffect(() => {
-    setPoints(null);   // 切換指數時先回到載入骨架，不要讓舊指數的線配新的昨收
+    setChart(null);   // 切換指數時先回到載入骨架，不要讓舊指數的線配新的昨收
     fetchPoints(symbol);
     if (status !== "intraday") return undefined;
     const t = setInterval(() => fetchPoints(symbol), 60_000);   // 盤中每分鐘更新
@@ -92,13 +98,13 @@ export default function IndexIntradayCard({ taiex, otc, status }) {
     ? (prevClose > domain[1] ? "↑" : prevClose < domain[0] ? "↓" : null) : null;
 
   return (
-    <ChartCard title={`${name}走勢${dataDate ? ` ${md(dataDate)}` : ""}`}
+    <ChartCard title={`${name}走勢${dataDate ? ` ${md(dataDate)}` : ""}${lastDay ? "（最近交易日）" : ""}`}
       periods={TOGGLE} period={which} onPeriod={setWhich} periodLabel="指數"
       stamp={<>{prevOutside && <span className="num">昨收 {fmtNum(prevClose)}{prevOutside}・</span>}{dataDate ? `${md(dataDate)} · ` : ""}來源 富邦 Fugle</>}
       state={error ? "error" : points == null ? "loading" : !real.length ? "empty" : "ok"} onRetry={load}
       errorText="走勢暫時無法載入"
       emptyText={status === "closed" ? "今日休市，無當日走勢" : status === "pre" ? "尚未開盤，09:00 後顯示當日走勢" : "暫無走勢資料"}
-      footnote="虛線為昨收；下方為每分鐘成交金額（紅：該分鐘指數上漲或持平，綠：下跌）。"
+      footnote={`${lastDay ? `${status === "closed" ? "今日休市" : "尚未開盤"}，顯示最近交易日 ${md(dataDate)} 走勢；` : ""}虛線為${lastDay ? "該日" : ""}昨收；下方為每分鐘成交金額（紅：該分鐘指數上漲或持平，綠：下跌）。`}
       readout={hi && lo && <>
         {/* 標頭的最高／最低用報價的盤中高低點（與狀態列一致）；圖上的點標在分 K 收盤的最高／最低位置 */}
         <span>最高 <b className="up">{fmtNum(dayHigh ?? hi.price)}</b> <span className="mo-dim">{hi.time}</span></span>
