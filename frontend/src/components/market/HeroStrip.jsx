@@ -2,7 +2,7 @@ import { dirClass, fmtSigned } from "../../priceDir";
 import { STATUS_LABEL, md, fmtNum, twToday } from "./marketStatus";
 import { Card, ChangeText, Pill } from "../ui";
 
-// M1 頂部狀態列：加權指數｜市場寬度｜台指期迷你格。數字一律等寬（.num），盤中跳動不位移。
+// M1 頂部狀態列：加權指數｜櫃買指數｜市場寬度｜台指期迷你格。數字一律等寬（.num），盤中跳動不位移。
 function IndexBlock({ taiex, status, liveTime, updatedAt }) {
   if (!taiex || taiex.price == null) {
     // X0：盤前／資料源中斷拿不到點位時，有昨收就以昨收為基準顯示，不留空白
@@ -53,15 +53,60 @@ function IndexBlock({ taiex, status, liveTime, updatedAt }) {
   );
 }
 
+// 櫃買指數格：次一級字級。拿不到資料只影響這一格（顯示「—」）
+function OtcBlock({ otc, status }) {
+  const ok = otc?.price != null;
+  const isToday = otc?.data_date === twToday();
+  const official = otc?.trade_value_official_yi;
+  const tv = official ?? otc?.trade_value_yi;
+  // 盤前／休市顯示的是最近交易日收盤與當天漲跌，標日期，不冒充今日
+  const dateTag = !ok || !otc.data_date ? null
+    : status === "intraday" && isToday ? "盤中"
+    : `${md(otc.data_date)} 收盤`;
+  return (
+    <div className="mo-hero-block mo-hero-otc">
+      <div className="mo-otc-main">
+        <div className="mo-hero-label">櫃買指數{dateTag && <span className="mo-otc-date mo-dim">{dateTag}</span>}</div>
+        <div className={`mo-hero-otc-index num ${ok ? dirClass(otc.change) : "mo-dim"}`}>{ok ? fmtNum(otc.price) : "—"}</div>
+      </div>
+      {ok ? <ChangeText as="div" className="mo-hero-change mo-otc-change" change={otc.change} pct={otc.change_pct} />
+        : <div className="mo-dim mo-otc-change">{status === "pre" ? "待更新" : "暫無資料"}</div>}
+      {ok && (
+        <div className="mo-hero-meta mo-otc-meta">
+          <span>昨收 <b className="num">{fmtNum(otc.prev_close)}</b></span>
+          <span>成交金額 <b className="num">{tv != null ? `${fmtNum(tv, 0)} 億` : "—"}</b>
+            {tv != null && <span className="mo-dim">（{official != null ? "櫃買中心"
+              : status === "intraday" ? "盤中累計・Fugle"
+              : isToday ? "Fugle 全日累計，櫃買中心數字待公布" : "Fugle"}）</span>}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const nfmt = (v) => (v == null ? "—" : v.toLocaleString());
+function BreadthRow({ label, m }) {
+  return (
+    <div className="mo-breadth-row num">
+      <span className="mo-breadth-mkt">{label}</span>
+      <span className="up">漲 {nfmt(m?.up)}</span>
+      <span className="mo-dim">平 {nfmt(m?.flat)}</span>
+      <span className="down">跌 {nfmt(m?.down)}</span>
+      <span className="mo-breadth-lim">停 <b className="up">{nfmt(m?.limit_up)}</b>/<b className="down">{nfmt(m?.limit_down)}</b></span>
+    </div>
+  );
+}
+
+// 市場寬度：一條比例條（上市＋上櫃合計），數字分上市／上櫃兩列
 function BreadthBlock({ breadth }) {
   const b = breadth || {};
   const total = (b.up || 0) + (b.flat || 0) + (b.down || 0);
   const pct = (v) => (total ? `${(v / total) * 100}%` : "0%");
-  const n = (v) => (v == null ? "—" : v.toLocaleString());
   return (
-    <div className="mo-hero-block">
-      <div className="mo-hero-label">市場寬度</div>
-      <div className="mo-breadth-bar" aria-label="漲跌家數比例">
+    <div className="mo-hero-block mo-hero-breadth">
+      <div className="mo-hero-label">市場寬度<span className="mo-dim mo-breadth-note">上市＋上櫃</span></div>
+      <div className="mo-breadth-bar" aria-label="漲跌家數比例（上市＋上櫃合計）">
         {total > 0 ? (
           <>
             <span className="mo-seg up-bg" style={{ width: pct(b.up) }} />
@@ -70,15 +115,9 @@ function BreadthBlock({ breadth }) {
           </>
         ) : <span className="mo-seg mo-skeleton" style={{ width: "100%" }} />}
       </div>
-      <div className="mo-breadth-counts num">
-        <span className="up">漲 {n(b.up)}</span>
-        <span className="mo-dim">平 {n(b.flat)}</span>
-        <span className="down">跌 {n(b.down)}</span>
-      </div>
-      <div className="mo-breadth-limits num">
-        <span>漲停 <b className="up">{n(b.limit_up)}</b></span>
-        <span>跌停 <b className="down">{n(b.limit_down)}</b></span>
-      </div>
+      <BreadthRow label="上市" m={b.tse} />
+      <BreadthRow label="上櫃" m={b.otc} />
+      <div className="mo-breadth-foot mo-dim">停＝漲停/跌停家數（4 碼普通股）</div>
     </div>
   );
 }
@@ -120,12 +159,13 @@ function FuturesBlock({ quote, taiex, onNavigate, baseTime }) {
   );
 }
 
-export default function HeroStrip({ taiex, breadth, futuresQuote, status, liveTime, onNavigate, updatedAt }) {
+export default function HeroStrip({ taiex, otc, breadth, futuresQuote, status, liveTime, onNavigate, updatedAt }) {
   const upd = status === "intraday" ? (liveTime || taiex?.time || updatedAt) : updatedAt;
   return (
     <Card className="mo-hero">
       {upd && <span className="mo-hero-updated num">更新 {String(upd).slice(0, 5)}</span>}
       <IndexBlock taiex={taiex} status={status} liveTime={liveTime} updatedAt={updatedAt} />
+      <OtcBlock otc={otc} status={status} />
       <BreadthBlock breadth={breadth} />
       <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} baseTime={updatedAt} />
     </Card>

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ComposedChart, Line, Bar, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine, ReferenceDot } from "recharts";
 import { getIntradayChart } from "../../api";
 import { fmtSigned } from "../../priceDir";
 import { fmtNum, md } from "./marketStatus";
 import { ChartCard } from "../ui";
 
-// M3 主欄卡 1：加權指數當日走勢。
+// M3 主欄卡 1：加權／櫃買指數當日走勢。
 // 著色選擇：高於昨收紅、低於昨收綠（與看盤頁小走勢圖一致）；縱軸只依當日成交高低縮放（同 S1），
 // 昨收超出範圍時不撐軸，改在標頭標數值。分時 volume 是「每分鐘成交金額（元）」（B2 查證）。
 function padFullDay(points) {
@@ -43,22 +43,40 @@ function TipBox({ active, payload, prevClose }) {
   );
 }
 
-export default function IndexIntradayCard({ prevClose, status, dataDate, dayHigh, dayLow }) {
+// 加權／櫃買共用一張圖卡；切換後昨收基準、縱軸、日期跟著換（預設加權）
+const INDEXES = {
+  taiex: { symbol: "IX0001", name: "加權指數" },
+  otc:   { symbol: "IX0043", name: "櫃買指數" },
+};
+const TOGGLE = [{ value: "taiex", label: "加權" }, { value: "otc", label: "櫃買" }];
+
+export default function IndexIntradayCard({ taiex, otc, status }) {
+  const [which, setWhich] = useState("taiex");
   const [points, setPoints] = useState(null);
   const [error, setError] = useState(false);
+  const { symbol, name } = INDEXES[which];
+  const quote = which === "otc" ? otc : taiex;
+  const prevClose = quote?.prev_close, dataDate = quote?.data_date, dayHigh = quote?.high, dayLow = quote?.low;
 
-  const load = () => {
+  const current = useRef(symbol);
+  current.current = symbol;
+  // 快速切換時，晚回來的舊指數回應直接丟掉
+  const fetchPoints = (sym) => {
     setError(false);
-    getIntradayChart("IX0001")
-      .then((res) => setPoints(res.data.points || []))
-      .catch(() => setError(true));
+    getIntradayChart(sym)
+      .then((res) => { if (current.current === sym) setPoints(res.data.points || []); })
+      .catch(() => { if (current.current === sym) setError(true); });
   };
+  const load = () => fetchPoints(symbol);
   useEffect(() => {
-    load();
+    setPoints(null);   // 切換指數時先回到載入骨架，不要讓舊指數的線配新的昨收
+    fetchPoints(symbol);
     if (status !== "intraday") return undefined;
-    const t = setInterval(load, 60_000);   // 盤中每分鐘更新
+    const t = setInterval(() => fetchPoints(symbol), 60_000);   // 盤中每分鐘更新
     return () => clearInterval(t);
-  }, [status]);
+    // fetchPoints 每次 render 都是新函式，但只用到穩定的 setter 與 ref，不需列入依賴
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, symbol]);
 
   const data = useMemo(() => (points ? padFullDay(points) : []), [points]);
   const real = (points || []).filter((p) => p.price != null);
@@ -74,7 +92,8 @@ export default function IndexIntradayCard({ prevClose, status, dataDate, dayHigh
     ? (prevClose > domain[1] ? "↑" : prevClose < domain[0] ? "↓" : null) : null;
 
   return (
-    <ChartCard title={`加權指數走勢${dataDate ? ` ${md(dataDate)}` : ""}`}
+    <ChartCard title={`${name}走勢${dataDate ? ` ${md(dataDate)}` : ""}`}
+      periods={TOGGLE} period={which} onPeriod={setWhich} periodLabel="指數"
       stamp={<>{prevOutside && <span className="num">昨收 {fmtNum(prevClose)}{prevOutside}・</span>}{dataDate ? `${md(dataDate)} · ` : ""}來源 富邦 Fugle</>}
       state={error ? "error" : points == null ? "loading" : !real.length ? "empty" : "ok"} onRetry={load}
       errorText="走勢暫時無法載入"

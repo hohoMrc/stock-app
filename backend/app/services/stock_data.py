@@ -2972,7 +2972,8 @@ def _get_all_market_quotes(force: bool = False) -> dict[str, dict]:
                     tv      = item.get("tradeValue")
                     if symbol and chg_pct is not None:
                         quotes[symbol] = {"change_pct": float(chg_pct), "trade_value": float(tv or 0),
-                                          "close": item.get("closePrice"), "change": item.get("change")}
+                                          "close": item.get("closePrice"), "change": item.get("change"),
+                                          "market": market}
             except Exception as e:
                 print(f"[Fugle] snapshot quotes {market} 失敗: {e}")
 
@@ -2997,9 +2998,7 @@ def _limit_prices(prev_close: float) -> tuple[float, float]:
     return round(up, 2), round(down, 2)
 
 
-def get_market_breadth(force: bool = False) -> dict:
-    """今日全市場漲跌家數（上漲/下跌/平盤），以及漲停/跌停家數，供大盤狀態首頁使用。"""
-    quotes = _get_all_market_quotes(force)
+def _breadth_counts(quotes: dict) -> dict:
     up   = sum(1 for q in quotes.values() if q["change_pct"] > 0)
     down = sum(1 for q in quotes.values() if q["change_pct"] < 0)
     flat = sum(1 for q in quotes.values() if q["change_pct"] == 0)
@@ -3017,6 +3016,16 @@ def get_market_breadth(force: bool = False) -> dict:
             limit_down += 1
     return {"up": up, "down": down, "flat": flat, "total": len(quotes),
             "limit_up": limit_up, "limit_down": limit_down}
+
+
+def get_market_breadth(force: bool = False) -> dict:
+    """今日全市場漲跌家數（上漲/下跌/平盤），以及漲停/跌停家數，供大盤狀態首頁使用。
+    頂層維持上市＋上櫃合計（原口徑不變），另附 tse／otc 分市場。"""
+    quotes = _get_all_market_quotes(force)
+    result = _breadth_counts(quotes)
+    for m in ("TSE", "OTC"):
+        result[m.lower()] = _breadth_counts({k: q for k, q in quotes.items() if q.get("market") == m})
+    return result
 
 
 TAIEX_TTL = 30  # 加權指數盤中跳動快，快取只留 30 秒
@@ -3158,6 +3167,117 @@ def _twse_official_trade_value_yi(day: str) -> float | None:
                 return v
     except Exception as e:
         print(f"[TAIEX] FMTQIK 成交金額抓取失敗: {e}")
+    return None
+
+
+def get_otc_quote() -> dict:
+    """櫃買指數即時報價：Fugle IX0043（欄位同 IX0001）。盤前／Fugle 無今日成交時改用櫃買中心官方最近交易日收盤，
+    收盤後補櫃買中心官方成交金額。拿不到回傳全 None 的 dict，只影響櫃買格。"""
+    cached = _cache_get(_ranking_cache, "otc_quote", TAIEX_TTL)
+    if cached is not None:
+        return cached
+
+    result = {"price": None, "prev_close": None, "change": None, "change_pct": None}
+    fugle_prev = fugle_date = None
+    try:
+        if _get_fugle():
+            resp = _call_fugle(lambda c: c.stock.intraday.quote(symbol="IX0043"))
+            data = resp.get("data", resp) if isinstance(resp, dict) else {}
+            price = data.get("closePrice") or data.get("lastPrice")
+            prev_close = data.get("previousClose")
+            fugle_prev, fugle_date = prev_close, data.get("date")
+            if price and prev_close:
+                change = round(price - prev_close, 2)
+                total = data.get("total") or {}
+                tv = total.get("tradeValue")
+                ts = data.get("lastUpdated") or total.get("time")
+                result = {
+                    "price": round(float(price), 2), "prev_close": round(float(prev_close), 2),
+                    "change": change, "change_pct": round(change / prev_close * 100, 2),
+                    "open": data.get("openPrice"), "high": data.get("highPrice"), "low": data.get("lowPrice"),
+                    "trade_value_yi": round(tv / 1e8, 2) if tv else None,   # Fugle 盤中累計（元 → 億）
+                    "time": datetime.fromtimestamp(ts / 1e6, ZoneInfo("Asia/Taipei")).strftime("%H:%M:%S") if ts else None,
+                    "data_date": data.get("date"), "is_close": bool(data.get("isClose")), "source": "fugle",
+                }
+    except Exception as e:
+        print(f"[OTC] Fugle IX0043 抓取失敗: {e}")
+
+    if result["price"] is None:
+        result = _otc_last_close(fugle_prev, fugle_date) or result
+
+    if result["price"] is not None and result.get("is_close") and result.get("data_date"):
+        result["trade_value_official_yi"] = _tpex_official_trade_value_yi(result["data_date"])
+
+    if result["price"] is not None:
+        _cache_set(_ranking_cache, "otc_quote", result)
+    return result
+
+
+_tpex_month_cache: dict = {}
+
+
+def _tpex_index_month(ym: str, kind: str) -> list[list]:
+    """櫃買中心官方月資料：kind="inx" 櫃買指數日 OHLC、kind="tradingIndex" 日成交量值。快取 30 分鐘（官方傍晚會補當天）。"""
+    key = (ym, kind)
+    hit = _tpex_month_cache.get(key)
+    if hit and time.monotonic() - hit[0] < 1800:
+        return hit[1]
+    path = "indexInfo/inx" if kind == "inx" else "afterTrading/tradingIndex"
+    resp = _tpex_get(f"https://www.tpex.org.tw/www/zh-tw/{path}",
+                     params={"date": f"{ym.replace('-', '/')}/01", "response": "json"}, timeout=15)
+    tables = resp.json().get("tables") or []
+    rows = tables[0].get("data", []) if tables else []
+    _tpex_month_cache[key] = (time.monotonic(), rows)
+    return rows
+
+
+def _otc_last_close(fugle_prev: float | None, fugle_date: str | None) -> dict | None:
+    """最近交易日的櫃買指數收盤（盤前用）。來源櫃買中心 indexInfo/inx（日期 2026/12/17 格式）；
+    用 Fugle previousClose 核對官方是否已有最近交易日，沒有就用 Fugle 昨收＋休市日曆推日期，避免落後一天。"""
+    today = date.fromisoformat(fugle_date) if fugle_date else datetime.now(ZoneInfo("Asia/Taipei")).date()
+    rows = []
+    try:
+        prev_month = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+        for ym in (prev_month, today.strftime("%Y-%m")):
+            for r in _tpex_index_month(ym, "inx"):
+                d = r[0].replace("/", "-")
+                if d < today.isoformat() and _parse_num(r[4]):
+                    rows.append({"date": d, "open": _parse_num(r[1]), "high": _parse_num(r[2]),
+                                 "low": _parse_num(r[3]), "close": _parse_num(r[4])})
+    except Exception as e:
+        print(f"[OTC] 櫃買中心指數月資料抓取失敗: {e}")
+    rows.sort(key=lambda r: r["date"])
+    if fugle_prev and (not rows or abs(rows[-1]["close"] - float(fugle_prev)) > 0.01):
+        from app.services.market_calendar import last_trading_day
+        ltd = last_trading_day(today - timedelta(days=1))
+        pc = rows[-1]["close"] if rows and ltd and rows[-1]["date"] < ltd.isoformat() else None
+        chg = round(float(fugle_prev) - pc, 2) if pc else None
+        return {"price": round(float(fugle_prev), 2), "prev_close": pc, "change": chg,
+                "change_pct": round(chg / pc * 100, 2) if chg is not None else None,
+                "data_date": ltd.isoformat() if ltd else None, "time": "13:30:00", "is_close": True,
+                "source": "fugle_prev_close"}
+    if not rows:
+        return None
+    last, prev = rows[-1], (rows[-2] if len(rows) >= 2 else None)
+    pc = prev["close"] if prev else None
+    chg = round(last["close"] - pc, 2) if pc else None
+    return {"price": last["close"], "prev_close": pc, "change": chg,
+            "change_pct": round(chg / pc * 100, 2) if chg is not None else None,
+            "open": last["open"], "high": last["high"], "low": last["low"],
+            "data_date": last["date"], "time": "13:30:00", "is_close": True, "source": "tpex_daily"}
+
+
+def _tpex_official_trade_value_yi(day: str) -> float | None:
+    """櫃買中心 tradingIndex 當日上櫃股票成交金額（仟元 → 億），收盤後才有。
+    口徑：等價、零股、盤後定價交易的上櫃股票（官方表註），不含權證、ETF 等。"""
+    try:
+        y, m, d = day.split("-")
+        roc = f"{int(y) - 1911}/{m}/{d}"
+        for r in _tpex_index_month(f"{y}-{m}", "tradingIndex"):
+            if r[0] == roc:
+                return round(_parse_num(r[2]) * 1000 / 1e8, 2)
+    except Exception as e:
+        print(f"[OTC] 櫃買中心成交金額抓取失敗: {e}")
     return None
 
 

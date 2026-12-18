@@ -8,7 +8,7 @@
 
 /* ── 第一層：狀態列（層級改版：琥珀邊框、大字、內距加大） ── */
 .ui-card.mo-hero {
-  position: relative; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0; padding: 0;
+  position: relative; display: grid; grid-template-columns: 1.35fr 0.95fr 1.15fr 1fr; gap: 0; padding: 0;
   border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-glow);
 }
 .mo-hero-block { padding: 18px; min-width: 0; text-align: left; border-left: 1px solid var(--border); }
@@ -27,7 +27,18 @@
 .mo-hero-meta b.down, .mo-breadth-limits b.down { color: var(--down); font-weight: 800; }
 .mo-breadth-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--surface2); margin: 10px 0 8px; }
 .mo-seg { height: 100%; }
-.mo-breadth-counts { display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; }
+/* 櫃買指數格：次一級（28px） */
+.mo-hero-otc-index { font-size: 28px; font-weight: 900; line-height: 1.1; }
+.mo-otc-date { font-size: 11px; font-weight: 600; margin-left: 8px; }
+.mo-otc-change { font-size: 15px; }
+/* 市場寬度：一條合計比例條＋上市／上櫃兩列數字 */
+.mo-breadth-note { font-size: 11px; font-weight: 600; margin-left: 8px; }
+.mo-breadth-row { display: grid; grid-template-columns: 34px 1fr 1fr 1fr auto; gap: 6px; align-items: baseline; font-size: 13px; font-weight: 800; margin-top: 4px; }
+.mo-breadth-mkt { font-size: 12px; font-weight: 700; color: var(--dim); }
+.mo-breadth-lim { font-size: 11px; font-weight: 600; color: var(--dim); }
+.mo-breadth-lim b.up { color: var(--up); }
+.mo-breadth-lim b.down { color: var(--down); }
+.mo-breadth-foot { font-size: 11px; margin-top: 6px; }
 .mo-hero-futures { background: none; border: none; border-left: 1px solid var(--border); color: inherit; font: inherit; cursor: pointer; }
 .mo-hero-futures:hover { background: var(--surface2); }
 .mo-hero-go { margin-left: auto; color: var(--gold); }
@@ -38,6 +49,10 @@
   .ui-card.mo-hero { grid-template-columns: 1fr 1fr; }
   .mo-hero-index-block { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
   .mo-hero-index-block + .mo-hero-block { border-left: none; }
+  /* 平板：第二列櫃買＋台指期，第三列寬度整列 */
+  .mo-hero-otc { order: 1; }
+  .mo-hero-futures { order: 2; }
+  .mo-hero-breadth { order: 3; grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--border); }
 }
 @media (max-width: 639px) {
   .ui-card.mo-hero { grid-template-columns: 1fr; }
@@ -53,6 +68,14 @@
   .mo-hero-futures .mo-hero-change { font-size: 13px; margin: 0; }
   .mo-hero-futures > .mo-hero-meta { margin: 0; text-align: right; justify-content: flex-end; }
   .mo-fut-time { display: none; }
+  /* 手機：加權下方一列櫃買（左標籤＋指數、右漲跌），台指期再下一列，寬度最後 */
+  .mo-hero-otc { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; }
+  .mo-otc-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .mo-otc-main .mo-hero-label { margin: 0; }
+  .mo-hero-otc .mo-hero-otc-index { font-size: 20px; }
+  .mo-hero-otc .mo-otc-change { font-size: 13px; margin: 0; text-align: right; }
+  .mo-otc-meta { display: none; }
+  .mo-hero-breadth { padding-top: 12px; }
 }
 
 /* 卡片框、標頭、狀態改用 components/ui（styles/ui.css）；這裡只留大盤頁專屬樣式 */

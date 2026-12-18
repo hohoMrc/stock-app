@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 
 from app.services.stock_data import (
-    get_taiex_quote, get_market_breadth, get_institutional_summary, get_market_institutional_history,
+    get_taiex_quote, get_otc_quote, get_market_breadth, get_institutional_summary, get_market_institutional_history,
     get_industry_performance, get_movers_ranking, get_weekly_calendar,
     scan_ma_squeeze,
 )
@@ -22,6 +22,7 @@ def _build_overview(force: bool = False) -> dict:
     """
     tasks = {
         "taiex":                get_taiex_quote,
+        "otc":                  get_otc_quote,
         "breadth":              lambda: get_market_breadth(force),
         "institutional":        get_institutional_summary,
         "industry":             lambda: get_industry_performance(force),
@@ -55,6 +56,7 @@ def _build_overview(force: bool = False) -> dict:
 
     return {
         "taiex":         taiex,
+        "otc":           results.get("otc"),   # 櫃買指數；失敗為 None，只影響櫃買格
         "breadth":       results.get("breadth"),
         "institutional": results.get("institutional"),
         "futures": {
