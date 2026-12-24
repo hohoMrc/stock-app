@@ -149,8 +149,6 @@ def _inst_facts() -> dict | None:
 _INST_NAMES = {"foreign": "外資", "trust": "投信", "dealer": "自營商"}
 _INST_KEY = re.compile(r"(外資|投信|自營商|三大法人)")
 _YI_AMOUNT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*億")
-# 總經數字：結構化輸入沒有，寫具體數字就不合格（只能寫方向）
-_MACRO = re.compile(r"GDP|經濟成長|經濟成長率|CPI|通膨|物價|失業率|PMI|出口|外銷訂單|景氣燈號|利率|升息|降息")
 _NUM_WITH_UNIT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(%|％|億|兆|萬張|美元)")
 
 
@@ -171,13 +169,17 @@ def _inst_scope(seg: str) -> str:
 
 
 def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None = None) -> list[str]:
+    return [m for msgs in check_summary_lines(text, inst, titles, facts).values() for m in msgs]
+
+
+def check_summary_lines(text: str, inst: dict | None, titles: str, facts: dict | None = None) -> dict[int, list[str]]:
     """T2：產生後核對，回傳問題清單（空＝通過）。
     - 法人金額：須標範圍；與 DB 最新上市＋上櫃（或標明的上市／上櫃）值差 ≤ 1 億（四捨五入到億）；未標範圍一律以合計比對，
       所以「外資賣超 89 億」（上市值、未標範圍）會被擋下
-    - 總經數字（GDP 等）不在結構化輸入內：該行出現具體數字就不合格
-    - 其餘帶單位的數字（%、億、兆…）須能在新聞標題原文找到，對不上就不合格（無法核對只能寫方向）
+    - 帶單位的數字（%、億、兆…，含失業率、利率等總經數字）須能在新聞標題原文找到，對不上就不合格
     - 指數點位、台積電價格沿用 S5 檢查（facts 有值時）"""
-    problems = []
+    problems: dict[int, list[str]] = {}
+    add = lambda i, msg: problems.setdefault(i, []).append(msg)
     lines = text.split("\n")
     pcts = [facts.get("taiex_change_pct"), facts.get("tsmc_change_pct")] if facts else []
     yis = ([inst["total"]] + [inst[k][m] for k in ("foreign", "trust", "dealer") for m in ("all", "twse", "tpex")
@@ -185,7 +187,7 @@ def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None 
     bad_idx = set(_bad_number_lines(text, facts, titles)) if facts else set()
     for i in bad_idx:
         # V4：寫出整句和當下核對值，之後才查得到是哪個數字對不上
-        problems.append(f"指數或台積電數字與{facts.get('label', '收盤')}不符（{facts.get('label', '收盤')}：指數 {facts['taiex']:g}、台積電 {facts['tsmc']:g}）：{lines[i].strip()}")
+        add(i, f"指數或台積電數字與{facts.get('label', '收盤')}不符（{facts.get('label', '收盤')}：指數 {facts['taiex']:g}、台積電 {facts['tsmc']:g}）：{lines[i].strip()}")
     for i, line in enumerate(lines):
         if i in bad_idx or not line.strip():
             continue
@@ -200,7 +202,7 @@ def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None 
             who = km.group(1)
             scope = _inst_scope(line[max(0, km.start() - 12): km.start() + 24])
             if inst is None:
-                problems.append(f"法人金額無資料可核對：{line.strip()[:40]}")
+                add(i, f"法人金額無資料可核對：{line.strip()[:40]}")
                 continue
             if who == "三大法人":
                 fact = inst["total"] if scope in ("all", "none") else None
@@ -212,14 +214,11 @@ def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None 
             says_buy = re.search(r"買超|買進|買回|加碼|淨買", dseg)
             says_sell = re.search(r"賣超|賣出|賣壓|砍|調節|減碼|淨賣", dseg)
             if fact is not None and ((says_buy and not says_sell and fact < 0) or (says_sell and not says_buy and fact > 0)):
-                problems.append(f"{who}買賣方向與官方相反（官方 {fact} 億）：{line.strip()[:40]}")
+                add(i, f"{who}買賣方向與官方相反（官方 {fact} 億）：{line.strip()[:40]}")
                 continue
             if fact is None or abs(v - abs(fact)) > 1.0:
                 label = {"all": "上市＋上櫃合計", "none": "未標範圍（視為合計）", "twse": "上市", "tpex": "上櫃"}[scope]
-                problems.append(f"{who}金額 {am.group(1)} 億與{label}官方值 {fact} 億不符：{line.strip()[:40]}")
-        if _MACRO.search(line) and _NUM_WITH_UNIT.search(line):
-            problems.append(f"總經數字不在核對資料內，不可寫具體數字：{line.strip()[:40]}")
-            continue
+                add(i, f"{who}金額 {am.group(1)} 億與{label}官方值 {fact} 億不符：{line.strip()[:40]}")
         for nm in _NUM_WITH_UNIT.finditer(line):
             if any(a <= nm.start() < b for a, b in checked_spans):
                 continue
@@ -230,7 +229,7 @@ def check_summary(text: str, inst: dict | None, titles: str, facts: dict | None 
             if nm.group(2) == "億" and any(abs(v - abs(x)) <= 1.0 for x in yis):
                 continue
             if not _num_in_titles(nm.group(1), titles):
-                problems.append(f"數字 {nm.group(0)} 在新聞原文找不到：{line.strip()[:40]}")
+                add(i, f"數字 {nm.group(0)} 在新聞原文找不到：{line.strip()[:40]}")
                 break
     return problems
 
@@ -246,9 +245,7 @@ def fallback_summary(phase: str, facts: dict | None, inst: dict | None) -> str:
         ch = facts.get("taiex_change")
         out.append(f"- 加權指數收 {facts['taiex']:,.2f} 點{_fmt_change(ch)} 點")
     if inst:
-        d = inst["date"][5:].replace("-", "/")
-        out.append(f"- {d} 三大法人（上市＋上櫃合計）{_yi(inst['total'])}："
-                   + "、".join(f"{_INST_NAMES[k]} {_yi(inst[k]['all'])}" for k in ("foreign", "trust", "dealer")))
+        out.append(_inst_line(inst))
     out.append("- 新聞重點暫時無法通過數字核對，請直接參考下方新聞列表。")
     return "\n".join(out)
 
@@ -309,7 +306,8 @@ def summarize_news(news_items: list[dict], with_meta: bool = False):
 ## {d} 三大法人買賣超（證交所／櫃買中心官方，權威來源）
 {rows}
 - 三大法人合計（上市＋上櫃）{_yi(inst['total'])}
-引用法人金額時必須寫明範圍（「上市＋上櫃合計」或「上市」「上櫃」）與日期，數字只能用上面這些；新聞標題裡的法人金額通常只有上市、或是更正前的數字，不要引用。
+三大法人的買賣超金額由系統另外附上官方數字，你的條列裡不要寫任何法人金額（新聞標題裡的「外資買超 103 億」通常只算上市，也不要引用），
+需要時只寫方向或原因（如「外資轉為買超、加碼金融股」）。
 """
         if inst["date"] != today.isoformat() and phase == "盤後":
             # 盤後官方法人剛公布、這裡還沒抓到時，新聞已有今天的金額；核對只能比對上面那天，寫了必定不過而降級
@@ -332,9 +330,9 @@ def summarize_news(news_items: list[dict], with_meta: bool = False):
 - 只有發布日期是今天（{today:%m/%d}）的新聞才能用「今日」「今天」描述。
 - 引用標註「非今日」的新聞，必須在該點寫出日期（如「12/14 宣布…」），不得寫「今日」。
 
-數字規則（務必遵守，產生後會逐一核對，對不上整段作廢）：
-- GDP、經濟成長率、CPI、出口、利率等總經數字不在上面的權威資料內，不可寫具體數字，只能描述方向（如「上修」「轉強」）。
-- 其他數字只能照抄新聞標題原文，並在該點寫出來源時間（如「12/15 鉅亨」）；無法確定就只寫方向、不寫數字。
+數字規則（務必遵守，產生後會逐一核對，對不上的那一點會被刪掉）：
+- 不要寫三大法人（外資、投信、自營商）的買賣超金額，系統會另外附上官方數字。
+- GDP、失業率、利率等總經數字與其他數字，只能照抄新聞標題原文，並在該點寫出來源時間（如「12/15 鉅亨」）；無法確定就只寫方向、不寫數字。
 
 格式要求：純文字條列，每點一行、不超過50字，不要用表格、不要有子項目或總結段落，
 這是要塞進Telegram訊息的，越精簡越好。
@@ -358,19 +356,48 @@ def summarize_news(news_items: list[dict], with_meta: bool = False):
         if _CLOSE_WORDS.search(text):
             print("[news] 盤中摘要仍含收盤用語，已自動替換")
             text = text.replace("收於", "目前在").replace("收盤", "盤中")
-    # T2：數字核對（指數／台積電／法人金額與範圍／總經／新聞原文）；不過就帶著問題清單重產一次，還是不過就降級模板
+    # T2：數字核對（指數／台積電／法人金額與範圍／新聞原文）。
+    # 只刪對不上的那幾點；剩下（含系統附的法人行）不足 3 點才帶問題清單重產一次，還是不足就降級模板
     raw_titles = "\n".join(n["title"] for n in news_items)
-    problems = check_summary(text, inst, raw_titles, facts)
-    if problems:
-        print(f"[news] 摘要數字核對未過，重產：{problems}")
+    text, problems, kept = _drop_bad_lines(text, inst, raw_titles, facts)
+    if kept + (1 if inst else 0) < _MIN_POINTS:
+        print(f"[news] 摘要數字核對後剩 {kept} 點，重產：{problems}")
         text = _ask("\n\n上一版有以下數字問題，這次務必修正（不確定的數字就不要寫）：\n- " + "\n- ".join(problems[:6]))
-        problems = check_summary(text, inst, raw_titles, facts)
-        if problems:
-            print(f"[news] 重產後仍未過，改用模板：{problems}")
+        text, problems, kept = _drop_bad_lines(text, inst, raw_titles, facts)
+        if kept + (1 if inst else 0) < _MIN_POINTS:
+            print(f"[news] 重產後仍只剩 {kept} 點，改用模板：{problems}")
             fb = fallback_summary(phase, facts, inst)
             return (fb, True) if with_meta else fb
-    out = _fix_stale_today(text, today)
+    out = _with_inst_line(_fix_stale_today(text, today), inst)
     return (out, False) if with_meta else out
+
+
+_MIN_POINTS = 3
+
+
+def _drop_bad_lines(text: str, inst, titles: str, facts) -> tuple[str, list[str], int]:
+    """刪掉核對不過的行，回傳（剩下的文字、問題清單、剩下幾點）。"""
+    bad = check_summary_lines(text, inst, titles, facts)
+    problems = [m for msgs in bad.values() for m in msgs]
+    if problems:
+        print(f"[news] 摘要數字核對刪除 {len(bad)} 點：{problems}")
+    kept_lines = [ln for i, ln in enumerate(text.split("\n")) if i not in bad]
+    return "\n".join(kept_lines).strip(), problems, sum(1 for ln in kept_lines if ln.strip())
+
+
+def _with_inst_line(text: str, inst: dict | None) -> str:
+    """附上官方三大法人那一點（和降級模板同一句），放在加權指數那點後面、否則放第一點。"""
+    if not inst:
+        return text
+    lines = text.split("\n")
+    at = 1 if lines and "加權指數" in lines[0] else 0
+    return "\n".join(lines[:at] + [_inst_line(inst)] + lines[at:])
+
+
+def _inst_line(inst: dict) -> str:
+    d = inst["date"][5:].replace("-", "/")
+    return (f"- {d} 三大法人（上市＋上櫃合計）{_yi(inst['total'])}："
+            + "、".join(f"{_INST_NAMES[k]} {_yi(inst[k]['all'])}" for k in ("foreign", "trust", "dealer")))
 
 
 _LINE_DATE = re.compile(r"(\d{1,2})/(\d{1,2})")
