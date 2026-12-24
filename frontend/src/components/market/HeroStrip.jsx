@@ -1,9 +1,21 @@
 import { dirClass, fmtSigned } from "../../priceDir";
 import { STATUS_LABEL, md, fmtNum, twToday } from "./marketStatus";
-import { Card, ChangeText, Pill } from "../ui";
+import { Card, ChangeText, Pill, Skeleton } from "../ui";
 
 // M1 頂部狀態列：加權指數｜櫃買指數｜市場寬度｜台指期迷你格。數字一律等寬（.num），盤中跳動不位移。
-function IndexBlock({ taiex, status, liveTime, updatedAt }) {
+// 載入中（overview 還沒回來）：骨架屏，不要先閃「暫時無法取得」
+function LoadingBlock({ className = "", big = false }) {
+  return (
+    <div className={`mo-hero-block ${className}`}>
+      <Skeleton width="40%" height={13} className="mo-skel-line" />
+      <Skeleton width={big ? "70%" : "55%"} height={big ? 44 : 26} className="mo-skel-line" />
+      <Skeleton width="50%" height={14} className="mo-skel-line" />
+    </div>
+  );
+}
+
+function IndexBlock({ taiex, status, liveTime, updatedAt, loading }) {
+  if (loading) return <LoadingBlock className="mo-hero-index-block" big />;
   if (!taiex || taiex.price == null) {
     // X0：盤前／資料源中斷拿不到點位時，有昨收就以昨收為基準顯示，不留空白
     return (
@@ -43,7 +55,7 @@ function IndexBlock({ taiex, status, liveTime, updatedAt }) {
       <div className="mo-hero-meta">
         <span>成交金額 <b className="num">{tv != null ? `${fmtNum(tv, 0)} 億` : "—"}</b>
           {/* V3：來源照實標。盤後證交所 FMTQIK 還沒公布前，顯示的是 Fugle 全日累計（比官方少約 3%） */}
-          {tv != null && <span className="mo-dim">（{official != null ? "證交所"
+          {tv != null && <span className="mo-dim" title={official != null ? "證交所盤後官方統計（非媒體初報）；晚間若有更正，30 分鐘內同步更新" : undefined}>（{official != null ? "證交所定案"
             : status === "intraday" ? "盤中累計・Fugle"
             : isToday ? "Fugle 全日累計，證交所數字待公布" : "Fugle"}）</span>}
         </span>
@@ -54,7 +66,8 @@ function IndexBlock({ taiex, status, liveTime, updatedAt }) {
 }
 
 // 櫃買指數格：次一級字級。拿不到資料只影響這一格（顯示「—」）
-function OtcBlock({ otc, status }) {
+function OtcBlock({ otc, status, loading }) {
+  if (loading) return <LoadingBlock className="mo-hero-otc" />;
   const ok = otc?.price != null;
   const isToday = otc?.data_date === twToday();
   const official = otc?.trade_value_official_yi;
@@ -75,7 +88,7 @@ function OtcBlock({ otc, status }) {
         <div className="mo-hero-meta mo-otc-meta">
           <span>昨收 <b className="num">{fmtNum(otc.prev_close)}</b></span>
           <span>成交金額 <b className="num">{tv != null ? `${fmtNum(tv, 0)} 億` : "—"}</b>
-            {tv != null && <span className="mo-dim">（{official != null ? "櫃買中心"
+            {tv != null && <span className="mo-dim" title={official != null ? "櫃買中心盤後官方統計（非媒體初報）" : undefined}>（{official != null ? "櫃買中心定案"
               : status === "intraday" ? "盤中累計・Fugle"
               : isToday ? "Fugle 全日累計，櫃買中心數字待公布" : "Fugle"}）</span>}
           </span>
@@ -122,7 +135,8 @@ function BreadthBlock({ breadth }) {
   );
 }
 
-function FuturesBlock({ quote, taiex, onNavigate, baseTime }) {
+function FuturesBlock({ quote, taiex, onNavigate, baseTime, loading }) {
+  if (loading) return <LoadingBlock className="mo-hero-futures" />;
   const q = quote;
   const night = q?.session === "night";
   const spread = q?.price != null && taiex?.price != null ? Math.round((q.price - taiex.price) * 100) / 100 : null;
@@ -152,22 +166,24 @@ function FuturesBlock({ quote, taiex, onNavigate, baseTime }) {
               </span>
             </div>
           )}
-          <div className="mo-hero-meta mo-fut-time mo-dim">{night ? "夜盤" : "日盤"}{baseTime ? `・基準 ${String(baseTime).slice(0, 5)}` : ""}</div>
+          {/* 參考價＝期交所前一日結算價（漲跌基準）；夜盤時為日盤收盤 */}
+          {q.prev_close != null && <div className="mo-hero-meta mo-fut-ref">參考價 <b className="num">{q.prev_close.toLocaleString()}</b></div>}
+          <div className="mo-hero-meta mo-fut-time mo-dim">{night ? "夜盤" : "日盤"}{baseTime ? `・基準 ${md(twToday())} ${String(baseTime).slice(0, 5)}` : ""}</div>
         </>
       )}
     </button>
   );
 }
 
-export default function HeroStrip({ taiex, otc, breadth, futuresQuote, status, liveTime, onNavigate, updatedAt }) {
+export default function HeroStrip({ taiex, otc, breadth, futuresQuote, status, liveTime, onNavigate, updatedAt, loading = false }) {
   const upd = status === "intraday" ? (liveTime || taiex?.time || updatedAt) : updatedAt;
   return (
     <Card className="mo-hero">
       {upd && <span className="mo-hero-updated num">更新 {String(upd).slice(0, 5)}</span>}
-      <IndexBlock taiex={taiex} status={status} liveTime={liveTime} updatedAt={updatedAt} />
-      <OtcBlock otc={otc} status={status} />
+      <IndexBlock taiex={taiex} status={status} liveTime={liveTime} updatedAt={updatedAt} loading={loading} />
+      <OtcBlock otc={otc} status={status} loading={loading} />
       <BreadthBlock breadth={breadth} />
-      <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} baseTime={updatedAt} />
+      <FuturesBlock quote={futuresQuote} taiex={taiex} onNavigate={onNavigate} baseTime={updatedAt} loading={loading} />
     </Card>
   );
 }

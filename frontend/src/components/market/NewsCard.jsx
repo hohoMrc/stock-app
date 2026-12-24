@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getPremarketNews } from "../../api";
-import { md, twToday } from "./marketStatus";
+import { md } from "./marketStatus";
 import { Card } from "../ui";
 
 // M5 新聞：最近 10 則，標題、來源、時間＋提及個股 chips（鉅亨編輯標註，B4）。後端已依連結去重。
@@ -14,10 +14,10 @@ export default function NewsCard({ onSelect, onMore, onSummary }) {
   useEffect(load, []);
 
   const summary = error ? "暫時無法載入" : items == null ? "載入中…"
-    : `${items.length} 則${items[0]?.published_at ? `・最新 ${items[0].published_at.slice(11, 16)}` : ""}`;
+    : `${items.length} 則${items[0]?.published_at ? `・最新 ${md(items[0].published_at.slice(0, 10))} ${items[0].published_at.slice(11, 16)}` : ""}`;
   useEffect(() => { onSummary?.(summary); }, [summary, onSummary]);
 
-  const when = (iso) => (iso.slice(0, 10) === twToday() ? iso.slice(11, 16) : `${md(iso.slice(0, 10))} ${iso.slice(11, 16)}`);
+  const when = (iso) => `${md(iso.slice(0, 10))} ${iso.slice(11, 16)}`;   // 一律帶日期
   return (
     <Card title="新聞" actions={<button type="button" className="mo-link" onClick={onMore}>看更多 →</button>}
       state={error ? "error" : items == null ? "loading" : !items.length ? "empty" : "ok"} onRetry={load}

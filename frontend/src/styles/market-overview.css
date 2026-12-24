@@ -67,7 +67,7 @@
   .mo-hero-futures .mo-hero-fut { font-size: 20px; }
   .mo-hero-futures .mo-hero-change { font-size: 13px; margin: 0; }
   .mo-hero-futures > .mo-hero-meta { margin: 0; text-align: right; justify-content: flex-end; }
-  .mo-fut-time { display: none; }
+  .mo-fut-time, .mo-fut-ref { display: none; }
   /* 手機：加權下方一列櫃買（左標籤＋指數、右漲跌），台指期再下一列，寬度最後 */
   .mo-hero-otc { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; }
   .mo-otc-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }

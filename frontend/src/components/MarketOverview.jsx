@@ -151,7 +151,7 @@ export default function MarketOverview({ onSelect, onSelectIndustry, onNavigate 
         <Card><ErrorState onRetry={load}>大盤統計暫時無法載入，狀態列、產業與漲跌幅排行暫無資料</ErrorState></Card>
       )}
       {/* 第一層：狀態列（永遠最上方） */}
-      <CardBoundary title="大盤狀態"><HeroStrip taiex={taiex} otc={otc} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
+      <CardBoundary title="大盤狀態"><HeroStrip loading={!data && !error} taiex={taiex} otc={otc} breadth={data?.breadth} futuresQuote={data?.futures?.quote}
         status={status} liveTime={status === "intraday" ? taiex?.live_time : null} onNavigate={onNavigate} updatedAt={updatedAt} /></CardBoundary>
 
       {/* 第二層：為什麼。桌機左欄 AI＋走勢、右欄法人；手機單欄，順序依時段（CSS order） */}

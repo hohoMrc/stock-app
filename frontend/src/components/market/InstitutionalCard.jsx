@@ -96,7 +96,7 @@ export default function InstitutionalCard({ isTradingDay }) {
               );
             })}
           </div>
-          <p className="ui-stamp mo-inst-note">{md(latest.date)} · 上市＋上櫃合計 · 來源 證交所 BFI82U／櫃買中心</p>
+          <p className="ui-stamp mo-inst-note">{md(latest.date)} · 上市＋上櫃合計 · 官方盤後定案（非媒體初報）· 來源 證交所 BFI82U／櫃買中心</p>
           <p className="ui-footnote">小長條為近 {series.length} 個交易日（{md(series[0]?.date)}～{md(series[series.length - 1]?.date)}），紅買超、綠賣超。外資含外資自營商、自營商含自行買賣與避險；交易所盤後可能更正，每 5 分鐘重新核對。</p>
         </>
       )}
